@@ -12,6 +12,8 @@ final class FakeTransport: HTTPTransport, @unchecked Sendable {
         var failure: URLError.Code?
         /// Seconds to wait before answering, like a slow network.
         var delay: Double = 0
+        /// When set, the answer waits until the test opens the gate: no guessing how long work takes.
+        var gate: Gate?
     }
 
     private let lock = NSLock()
@@ -36,6 +38,7 @@ final class FakeTransport: HTTPTransport, @unchecked Sendable {
         let r = reply ?? Reply(status: 404, body: "Not Found")
         lock.withLock { inFlight[route, default: 0] += 1; peaks[route] = max(peaks[route] ?? 0, inFlight[route]!) }
         defer { lock.withLock { inFlight[route, default: 0] -= 1 } }
+        if let gate = r.gate { await gate.wait() }
         if r.delay > 0 { try await Task.sleep(for: .seconds(r.delay)) }
         if let failure = r.failure { throw URLError(failure) }
         let response = HTTPURLResponse(url: request.url!, statusCode: r.status, httpVersion: nil, headerFields: r.headers)!
@@ -46,6 +49,23 @@ final class FakeTransport: HTTPTransport, @unchecked Sendable {
     func count(_ urlContains: String) -> Int { urls.filter { $0.contains(urlContains) }.count }
     /// The most requests to one route (as passed to `on`) that were ever waiting at the same time.
     func peakInFlight(_ route: String) -> Int { lock.withLock { peaks[route] ?? 0 } }
+}
+
+/// Holds fake answers until the test says go, so tests don't depend on how busy the machine is.
+actor Gate {
+    private var isOpen = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        if isOpen { return }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    func open() {
+        isOpen = true
+        waiting.forEach { $0.resume() }
+        waiting = []
+    }
 }
 
 final class Clock: @unchecked Sendable {

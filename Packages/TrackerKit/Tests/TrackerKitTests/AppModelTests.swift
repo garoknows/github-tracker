@@ -110,13 +110,17 @@ struct AppModelTests {
     @Test func overlappingRefreshesShareOneDownload() async throws {
         let t = FakeTransport()
         try stubbedGaro(t)
-        t.on("/users/garoknows/contributions", .init(body: try fixture("calendar_active"), delay: 1.5))
+        let gate = Gate()
+        t.on("/users/garoknows/contributions", .init(body: try fixture("calendar_active"), gate: gate))
         let m = model(t, favorites: ["garoknows"], reloads: ReloadCounter())
 
-        // A timer refresh, and a manual Refresh while its download is still running.
+        // A timer refresh, and a manual Refresh while its download is still running. The download is held
+        // until the manual Refresh has joined it, however busy the machine is (a 1.5 s delay failed on CI).
         let timer = Task { await m.refreshAll() }
         try await waitUntil { t.count("/users/garoknows/contributions") == 1 }
         let manual = Task { await m.refresh("garoknows") }
+        try await waitUntil { m.joinedRunningLoads == 1 }
+        await gate.open()
         await timer.value
         await manual.value
 
@@ -129,13 +133,18 @@ struct AppModelTests {
     @Test func savingATokenDuringARefreshLoadsOnceMoreAfterIt() async throws {
         let t = FakeTransport()
         try stubbedGaro(t)
-        t.on("/users/garoknows/contributions", .init(body: try fixture("calendar_active"), delay: 1.5))
+        let gate = Gate()
+        t.on("/users/garoknows/contributions", .init(body: try fixture("calendar_active"), gate: gate))
         t.on("api.github.com/graphql", .init(body: #"{"data":{"viewer":{"login":"garoknows"}}}"#))
         let m = model(t, favorites: ["garoknows"], reloads: ReloadCounter())
 
         let timer = Task { await m.refresh("garoknows") }
         try await waitUntil { t.count("/users/garoknows/contributions") == 1 }
-        await m.saveAndTestToken("test-token-not-real")
+        let saving = Task { await m.saveAndTestToken("test-token-not-real") }
+        // The token's refresh joins the running load (and asks for one more) before the download answers.
+        try await waitUntil { m.joinedRunningLoads == 1 }
+        await gate.open()
+        await saving.value
         await timer.value
 
         // The load that started before the token can't use it, so one more runs, but only after it.

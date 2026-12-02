@@ -159,6 +159,8 @@ public final class AppModel {
     @ObservationIgnored private var inFlight: [String: Task<Void, Never>] = [:]
     /// Profiles whose running load started before the token changed, so they load once more after it.
     @ObservationIgnored private var loadAgain: Set<String> = []
+    /// How many refreshes waited for a load already running instead of starting their own (tests read it).
+    @ObservationIgnored private(set) var joinedRunningLoads = 0
 
     public convenience init(loader: ProfileLoader = ProfileLoader(), prefs: Preferences = .forApp()) {
         self.init(loader: loader, prefs: prefs, reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() })
@@ -406,6 +408,7 @@ public final class AppModel {
     /// the token changed, so a load that was already running is out of date and one more runs after it.
     func refresh(_ login: String, afterChange: Bool) async {
         if let running = inFlight[login] {
+            joinedRunningLoads += 1
             if afterChange { loadAgain.insert(login) }
             await running.value
             return
