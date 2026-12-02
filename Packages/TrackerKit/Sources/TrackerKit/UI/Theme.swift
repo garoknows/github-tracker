@@ -95,3 +95,16 @@ public func avatarColor(for login: String) -> Color {
     for b in login.lowercased().utf8 { h = (h ^ UInt32(b)) &* 16_777_619 }
     return Color(hex: colors[Int(h % UInt32(colors.count))])
 }
+
+/// How much bigger or smaller than its design the popover's content is drawn (the resize grip sets it).
+/// Widgets never set it, so they stay at 1.
+private struct UIScaleKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 1
+}
+
+extension EnvironmentValues {
+    public var uiScale: CGFloat {
+        get { self[UIScaleKey.self] }
+        set { self[UIScaleKey.self] = newValue }
+    }
+}

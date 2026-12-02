@@ -82,35 +82,48 @@ struct GraphLayoutTests {
         }
     }
 
-    /// In the narrowest popover the fallback rows (year buttons without the legend, the icon-only footer)
-    /// must still fit, or SwiftUI quietly cuts them off. At the default width the footer keeps its words.
-    @Test func narrowestPopoverStillFitsItsRows() throws {
-        let content = PopoverSize.minWidth - 32
-        let picker = NSHostingView(rootView: Self.picker.fixedSize()).fittingSize.width
-        #expect(picker <= content, "year buttons are \(picker) pt, room is \(content)")
+    func card(_ layout: CardLayout, picker: YearPickerView? = GraphLayoutTests.picker) throws -> some View {
+        ProfileCardView(snapshot: try ScreenshotTests.garo(), theme: .green, today: ScreenshotTests.today,
+                        now: ScreenshotTests.now, yearPicker: picker, layout: layout)
+            .environment(\.uiScale, layout.scale)
+            .padding(16 * layout.scale)
+            .frame(width: PopoverSize.referenceWidth * layout.scale)
+    }
+
+    /// Resizing scales the whole card together, so it looks the same at every size: its height follows
+    /// the width in step, instead of rows reflowing or text shrinking on its own.
+    @Test(arguments: [CGFloat(0.7), 0.8, 1.2, 1.4])
+    func theCardScalesInStepWithThePopover(scale: CGFloat) throws {
+        let base = NSHostingView(rootView: try card(CardLayout(scale: 1, showsOverview: true))).fittingSize
+        let scaled = NSHostingView(rootView: try card(CardLayout(scale: scale, showsOverview: true))).fittingSize
+        let ratio = scaled.height / base.height
+        #expect(abs(ratio - scale) <= 0.03 * scale, "at \(scale) the card is \(scaled.height) pt tall, \(ratio) of \(base.height)")
+    }
+
+    /// The year buttons with the legend, and the worded footer, fit at every size: nothing gets cut off,
+    /// and the popover never switches to a different-looking footer.
+    @Test(arguments: [CGFloat(0.7), 0.8, 1, 1.4])
+    func rowsFitAtEverySize(scale: CGFloat) throws {
+        let content = PopoverSize.referenceWidth * scale - 32 * scale
+        let row = NSHostingView(rootView: HStack(spacing: 8 * scale) { Self.picker; LegendView(theme: .green) }
+            .environment(\.uiScale, scale).fixedSize()).fittingSize.width
+        #expect(row <= content, "year row \(row) pt, room \(content)")
 
         let m = try ScreenshotTests().model(favorites: ["garoknows"])
-        m.resizePopover(width: 400, showsOverview: true) // so Reset is enabled, as when narrow
-        func footerWidth(_ iconsOnly: Bool) -> CGFloat {
-            NSHostingView(rootView: PopoverFooter(model: m, iconsOnly: iconsOnly, toggleAdd: {}).fixedSize()).fittingSize.width
-        }
-        // The footer has 12 pt on the left and 22 pt on the right (the grip's corner).
-        #expect(footerWidth(true) <= PopoverSize.minWidth - 34, "icon footer is \(footerWidth(true)) pt")
-        #expect(footerWidth(false) <= PopoverSize.defaultWidth - 34, "word footer is \(footerWidth(false)) pt")
+        m.resizePopover(width: 600, showsOverview: true) // Reset showing: the widest footer
+        let footer = NSHostingView(rootView: PopoverFooter(model: m, iconsOnly: false, toggleAdd: {})
+            .environment(\.uiScale, scale).fixedSize()).fittingSize.width
+        // The footer has 12 pt on the left and room for the grip on the right, scaled.
+        let room = PopoverSize.referenceWidth * scale - 12 * scale - PopoverFooter.trailingRoom(scale)
+        #expect(footer <= room, "footer \(footer) pt, room \(room)")
     }
 
     /// Dragging up hides the Activity overview and the popover gets shorter by its height, with no gap.
-    @Test func hidingTheOverviewShortensTheCard() throws {
-        let garo = try ScreenshotTests.garo()
-        func height(_ layout: CardLayout) -> CGFloat {
-            let card = ProfileCardView(snapshot: garo, theme: .green, today: ScreenshotTests.today, now: ScreenshotTests.now,
-                                       yearPicker: Self.picker, layout: layout)
-                .padding(16).frame(width: 520)
-            return NSHostingView(rootView: card).fittingSize.height
-        }
-        let full = height(.standard)
-        let short = height(CardLayout(popoverWidth: 520, showsOverview: false))
-        #expect(abs((full - short) - (PopoverSize.overviewHeight + 10)) <= 1, "full \(full), without overview \(short)")
+    @Test(arguments: [CGFloat(0.8), 1])
+    func hidingTheOverviewShortensTheCard(scale: CGFloat) throws {
+        let full = NSHostingView(rootView: try card(CardLayout(scale: scale, showsOverview: true))).fittingSize.height
+        let short = NSHostingView(rootView: try card(CardLayout(scale: scale, showsOverview: false))).fittingSize.height
+        #expect(abs((full - short) - (PopoverSize.overviewHeight + 10) * scale) <= 1.5, "full \(full), without overview \(short)")
     }
 
     /// Opens a real NSPopover on screen, exactly like the app, checks the graph was laid out with real

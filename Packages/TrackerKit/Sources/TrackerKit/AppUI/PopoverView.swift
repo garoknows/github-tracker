@@ -24,39 +24,44 @@ public struct PopoverView: View {
                 cards
             }
         }
-        // Only the cards resize; Welcome and Settings keep the standard width their rows are built for.
-        .frame(width: showsCards ? model.popoverWidth : PopoverSize.defaultWidth)
+        // Only the cards resize; Welcome and Settings keep the 520 pt their rows are built for
+        // (the color theme row alone needs about 470 pt).
+        .frame(width: showsCards ? model.popoverWidth : PopoverSize.referenceWidth)
         .background { PopoverBackground() }
         .preferredColorScheme(model.appearance.colorScheme)
     }
 
     private var showsCards: Bool { !model.favorites.isEmpty && model.screen == .cards }
 
+    /// The cards' scale: the popover's width over the 520 pt design, set by the resize grip.
+    private var ui: CGFloat { model.cardLayout.scale }
+
     private var cards: some View {
         let palette = Palette(scheme)
         return VStack(spacing: 0) {
-            VStack(spacing: 12) {
+            VStack(spacing: 12 * ui) {
                 cardContent
                     .id(model.current)
                     .transition(.opacity)
                 navigation
             }
-            .padding(16)
+            .padding(16 * ui)
 
-            if adding { addRow.padding(.horizontal, 16).padding(.bottom, 10) }
+            if adding { addRow.padding(.horizontal, 16 * ui).padding(.bottom, 10 * ui) }
 
             Divider()
-            // Words when they fit, icons in a narrow popover.
+            // Words at every size (they scale with everything else); icons only as a last resort.
             ViewThatFits(in: .horizontal) {
                 PopoverFooter(model: model, iconsOnly: false, toggleAdd: toggleAdd)
                 PopoverFooter(model: model, iconsOnly: true, toggleAdd: toggleAdd)
             }
-            .controlSize(.regular)
-            .padding(.leading, 12)
-            .padding(.trailing, 22) // room for the resize grip in the corner
-            .padding(.vertical, 10)
+            .padding(.leading, 12 * ui)
+            .padding(.trailing, PopoverFooter.trailingRoom(ui)) // room for the resize grip in the corner
+            .padding(.vertical, 10 * ui)
             .foregroundStyle(palette.fg)
         }
+        // Everything in the cards is drawn at one scale, so the popover looks the same at every size.
+        .environment(\.uiScale, ui)
         .overlay(alignment: .bottomTrailing) { ResizeGrip(model: model).padding(3) }
         .animation(.easeInOut(duration: 0.18), value: model.index)
     }
@@ -78,7 +83,7 @@ public struct PopoverView: View {
                                 retryYear: { Task { await model.selectYear(model.selectedYear) } },
                                 layout: model.cardLayout)
             } else if model.refreshing.contains(login) || model.results[login] == nil {
-                ProgressView("Loading @\(login)…").frame(maxWidth: .infinity, minHeight: 360)
+                ProgressView("Loading @\(login)…").frame(maxWidth: .infinity, minHeight: 360 * ui)
             } else {
                 VStack(spacing: 10) {
                     Image(systemName: "exclamationmark.triangle").font(.title)
@@ -87,7 +92,7 @@ public struct PopoverView: View {
                     Button("Try again") { Task { await model.refresh(login) } }
                 }
                 .foregroundStyle(Palette(scheme).muted)
-                .frame(maxWidth: .infinity, minHeight: 360)
+                .frame(maxWidth: .infinity, minHeight: 360 * ui)
             }
         }
     }
@@ -112,17 +117,18 @@ public struct PopoverView: View {
     }
 
     private var navigation: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 8 * ui) {
             navButton("arrowtriangle.left.fill", "Previous favorite") { model.previous() }
-            HStack(spacing: 6) {
+            HStack(spacing: 6 * ui) {
                 ForEach(Array(model.favorites.enumerated()), id: \.offset) { i, login in
                     Button { model.index = i } label: {
                         Circle()
                             .fill(i == model.index ? Palette(scheme).fg : Palette(scheme).muted.opacity(0.45))
-                            .frame(width: 7, height: 7)
-                            .padding(2)
+                            .frame(width: 7 * ui, height: 7 * ui)
+                            .padding(2 * ui)
                     }
                     .buttonStyle(.plain)
+                    .focusEffectDisabled()
                     .accessibilityLabel("Show @\(login)")
                     .accessibilityAddTraits(i == model.index ? .isSelected : [])
                 }
@@ -136,12 +142,13 @@ public struct PopoverView: View {
     private func navButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 10))
-                .frame(width: 24, height: 24)
+                .font(.system(size: 10 * ui))
+                .frame(width: 24 * ui, height: 24 * ui)
                 .background(Circle().fill(Palette(scheme).surface))
                 .overlay(Circle().strokeBorder(Palette(scheme).border))
         }
         .buttonStyle(.plain)
+        .focusEffectDisabled() // no ring on whichever button the popover focuses first
         .foregroundStyle(Palette(scheme).fg)
         .accessibilityLabel(label)
     }
@@ -314,7 +321,8 @@ struct ResizeGrip: View {
                     guard let s = start else { return }
                     model.resizePopover(
                         width: PopoverSize.width(start: s.width, dragX: mouse.x - s.mouse.x, atScreenEdge: s.atScreenEdge),
-                        showsOverview: PopoverSize.showsOverview(start: s.showsOverview, dragDown: s.mouse.y - mouse.y))
+                        showsOverview: PopoverSize.showsOverview(start: s.showsOverview, dragDown: s.mouse.y - mouse.y,
+                                                                 scale: PopoverSize.scale(forWidth: s.width)))
                 }
         )
         .help("Drag to resize. Drag up to hide the Activity overview.")
@@ -349,22 +357,29 @@ struct PopoverFooter: View {
     @Bindable var model: AppModel
     let iconsOnly: Bool
     let toggleAdd: () -> Void
+    @Environment(\.uiScale) private var ui
+
+    /// Space kept free on the right for the resize grip (which doesn't shrink below a usable size).
+    static func trailingRoom(_ ui: CGFloat) -> CGFloat { max(22 * ui, 18) }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6 * ui) {
             Button(action: toggleAdd) { Label("Add", systemImage: "plus") }
+                .buttonStyle(FooterButtonStyle())
                 .help("Add a person")
                 .accessibilityLabel("Add")
             Button { Task { await model.refreshCurrent() } } label: {
                 Label("Refresh", systemImage: "arrow.clockwise")
             }
+            .buttonStyle(FooterButtonStyle())
             .disabled(model.current.map { model.refreshing.contains($0) } ?? true)
             .help("Refresh")
             .accessibilityLabel("Refresh")
             Button { model.openCurrentProfile() } label: { Label("Open on GitHub", systemImage: "arrow.up.right") }
+                .buttonStyle(FooterButtonStyle())
                 .help("Open on GitHub")
                 .accessibilityLabel("Open on GitHub")
-            Spacer(minLength: 4)
+            Spacer(minLength: 4 * ui)
             Group {
                 Button { model.screen = .settings } label: { Label("Settings", systemImage: "gearshape") }
                     .help("Settings")
@@ -380,9 +395,27 @@ struct PopoverFooter: View {
                     .accessibilityLabel("Quit")
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 2)
+            .padding(.horizontal, 2 * ui)
             .labelStyle(PlainFooterLabel(iconsOnly: iconsOnly))
         }
+        .font(.system(size: 13 * ui))
         .labelStyle(iconsOnly ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
+    }
+}
+
+/// The grey rounded buttons in the footer, like macOS's bordered buttons, but drawn at the popover's
+/// scale: the system's own buttons keep a fixed padding and stop shrinking, which broke the footer
+/// when the popover was made smaller.
+struct FooterButtonStyle: ButtonStyle {
+    @Environment(\.uiScale) private var ui
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 8 * ui)
+            .padding(.vertical, 4 * ui)
+            .background(RoundedRectangle(cornerRadius: 6 * ui).fill(Color.primary.opacity(configuration.isPressed ? 0.22 : 0.12)))
+            .opacity(isEnabled ? 1 : 0.45)
+            .contentShape(RoundedRectangle(cornerRadius: 6 * ui))
     }
 }

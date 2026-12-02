@@ -32,6 +32,18 @@ struct ResizeTests {
 
     // MARK: Dragging the grip
 
+    /// The default is 80% of the size the card was designed at; the grip goes from 70% to 140%.
+    @Test func sizesAreProportionsOfTheDesign() {
+        #expect(PopoverSize.referenceWidth == 520)
+        #expect(PopoverSize.defaultWidth == 416)
+        #expect(PopoverSize.minWidth == 364)
+        #expect(PopoverSize.maxWidth == 728)
+        #expect(PopoverSize.scale(forWidth: PopoverSize.defaultWidth) == 0.8)
+        #expect(PopoverSize.scale(forWidth: 520) == 1)
+        #expect(PopoverSize.scale(forWidth: 10) == 0.7)
+        #expect(PopoverSize.scale(forWidth: 5000) == 1.4)
+    }
+
     @Test func widthFollowsThePointerWithinLimits() {
         // Centered under the icon, the right edge moves half as far as the width changes.
         #expect(PopoverSize.width(start: 520, dragX: -50) == 420)
@@ -51,52 +63,23 @@ struct ResizeTests {
         #expect(!PopoverSize.isAtScreenEdge(pointerX: 1300, screenMaxX: 1512))
     }
 
-    @Test func draggingUpPastHalfTheChartHidesItAndDownBringsItBack() {
-        let half = PopoverSize.overviewToggleDistance
-        #expect(half == ProfileCardView.overviewHeight / 2)
-        #expect(PopoverSize.showsOverview(start: true, dragDown: -(half - 1)))
-        #expect(!PopoverSize.showsOverview(start: true, dragDown: -(half + 1)))
-        #expect(!PopoverSize.showsOverview(start: false, dragDown: half - 1))
-        #expect(PopoverSize.showsOverview(start: false, dragDown: half + 1))
+    /// Dragging up past half of the chart hides it; the chart is drawn at the popover's scale.
+    @Test(arguments: [CGFloat(0.8), 1, 1.4])
+    func draggingUpPastHalfTheChartHidesItAndDownBringsItBack(scale: CGFloat) {
+        let half = PopoverSize.overviewHeight * scale / 2
+        #expect(PopoverSize.showsOverview(start: true, dragDown: -(half - 1), scale: scale))
+        #expect(!PopoverSize.showsOverview(start: true, dragDown: -(half + 1), scale: scale))
+        #expect(!PopoverSize.showsOverview(start: false, dragDown: half - 1, scale: scale))
+        #expect(PopoverSize.showsOverview(start: false, dragDown: half + 1, scale: scale))
         // Sideways drags leave it alone.
-        #expect(PopoverSize.showsOverview(start: true, dragDown: 0))
-        #expect(!PopoverSize.showsOverview(start: false, dragDown: 0))
+        #expect(PopoverSize.showsOverview(start: true, dragDown: 0, scale: scale))
+        #expect(!PopoverSize.showsOverview(start: false, dragDown: 0, scale: scale))
     }
 
-    // MARK: What the card shows at each width
-
-    @Test func theDefaultSizeIsTheCardAsItWas() {
-        #expect(CardLayout(popoverWidth: PopoverSize.defaultWidth, showsOverview: true) == .standard)
-        #expect(CardLayout.standard.weeks == 53 && !CardLayout.standard.compactStats && CardLayout.standard.showsOverview)
-    }
-
-    @Test func narrowPopoversStackTheTilesAndShowRecentWeeks() {
-        let narrow = CardLayout(popoverWidth: PopoverSize.minWidth, showsOverview: true)
-        #expect(narrow.compactStats)
-        #expect(narrow.weeks >= 30 && narrow.weeks < 40, "about eight months at the narrowest: \(narrow.weeks)")
-        let justBelow = CardLayout(popoverWidth: PopoverSize.compactStatsBelow - 1, showsOverview: true)
-        #expect(justBelow.compactStats)
-        #expect(!CardLayout(popoverWidth: PopoverSize.compactStatsBelow, showsOverview: true).compactStats)
-        // Fewer weeks as the popover narrows, never more than a year.
-        let widths = stride(from: PopoverSize.minWidth, through: PopoverSize.maxWidth, by: 10)
-        let weeks = widths.map { CardLayout(popoverWidth: $0, showsOverview: true).weeks }
-        #expect(weeks == weeks.sorted())
-        #expect(weeks.max() == 53)
-    }
-
-    @Test func widerPopoversShowTheWholeYearBigger() {
-        let wide = CardLayout(popoverWidth: PopoverSize.maxWidth, showsOverview: false)
-        #expect(wide.weeks == 53 && !wide.compactStats && !wide.showsOverview)
-    }
-
-    @Test func theGraphShowsTheMostRecentWeeks() throws {
-        let cal = try ScreenshotTests.garo().calendar
-        let days = ProfileCardView.graphDays(cal.days, weeks: 20)
-        #expect(days.last == cal.days.last)
-        #expect(days.first?.date.weekday == 0, "columns start on a Sunday")
-        let columns = Set(days.map { $0.date.adding(days: -$0.date.weekday) })
-        #expect(columns.count == 20)
-        #expect(ProfileCardView.graphDays(cal.days, weeks: 53) == cal.days)
+    @Test func theLayoutIsTheScaleAndWhetherTheChartShows() {
+        #expect(CardLayout(popoverWidth: PopoverSize.defaultWidth, showsOverview: true) == CardLayout(scale: 0.8, showsOverview: true))
+        #expect(CardLayout(popoverWidth: 728, showsOverview: false) == CardLayout(scale: 1.4, showsOverview: false))
+        #expect(CardLayout.standard.scale == 1 && CardLayout.standard.showsOverview)
     }
 }
 
@@ -114,21 +97,21 @@ struct PopoverSizeModelTests {
         #expect(m.popoverWidth == PopoverSize.defaultWidth)
         #expect(m.showsOverview)
         #expect(!m.hasCustomSize)
-        #expect(m.cardLayout == .standard)
+        #expect(m.cardLayout == CardLayout(scale: 0.8, showsOverview: true))
     }
 
     @Test func aDraggedSizeBecomesTheNewDefault() {
         let defaults = scratchDefaults()
         let m = model(defaults)
-        m.resizePopover(width: 400, showsOverview: false)
-        #expect(m.popoverWidth == 400)
+        m.resizePopover(width: 600, showsOverview: false)
+        #expect(m.popoverWidth == 600)
         #expect(!m.showsOverview)
         #expect(m.hasCustomSize)
-        #expect(m.cardLayout == CardLayout(popoverWidth: 400, showsOverview: false))
+        #expect(m.cardLayout == CardLayout(popoverWidth: 600, showsOverview: false))
 
         // Next launch opens at the same size.
         let again = model(defaults)
-        #expect(again.popoverWidth == 400)
+        #expect(again.popoverWidth == 600)
         #expect(!again.showsOverview)
     }
 

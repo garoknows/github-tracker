@@ -4,21 +4,28 @@ import CoreGraphics
 /// How big the card popover is, and what the card shows at that size.
 /// Dragging the bottom-right grip changes it; Reset brings back the default.
 public enum PopoverSize {
-    public static let defaultWidth: CGFloat = 520
-    public static let minWidth: CGFloat = 360
-    public static let maxWidth: CGFloat = 760
-    /// Below this popover width the five stat tiles become a two-column grid.
-    public static let compactStatsBelow: CGFloat = 460
-    /// How far up (or back down) the grip must move to hide (or show) the Activity overview:
-    /// half of its height, so it disappears once half of it would be cut off.
-    public static var overviewToggleDistance: CGFloat { overviewHeight / 2 }
-    /// Height of the card's Activity overview area (the chart, or the note in its place).
+    /// The width the card was designed at; everything is drawn at the popover's width divided by it.
+    public static let referenceWidth: CGFloat = 520
+    /// Opens at 80% of the design, smaller than before; the grip goes from 70% (text stays readable)
+    /// to 140%.
+    public static let defaultScale: CGFloat = 0.8
+    public static let minScale: CGFloat = 0.7
+    public static let maxScale: CGFloat = 1.4
+    public static let defaultWidth: CGFloat = referenceWidth * defaultScale
+    public static let minWidth: CGFloat = referenceWidth * minScale
+    public static let maxWidth: CGFloat = referenceWidth * maxScale
+    /// Height of the card's Activity overview area at the design size (the chart, or the note in its place).
     public static let overviewHeight: CGFloat = 186
 
     /// A width the popover can really have: within the limits, and the default for a broken value.
     public static func clamped(_ width: CGFloat) -> CGFloat {
         guard width.isFinite else { return defaultWidth }
         return min(maxWidth, max(minWidth, width))
+    }
+
+    /// The scale for a popover width (1 at the design width).
+    public static func scale(forWidth width: CGFloat) -> CGFloat {
+        clamped(width) / referenceWidth
     }
 
     /// Width while dragging. Centered under the menu bar icon, the popover's right edge moves half as far
@@ -34,38 +41,29 @@ public enum PopoverSize {
         screenMaxX - pointerX <= 30
     }
 
-    /// Whether the overview shows while dragging, from where it started. `dragDown` is positive downward.
-    public static func showsOverview(start: Bool, dragDown: CGFloat) -> Bool {
-        start ? dragDown >= -overviewToggleDistance : dragDown > overviewToggleDistance
+    /// Whether the overview shows while dragging, from where it started: dragging up past half of the
+    /// chart (as drawn at this scale) hides it, back down past half shows it. `dragDown` is positive downward.
+    public static func showsOverview(start: Bool, dragDown: CGFloat, scale: CGFloat) -> Bool {
+        let half = overviewHeight * scale / 2
+        return start ? dragDown >= -half : dragDown > half
     }
 }
 
-/// What the card shows at a given popover width.
+/// What the card shows at a given popover size: everything drawn at one scale, with or without the chart.
 public struct CardLayout: Equatable, Sendable {
-    /// Stat tiles in a two-column grid instead of one row.
-    public let compactStats: Bool
-    /// How many week columns of the graph fit without making the squares smaller than at the default size.
-    public let weeks: Int
+    /// How much bigger or smaller than the design everything is drawn.
+    public let scale: CGFloat
     public let showsOverview: Bool
 
-    public static let standard = CardLayout(compactStats: false, weeks: 53, showsOverview: true)
+    public static let standard = CardLayout(scale: 1, showsOverview: true)
 
-    public init(compactStats: Bool, weeks: Int, showsOverview: Bool) {
-        self.compactStats = compactStats
-        self.weeks = weeks
+    public init(scale: CGFloat, showsOverview: Bool) {
+        self.scale = scale
         self.showsOverview = showsOverview
     }
 
     public init(popoverWidth: CGFloat, showsOverview: Bool) {
-        let width = PopoverSize.clamped(popoverWidth)
-        // At the default size the 53 weeks fill the 488 pt between the margins. A narrower popover
-        // keeps that square size and shows fewer, more recent weeks; a wider one shows the year bigger.
-        let content = width - 32
-        let defaultScale = (PopoverSize.defaultWidth - 32) / 712 // the graph's nominal width with labels
-        let fitting = Int(((content / defaultScale) - 23) / 13 + 0.001)
-        self.init(compactStats: width < PopoverSize.compactStatsBelow,
-                  weeks: min(53, max(8, fitting)),
-                  showsOverview: showsOverview)
+        self.init(scale: PopoverSize.scale(forWidth: popoverWidth), showsOverview: showsOverview)
     }
 }
 

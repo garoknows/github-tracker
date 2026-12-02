@@ -85,6 +85,7 @@ public struct QuadrantPlaceholder: View {
     let message: String?
     let openSettings: (() -> Void)?
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.uiScale) private var ui
 
     /// - Parameter message: replaces the state's own wording (used for past years).
     public init(state: OverviewState, message: String? = nil, openSettings: (() -> Void)? = nil) {
@@ -95,7 +96,7 @@ public struct QuadrantPlaceholder: View {
 
     public var body: some View {
         let palette = Palette(scheme)
-        VStack(spacing: 8) {
+        VStack(spacing: 8 * ui) {
             Text(message ?? state.placeholderMessage ?? "")
                 .multilineTextAlignment(.center)
             if state == .needsToken, let openSettings {
@@ -103,10 +104,10 @@ public struct QuadrantPlaceholder: View {
                     .controlSize(.small)
             }
         }
-        .font(.system(size: 12))
+        .font(.system(size: 12 * ui))
         .foregroundStyle(palette.muted)
-        .padding(12)
-        .frame(maxWidth: .infinity, minHeight: 150)
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(palette.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+        .padding(12 * ui)
+        .frame(maxWidth: .infinity, minHeight: 150 * ui)
+        .overlay(RoundedRectangle(cornerRadius: 10 * ui).strokeBorder(palette.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
     }
 }

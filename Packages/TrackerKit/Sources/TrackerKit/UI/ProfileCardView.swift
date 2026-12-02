@@ -70,6 +70,7 @@ public struct StatTile: View {
     let subtitle: String
     let theme: ColorTheme
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.uiScale) private var ui
 
     public init(_ title: String, value: String, subtitle: String, theme: ColorTheme) {
         self.title = title
@@ -80,18 +81,18 @@ public struct StatTile: View {
 
     public var body: some View {
         let palette = Palette(scheme)
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 11)).foregroundStyle(palette.muted)
-            Text(value).font(.system(size: 16, weight: .bold)).foregroundStyle(theme.accent(scheme))
-            Text(subtitle).font(.system(size: 10.5)).foregroundStyle(palette.muted)
+        VStack(alignment: .leading, spacing: 2 * ui) {
+            Text(title).font(.system(size: 11 * ui)).foregroundStyle(palette.muted)
+            Text(value).font(.system(size: 16 * ui, weight: .bold)).foregroundStyle(theme.accent(scheme))
+            Text(subtitle).font(.system(size: 10.5 * ui)).foregroundStyle(palette.muted)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.75)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 8).fill(palette.surface))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(palette.border))
+        .padding(.horizontal, 8 * ui)
+        .padding(.vertical, 7 * ui)
+        .background(RoundedRectangle(cornerRadius: 8 * ui).fill(palette.surface))
+        .overlay(RoundedRectangle(cornerRadius: 8 * ui).strokeBorder(palette.border))
         .accessibilityElement(children: .combine)
     }
 }
@@ -154,6 +155,7 @@ public struct ProfileCardView: View {
     let retryYear: (() -> Void)?
     let layout: CardLayout
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.uiScale) private var ui
 
     public init(snapshot: ProfileSnapshot, theme: ColorTheme, today: CivilDate = CivilDate(Date()),
                 offlineMessage: String? = nil, now: Date = Date(), openSettings: (() -> Void)? = nil,
@@ -173,28 +175,28 @@ public struct ProfileCardView: View {
 
     public var body: some View {
         let palette = Palette(scheme)
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10 * ui) {
             HStack(alignment: .top) {
-                ProfileHeader(profile: snapshot.profile)
+                ProfileHeader(profile: snapshot.profile, avatarSize: 40 * ui)
                     .layoutPriority(1) // in a narrow popover the offline note wraps, the name doesn't
-                Spacer(minLength: 8)
+                Spacer(minLength: 8 * ui)
                 // Both lines keep their space in every period, so switching years never moves the card;
                 // they're only hidden where they'd describe data that isn't on screen.
-                VStack(alignment: .trailing, spacing: 4) {
+                VStack(alignment: .trailing, spacing: 4 * ui) {
                     // Only for data on screen: a year still loading (or failed) has no time of its own.
                     let fetchedAt = shownFetchedAt
                     Text("Updated \(Format.age(since: fetchedAt ?? snapshot.fetchedAt, now: now))")
-                        .font(.system(size: 11)).foregroundStyle(palette.muted)
+                        .font(.system(size: 11 * ui)).foregroundStyle(palette.muted)
                         .opacity(fetchedAt == nil ? 0 : 1)
                         .accessibilityHidden(fetchedAt == nil)
                     // The note is about the last 12 months; a past year shows its own problems in place.
                     if let offlineMessage {
                         let shown = period == .lastYear
                         Text(offlineMessage)
-                            .font(.system(size: 10))
+                            .font(.system(size: 10 * ui))
                             .foregroundStyle(Color(hex: scheme == .dark ? 0xd29922 : 0x9a6700))
-                            .padding(.horizontal, 6).padding(.vertical, 1)
-                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(hex: scheme == .dark ? 0xd29922 : 0x9a6700).opacity(0.6)))
+                            .padding(.horizontal, 6 * ui).padding(.vertical, 1 * ui)
+                            .overlay(RoundedRectangle(cornerRadius: 6 * ui).strokeBorder(Color(hex: scheme == .dark ? 0xd29922 : 0x9a6700).opacity(0.6)))
                             .help(shown ? offlineMessage : "")
                             .opacity(shown ? 1 : 0)
                             .accessibilityHidden(!shown)
@@ -203,15 +205,15 @@ public struct ProfileCardView: View {
             }
 
             heading
-                .font(.system(size: 14))
+                .font(.system(size: 14 * ui))
                 .foregroundStyle(palette.fg)
 
-            VStack(spacing: 6) {
+            VStack(spacing: 6 * ui) {
                 graph
-                // In a narrow popover the year buttons matter more than the color legend.
-                ViewThatFits(in: .horizontal) {
-                    graphFooter(legend: true)
-                    graphFooter(legend: false)
+                HStack(alignment: .center, spacing: 8 * ui) {
+                    if let yearPicker { yearPicker }
+                    Spacer(minLength: 0)
+                    LegendView(theme: theme)
                 }
             }
 
@@ -220,16 +222,8 @@ public struct ProfileCardView: View {
             if layout.showsOverview {
                 overview
                     .frame(maxWidth: .infinity)
-                    .frame(height: Self.overviewHeight)
+                    .frame(height: Self.overviewHeight * ui)
             }
-        }
-    }
-
-    private func graphFooter(legend: Bool) -> some View {
-        HStack(alignment: .center, spacing: 8) {
-            if let yearPicker { yearPicker }
-            Spacer(minLength: 0)
-            if legend { LegendView(theme: theme) }
         }
     }
 
@@ -267,9 +261,9 @@ public struct ProfileCardView: View {
     @ViewBuilder private var graph: some View {
         switch period {
         case .lastYear:
-            ContributionGraphView(days: Self.graphDays(snapshot.calendar.days, weeks: layout.weeks), theme: theme)
+            ContributionGraphView(days: snapshot.calendar.days, theme: theme)
         case .year(let y):
-            ContributionGraphView(days: Self.graphDays(y.calendar.days, weeks: layout.weeks), theme: theme)
+            ContributionGraphView(days: y.calendar.days, theme: theme)
         case .loadingYear(let y):
             blankGraph(y)
                 .opacity(0.4)
@@ -280,28 +274,23 @@ public struct ProfileCardView: View {
             blankGraph(y)
                 .opacity(0.25)
                 .overlay {
-                    VStack(spacing: 6) {
+                    VStack(spacing: 6 * ui) {
                         Text(message)
-                            .font(.system(size: 12))
+                            .font(.system(size: 12 * ui))
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                         if let retryYear { Button("Try again", action: retryYear).controlSize(.small) }
                     }
                     .foregroundStyle(Palette(scheme).fg)
-                    .padding(.horizontal, 24)
+                    .padding(.horizontal, 24 * ui)
                 }
         }
     }
 
     /// The empty squares of a year, so the card keeps its size while that year loads or after it failed.
     private func blankGraph(_ year: Int) -> some View {
-        ContributionGraphView(days: Self.graphDays(Self.blankDays(year), weeks: layout.weeks), theme: theme, interactive: false)
+        ContributionGraphView(days: Self.blankDays(year), theme: theme, interactive: false)
             .accessibilityHidden(true)
-    }
-
-    /// The most recent `weeks` columns of the graph (all of them when that's a year or more).
-    nonisolated static func graphDays(_ days: [ContributionDay], weeks: Int) -> [ContributionDay] {
-        weeks >= 53 ? days : ContributionCalendar(days: days).lastWeeks(weeks)
     }
 
     static func blankDays(_ year: Int) -> [ContributionDay] {
@@ -319,17 +308,10 @@ public struct ProfileCardView: View {
         let subtitle: String
     }
 
-    /// The five tiles, in one row, or in a two-column grid when the popover is narrow.
-    @ViewBuilder private var tiles: some View {
-        let items = tileItems
-        if layout.compactStats {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
-                ForEach(items, id: \.title) { StatTile($0.title, value: $0.value, subtitle: $0.subtitle, theme: theme) }
-            }
-        } else {
-            HStack(spacing: 6) {
-                ForEach(items, id: \.title) { StatTile($0.title, value: $0.value, subtitle: $0.subtitle, theme: theme) }
-            }
+    /// The five tiles in one row, at every size.
+    private var tiles: some View {
+        HStack(spacing: 6 * ui) {
+            ForEach(tileItems, id: \.title) { StatTile($0.title, value: $0.value, subtitle: $0.subtitle, theme: theme) }
         }
     }
 
@@ -380,18 +362,18 @@ public struct ProfileCardView: View {
     /// only a chart computed from the API (not GitHub's own numbers) gets a one-line note.
     @ViewBuilder private var overview: some View {
         if let state = overviewState, let o = state.overview {
-            VStack(spacing: 2) {
+            VStack(spacing: 2 * ui) {
                 QuadrantView(overview: o, theme: theme, radiusScale: 0.3)
                 if case .available(_, .graphQL) = state {
                     Text("Computed from GitHub's API with your token (public activity only).")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 10.5 * ui))
                         .foregroundStyle(Palette(scheme).muted)
                 }
             }
         } else if let state = overviewState {
             QuadrantPlaceholder(state: state, message: placeholderMessage(for: state),
                                 openSettings: period == .lastYear ? openSettings : nil)
-                .frame(maxWidth: 340, maxHeight: 150)
+                .frame(maxWidth: 340 * ui, maxHeight: 150 * ui)
         } else {
             Color.clear
         }

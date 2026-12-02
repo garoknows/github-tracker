@@ -8,6 +8,7 @@ public struct YearPickerView: View {
     let selected: Int?
     let select: (Int?) -> Void
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.uiScale) private var ui
 
     /// - Parameters:
     ///   - current: the year of GitHub's newest day; its button shows the last 12 months.
@@ -21,7 +22,7 @@ public struct YearPickerView: View {
     }
 
     public var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 2 * ui) {
             chip(nil)
             ForEach(past, id: \.self) { chip($0) }
         }
@@ -35,15 +36,16 @@ public struct YearPickerView: View {
         let help: String = year.map { "January to December \(Self.label($0))" } ?? "The last 12 months"
         return Button { select(year) } label: {
             Text(verbatim: Self.label(year ?? current))
-                .font(.system(size: 11, weight: isSelected ? .semibold : .regular))
+                .font(.system(size: 11 * ui, weight: isSelected ? .semibold : .regular))
                 .monospacedDigit()
                 .foregroundStyle(isSelected ? palette.fg : palette.muted)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 2)
+                .padding(.horizontal, 7 * ui)
+                .padding(.vertical, 2 * ui)
                 .background(Capsule().fill(isSelected ? palette.fg.opacity(0.1) : Color.clear))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .focusEffectDisabled() // no focus ring on whichever button the popover happens to focus first
         .help(help)
         .accessibilityLabel(Self.accessibilityLabel(year, current: current))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
