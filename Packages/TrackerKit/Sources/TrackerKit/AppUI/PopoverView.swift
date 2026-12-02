@@ -277,7 +277,15 @@ struct AnyLabelStyle: LabelStyle {
 struct ResizeGrip: View {
     @Bindable var model: AppModel
     @Environment(\.colorScheme) private var scheme
-    @State private var start: (width: CGFloat, overview: Bool, mouse: CGPoint)?
+
+    struct DragStart: Equatable {
+        let width: CGFloat
+        let showsOverview: Bool
+        let mouse: CGPoint
+        let atScreenEdge: Bool
+    }
+    /// Resets by itself when a drag ends or is cancelled (say the popover closes mid-drag).
+    @GestureState private var start: DragStart?
 
     var body: some View {
         Canvas { context, size in
@@ -292,20 +300,22 @@ struct ResizeGrip: View {
         .frame(width: 12, height: 12)
         .padding(3)
         .contentShape(Rectangle())
-        .onHover { inside in
-            if inside { Self.resizeCursor.push() } else { NSCursor.pop() }
-        }
+        .modifier(ResizePointer())
         .gesture(
             // Screen coordinates: the popover itself moves and resizes while dragging.
             DragGesture(minimumDistance: 1, coordinateSpace: .global)
-                .onChanged { _ in
+                .updating($start) { _, start, _ in
                     let mouse = NSEvent.mouseLocation
-                    let s = start ?? (model.popoverWidth, model.showsOverview, mouse)
-                    start = s
-                    model.resizePopover(width: PopoverSize.width(start: s.width, dragX: mouse.x - s.mouse.x),
-                                        showsOverview: PopoverSize.showsOverview(start: s.overview, dragDown: s.mouse.y - mouse.y))
+                    if start == nil {
+                        let screenMaxX = NSScreen.screens.first { $0.frame.contains(mouse) }?.frame.maxX ?? .infinity
+                        start = DragStart(width: model.popoverWidth, showsOverview: model.showsOverview, mouse: mouse,
+                                          atScreenEdge: PopoverSize.isAtScreenEdge(pointerX: mouse.x, screenMaxX: screenMaxX))
+                    }
+                    guard let s = start else { return }
+                    model.resizePopover(
+                        width: PopoverSize.width(start: s.width, dragX: mouse.x - s.mouse.x, atScreenEdge: s.atScreenEdge),
+                        showsOverview: PopoverSize.showsOverview(start: s.showsOverview, dragDown: s.mouse.y - mouse.y))
                 }
-                .onEnded { _ in start = nil }
         )
         .help("Drag to resize. Drag up to hide the Activity overview.")
         .accessibilityElement()
@@ -315,13 +325,21 @@ struct ResizeGrip: View {
             let step: CGFloat = direction == .increment ? 40 : -40
             model.resizePopover(width: model.popoverWidth + step, showsOverview: model.showsOverview)
         }
-    }
-
-    static var resizeCursor: NSCursor {
-        if #available(macOS 15.0, *) {
-            return NSCursor.frameResize(position: .bottomRight, directions: .all)
+        .accessibilityAction(named: model.showsOverview ? "Hide Activity overview" : "Show Activity overview") {
+            model.resizePopover(width: model.popoverWidth, showsOverview: !model.showsOverview)
         }
-        return NSCursor.crosshair
+    }
+}
+
+/// The system's corner-resize pointer over the grip (macOS 15 and later; earlier, the normal arrow).
+/// Uses SwiftUI's pointer style, so nothing is left pushed if the popover closes mid-hover.
+struct ResizePointer: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content.pointerStyle(.frameResize(position: .bottomTrailing))
+        } else {
+            content
+        }
     }
 }
 
@@ -336,24 +354,30 @@ struct PopoverFooter: View {
         HStack(spacing: 8) {
             Button(action: toggleAdd) { Label("Add", systemImage: "plus") }
                 .help("Add a person")
+                .accessibilityLabel("Add")
             Button { Task { await model.refreshCurrent() } } label: {
                 Label("Refresh", systemImage: "arrow.clockwise")
             }
             .disabled(model.current.map { model.refreshing.contains($0) } ?? true)
             .help("Refresh")
+            .accessibilityLabel("Refresh")
             Button { model.openCurrentProfile() } label: { Label("Open on GitHub", systemImage: "arrow.up.right") }
                 .help("Open on GitHub")
+                .accessibilityLabel("Open on GitHub")
             Spacer(minLength: 4)
             Group {
                 Button { model.screen = .settings } label: { Label("Settings", systemImage: "gearshape") }
                     .help("Settings")
+                    .accessibilityLabel("Settings")
                 // Only when there's a size to undo, so the default footer looks as it always did.
                 if model.hasCustomSize {
                     Button { model.resetPopoverSize() } label: { Label("Reset", systemImage: "arrow.uturn.backward") }
                         .help("Back to the default size")
+                        .accessibilityLabel("Reset size")
                 }
                 Button { NSApp.terminate(nil) } label: { Label("Quit", systemImage: "power") }
                     .help("Quit Tracker for GitHub")
+                    .accessibilityLabel("Quit")
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 2)

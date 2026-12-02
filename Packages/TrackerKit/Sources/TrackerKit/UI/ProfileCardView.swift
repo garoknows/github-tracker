@@ -176,7 +176,8 @@ public struct ProfileCardView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
                 ProfileHeader(profile: snapshot.profile)
-                Spacer()
+                    .layoutPriority(1) // in a narrow popover the offline note wraps, the name doesn't
+                Spacer(minLength: 8)
                 // Both lines keep their space in every period, so switching years never moves the card;
                 // they're only hidden where they'd describe data that isn't on screen.
                 VStack(alignment: .trailing, spacing: 4) {
@@ -193,7 +194,7 @@ public struct ProfileCardView: View {
                             .font(.system(size: 10))
                             .foregroundStyle(Color(hex: scheme == .dark ? 0xd29922 : 0x9a6700))
                             .padding(.horizontal, 6).padding(.vertical, 1)
-                            .overlay(Capsule().strokeBorder(Color(hex: scheme == .dark ? 0xd29922 : 0x9a6700).opacity(0.6)))
+                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(hex: scheme == .dark ? 0xd29922 : 0x9a6700).opacity(0.6)))
                             .help(shown ? offlineMessage : "")
                             .opacity(shown ? 1 : 0)
                             .accessibilityHidden(!shown)

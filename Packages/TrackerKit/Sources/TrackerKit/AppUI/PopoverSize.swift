@@ -21,10 +21,17 @@ public enum PopoverSize {
         return min(maxWidth, max(minWidth, width))
     }
 
-    /// Width while dragging: the popover stays centered under the menu bar icon, so its right edge
-    /// moves half as far as the width changes. Twice the pointer's movement keeps the grip under it.
-    public static func width(start: CGFloat, dragX: CGFloat) -> CGFloat {
-        clamped(start + 2 * dragX)
+    /// Width while dragging. Centered under the menu bar icon, the popover's right edge moves half as far
+    /// as the width changes, so twice the pointer's movement keeps the grip under it. Pushed against the
+    /// screen's right edge, macOS slides the popover left instead: then the right edge stays put, the
+    /// pointer can only move left, and one-for-one feels right.
+    public static func width(start: CGFloat, dragX: CGFloat, atScreenEdge: Bool = false) -> CGFloat {
+        clamped(start + (atScreenEdge ? 1 : 2) * dragX)
+    }
+
+    /// Whether the grip (where the pointer grabbed it) sits at the screen's right edge.
+    static func isAtScreenEdge(pointerX: CGFloat, screenMaxX: CGFloat) -> Bool {
+        screenMaxX - pointerX <= 30
     }
 
     /// Whether the overview shows while dragging, from where it started. `dragDown` is positive downward.
@@ -64,8 +71,11 @@ public struct CardLayout: Equatable, Sendable {
 
 /// Which mouse clicks on the menu bar icon open the menu (Quit) instead of the popover.
 public enum StatusItemClick {
-    public static func opensMenu(_ type: NSEvent.EventType?, modifiers: NSEvent.ModifierFlags) -> Bool {
-        switch type {
+    /// - Parameter onStatusItem: the event happened in the menu bar icon's own window. The app's last
+    ///   event can be an older click elsewhere (a VoiceOver press isn't a mouse event at all).
+    public static func opensMenu(_ type: NSEvent.EventType?, modifiers: NSEvent.ModifierFlags, onStatusItem: Bool) -> Bool {
+        guard onStatusItem else { return false }
+        return switch type {
         case .rightMouseUp?, .rightMouseDown?: true
         case .leftMouseUp?, .leftMouseDown?: modifiers.contains(.control)
         default: false

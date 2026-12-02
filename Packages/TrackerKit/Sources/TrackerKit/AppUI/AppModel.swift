@@ -51,7 +51,6 @@ public struct Preferences {
         get { RefreshInterval(rawValue: defaults.integer(forKey: "interval")) ?? .thirty }
         nonmutating set { defaults.set(newValue.rawValue, forKey: "interval") }
     }
-    /// Off unless chosen, so updating from 1.1.1 (which has no such key) changes nothing.
     /// The card popover's width after dragging its grip; nil means the default width.
     var popoverWidth: CGFloat? {
         get { (defaults.object(forKey: "popoverWidth") as? NSNumber).map { CGFloat($0.doubleValue) } }
@@ -66,6 +65,7 @@ public struct Preferences {
             if let newValue { defaults.set(newValue, forKey: "showsOverview") } else { defaults.removeObject(forKey: "showsOverview") }
         }
     }
+    /// Off unless chosen, so updating from 1.1.1 (which has no such key) changes nothing.
     var menuBarNumber: MenuBarNumber {
         get { defaults.string(forKey: "menuBarNumber").flatMap(MenuBarNumber.init(saved:)) ?? .off }
         nonmutating set { defaults.set(newValue.rawValue, forKey: "menuBarNumber") }

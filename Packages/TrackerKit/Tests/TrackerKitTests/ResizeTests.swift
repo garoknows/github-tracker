@@ -10,17 +10,24 @@ struct ResizeTests {
     // MARK: Right-click
 
     @Test func rightClickAndControlClickOpenTheMenu() {
-        #expect(StatusItemClick.opensMenu(.rightMouseUp, modifiers: []))
-        #expect(StatusItemClick.opensMenu(.rightMouseDown, modifiers: []))
-        #expect(StatusItemClick.opensMenu(.leftMouseUp, modifiers: .control))
-        #expect(StatusItemClick.opensMenu(.leftMouseDown, modifiers: [.control, .shift]))
+        #expect(StatusItemClick.opensMenu(.rightMouseUp, modifiers: [], onStatusItem: true))
+        #expect(StatusItemClick.opensMenu(.rightMouseDown, modifiers: [], onStatusItem: true))
+        #expect(StatusItemClick.opensMenu(.leftMouseUp, modifiers: .control, onStatusItem: true))
+        #expect(StatusItemClick.opensMenu(.leftMouseDown, modifiers: [.control, .shift], onStatusItem: true))
     }
 
     @Test func aPlainClickStillOpensThePopover() {
-        #expect(!StatusItemClick.opensMenu(.leftMouseUp, modifiers: []))
-        #expect(!StatusItemClick.opensMenu(.leftMouseUp, modifiers: .option))
+        #expect(!StatusItemClick.opensMenu(.leftMouseUp, modifiers: [], onStatusItem: true))
+        #expect(!StatusItemClick.opensMenu(.leftMouseUp, modifiers: .option, onStatusItem: true))
         // VoiceOver and keyboard presses come without a mouse event.
-        #expect(!StatusItemClick.opensMenu(nil, modifiers: []))
+        #expect(!StatusItemClick.opensMenu(nil, modifiers: [], onStatusItem: false))
+    }
+
+    /// The app's last event can be an old right-click somewhere else (VoiceOver presses aren't mouse
+    /// events), so only a click on the menu bar icon itself counts.
+    @Test func anOldRightClickElsewhereDoesNotOpenTheMenu() {
+        #expect(!StatusItemClick.opensMenu(.rightMouseUp, modifiers: [], onStatusItem: false))
+        #expect(!StatusItemClick.opensMenu(.leftMouseUp, modifiers: .control, onStatusItem: false))
     }
 
     // MARK: Dragging the grip
@@ -31,6 +38,17 @@ struct ResizeTests {
         #expect(PopoverSize.width(start: 520, dragX: 30) == 580)
         #expect(PopoverSize.width(start: 520, dragX: -400) == PopoverSize.minWidth)
         #expect(PopoverSize.width(start: 520, dragX: 400) == PopoverSize.maxWidth)
+    }
+
+    /// Near the right edge of the screen the popover slides left to stay on screen, so its right edge
+    /// stays put and only its left side moves: the width then changes one-for-one with the pointer.
+    @Test func atTheScreenEdgeTheWidthFollowsOneForOne() {
+        #expect(PopoverSize.width(start: 520, dragX: -50, atScreenEdge: true) == 470)
+        #expect(PopoverSize.width(start: 520, dragX: -50, atScreenEdge: false) == 420)
+        #expect(PopoverSize.width(start: 520, dragX: -400, atScreenEdge: true) == PopoverSize.minWidth)
+        #expect(PopoverSize.isAtScreenEdge(pointerX: 1508, screenMaxX: 1512))
+        #expect(PopoverSize.isAtScreenEdge(pointerX: 1490, screenMaxX: 1512))
+        #expect(!PopoverSize.isAtScreenEdge(pointerX: 1300, screenMaxX: 1512))
     }
 
     @Test func draggingUpPastHalfTheChartHidesItAndDownBringsItBack() {
@@ -76,8 +94,8 @@ struct ResizeTests {
         let days = ProfileCardView.graphDays(cal.days, weeks: 20)
         #expect(days.last == cal.days.last)
         #expect(days.first?.date.weekday == 0, "columns start on a Sunday")
-        #expect(Set(days.map { $0.date.dayNumber / 7 }).count <= 21)
-        #expect(days.count > 19 * 7)
+        let columns = Set(days.map { $0.date.adding(days: -$0.date.weekday) })
+        #expect(columns.count == 20)
         #expect(ProfileCardView.graphDays(cal.days, weeks: 53) == cal.days)
     }
 }

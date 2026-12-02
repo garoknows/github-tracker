@@ -75,7 +75,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     @objc private func statusItemClicked() {
         let event = NSApp.currentEvent
-        if StatusItemClick.opensMenu(event?.type, modifiers: event?.modifierFlags ?? []) {
+        let onIcon = event?.window != nil && event?.window === statusItem.button?.window
+        if StatusItemClick.opensMenu(event?.type, modifiers: event?.modifierFlags ?? [], onStatusItem: onIcon) {
             showMenu()
         } else {
             togglePopover()

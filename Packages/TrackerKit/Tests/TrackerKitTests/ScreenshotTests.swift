@@ -113,6 +113,12 @@ struct ScreenshotTests {
             m.resizePopover(width: width, showsOverview: overview)
             try Self.render(PopoverView(model: m).background(Self.popoverBackground(dark)), name: "popover-size-\(name)", dark: dark)
         }
+        // The longest offline note at the narrowest width: the name must stay whole.
+        let note = "GitHub has no user named @mira-builds anymore. Showing saved data from 2 hr ago."
+        let narrow = ProfileCardView(snapshot: mira, theme: .green, today: Self.today, offlineMessage: note, now: Self.now,
+                                     layout: CardLayout(popoverWidth: PopoverSize.minWidth, showsOverview: false))
+            .padding(16).frame(width: PopoverSize.minWidth).background(Self.popoverBackground(dark))
+        try Self.render(narrow, name: "popover-size-narrow-offline", dark: dark)
     }
 
     func model(favorites: [String]) throws -> AppModel {
