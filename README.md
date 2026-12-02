@@ -35,6 +35,8 @@
 - **Stats** — total for the last year, best day, average per day, current streak and longest streak.
 - **Activity overview** — GitHub's four-way chart of Commits, Issues, Pull requests and Code review, read from the public profile. No token needed for most people.
 - **Past years** — buttons under the graph switch to any of the last four calendar years GitHub has for that person, with that year's graph, total, best day, average, active days, longest streak and Activity overview. The first button (the current year) is the usual last 12 months, like on github.com.
+- **Resizable** — drag the grip in the popover's bottom-right corner. Narrower, the stats stack in two columns and the graph shows the most recent months; wider, the whole year is drawn bigger. Drag up to hide the Activity overview. The size you leave it at is how it opens next time, and **Reset** (next to Settings) brings back the default.
+- **Right-click to quit** — right-click (or Control-click) the menu bar icon for a menu with Quit.
 - **Favorites** — keep up to 10 people and flip between them with a two-finger swipe, the ← → keys or the ◀ ▶ buttons. Your Primary profile shows as a 7-day strip right in the menu bar.
 - **Number in the menu bar (optional)** — Settings → Number in menu bar shows your last 7 days, your current streak or your last-year total next to the icon. It's off unless you turn it on.
 - **Widgets** — Small, Medium and Large, on the desktop or in Notification Center, with ◀ ▶ buttons to cycle through up to 5 people.
