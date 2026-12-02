@@ -78,6 +78,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private func showPopover() {
         guard let button = statusItem.button else { return }
         model.screen = .cards
+        // Opening the popover always starts on the last 12 months; past years stay loaded for a quick click.
+        model.selectedYear = nil
         model.index = 0
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)

@@ -43,6 +43,40 @@ struct GraphLayoutTests {
         #expect(large.height > 60 && large.height <= 92, "large widget graph was \(large)")
     }
 
+    static func pastYear() throws -> YearSnapshot {
+        let html = try fixture("calendar_year")
+        return YearSnapshot(year: 2025, calendar: try CalendarParser.parse(html), overview: OverviewParser.parse(html),
+                            fetchedAt: ScreenshotTests.fetched)
+    }
+
+    static let picker = YearPickerView(current: 2026, past: [2025, 2024, 2023, 2022], selected: 2025) { _ in }
+
+    /// The year buttons share a row with the color legend and must never push it out of the popover.
+    @Test func yearButtonsAndLegendFitThePopoverWidth() {
+        let row = HStack(spacing: 8) { Self.picker; LegendView(theme: .green) }.fixedSize()
+        let width = NSHostingView(rootView: row).fittingSize.width
+        // 520 pt popover minus 16 pt padding on each side.
+        #expect(width > 200 && width <= 488, "year row with legend was \(width) pt wide")
+    }
+
+    /// Switching years, and waiting for one to load, must not make the popover grow or shrink.
+    @Test func cardKeepsItsSizeInEveryPeriod() throws {
+        let garo = try ScreenshotTests.garo()
+        let periods: [ProfileCardView.Period] = [.lastYear, .year(try Self.pastYear()), .loadingYear(2024),
+                                                 .failedYear(2023, message: TrackerError.offline.pastYearMessage(2023))]
+        var sizes: [CGSize] = []
+        for period in periods {
+            let card = ProfileCardView(snapshot: garo, theme: .green, today: ScreenshotTests.today, now: ScreenshotTests.now,
+                                       period: period, yearPicker: Self.picker, retryYear: {})
+                .padding(16).frame(width: 520)
+            sizes.append(NSHostingView(rootView: card).fittingSize)
+        }
+        for size in sizes {
+            #expect(size.width == 520, "card was \(size)")
+            #expect(abs(size.height - sizes[0].height) <= 1, "card heights differ by period: \(sizes.map(\.height))")
+        }
+    }
+
     /// Opens a real NSPopover on screen, exactly like the app, checks the graph was laid out with real
     /// height (in 1.0.0 it got almost none), and saves a screenshot of the live pixels.
     /// Puts windows on your screen, so it only runs with TRACKER_LIVE_UI_TESTS=1.
