@@ -92,7 +92,7 @@ struct GraphLayoutTests {
 
     /// Resizing scales the whole card together, so it looks the same at every size: its height follows
     /// the width in step, instead of rows reflowing or text shrinking on its own.
-    @Test(arguments: [CGFloat(0.7), 0.8, 1.2, 1.4])
+    @Test(arguments: [CGFloat(0.6), 0.8, 1.2, 1.4])
     func theCardScalesInStepWithThePopover(scale: CGFloat) throws {
         let base = NSHostingView(rootView: try card(CardLayout(scale: 1, showsOverview: true))).fittingSize
         let scaled = NSHostingView(rootView: try card(CardLayout(scale: scale, showsOverview: true))).fittingSize
@@ -102,7 +102,7 @@ struct GraphLayoutTests {
 
     /// The year buttons with the legend, and the worded footer, fit at every size: nothing gets cut off,
     /// and the popover never switches to a different-looking footer.
-    @Test(arguments: [CGFloat(0.7), 0.8, 1, 1.4])
+    @Test(arguments: [CGFloat(0.6), 0.7, 0.8, 1, 1.4])
     func rowsFitAtEverySize(scale: CGFloat) throws {
         let content = PopoverSize.referenceWidth * scale - 32 * scale
         let row = NSHostingView(rootView: HStack(spacing: 8 * scale) { Self.picker; LegendView(theme: .green) }
@@ -116,6 +116,27 @@ struct GraphLayoutTests {
         // The footer has 12 pt on the left and room for the grip on the right, scaled.
         let room = PopoverSize.referenceWidth * scale - 12 * scale - PopoverFooter.trailingRoom(scale)
         #expect(footer <= room, "footer \(footer) pt, room \(room)")
+    }
+
+    /// The chart draws its labels outside its own layout box, so a layout test can't see them spill over:
+    /// check its label room directly at every size (60% once pushed them into the tiles and arrows).
+    @Test(arguments: [CGFloat(0.6), 0.7, 0.8, 1, 1.4])
+    func overviewLabelsStayInsideTheChart(scale: CGFloat) {
+        let size = CGSize(width: (PopoverSize.referenceWidth - 32) * scale, height: PopoverSize.overviewHeight * scale)
+        let m = QuadrantView.metrics(size: size, radiusScale: 0.3, ui: scale)
+        #expect(m.neededHeight <= size.height, "at \(scale) the chart needs \(m.neededHeight) of \(size.height) pt")
+    }
+
+    /// Widgets are never scaled, so at scale 1 the chart is drawn exactly as before (the 1.2.0 formula).
+    @Test(arguments: [CGSize(width: 184, height: 172), CGSize(width: 250, height: 200), CGSize(width: 140, height: 120),
+                      CGSize(width: 488, height: 186)])
+    func unscaledChartIsUnchanged(size: CGSize) {
+        let s = min(size.width, size.height)
+        for radiusScale in [CGFloat(0.23), 0.3] {
+            let m = QuadrantView.metrics(size: size, radiusScale: radiusScale, ui: 1)
+            #expect(m.font == max(9, s * 0.06))
+            #expect(m.radius == max(20, min(s * radiusScale, size.width / 2 - s * 0.06 * 6.5)))
+        }
     }
 
     /// Dragging up hides the Activity overview and the popover gets shorter by its height, with no gap.

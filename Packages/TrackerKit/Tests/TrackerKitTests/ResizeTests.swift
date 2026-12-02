@@ -32,15 +32,17 @@ struct ResizeTests {
 
     // MARK: Dragging the grip
 
-    /// The default is 80% of the size the card was designed at; the grip goes from 70% to 140%.
+    /// The default is 80% of the size the card was designed at; Settings offers 60%, 80% and 100%;
+    /// the grip goes from 60% to 140%.
     @Test func sizesAreProportionsOfTheDesign() {
         #expect(PopoverSize.referenceWidth == 520)
         #expect(PopoverSize.defaultWidth == 416)
-        #expect(PopoverSize.minWidth == 364)
+        #expect(PopoverSize.presets == [0.6, 0.8, 1.0])
+        #expect(PopoverSize.minWidth == 312)
         #expect(PopoverSize.maxWidth == 728)
         #expect(PopoverSize.scale(forWidth: PopoverSize.defaultWidth) == 0.8)
         #expect(PopoverSize.scale(forWidth: 520) == 1)
-        #expect(PopoverSize.scale(forWidth: 10) == 0.7)
+        #expect(PopoverSize.scale(forWidth: 10) == 0.6)
         #expect(PopoverSize.scale(forWidth: 5000) == 1.4)
     }
 
@@ -138,6 +140,41 @@ struct PopoverSizeModelTests {
         #expect(defaults.object(forKey: "popoverWidth") == nil)
         #expect(defaults.object(forKey: "showsOverview") == nil)
         #expect(model(defaults).popoverWidth == PopoverSize.defaultWidth)
+    }
+
+    /// Settings picks the size the popover opens at; it applies right away and Reset comes back to it.
+    @Test func theSizeChosenInSettingsIsTheNewDefault() {
+        let defaults = scratchDefaults()
+        let m = model(defaults)
+        #expect(m.defaultScale == 0.8)
+        m.setDefaultScale(1.0)
+        #expect(m.defaultScale == 1.0)
+        #expect(m.defaultPopoverWidth == 520)
+        #expect(m.popoverWidth == 520)
+        #expect(!m.hasCustomSize)
+
+        m.resizePopover(width: 600, showsOverview: false)
+        #expect(m.hasCustomSize)
+        m.resetPopoverSize()
+        #expect(m.popoverWidth == 520 && m.showsOverview)
+
+        // Remembered after a restart.
+        let again = model(defaults)
+        #expect(again.defaultScale == 1.0)
+        #expect(again.popoverWidth == 520)
+
+        m.setDefaultScale(0.6)
+        #expect(m.popoverWidth == 312)
+        #expect(model(defaults).popoverWidth == 312)
+    }
+
+    @Test func onlyTheOfferedSizesCanBeTheDefault() {
+        let defaults = scratchDefaults()
+        let m = model(defaults)
+        m.setDefaultScale(0.73)
+        #expect(m.defaultScale == 0.8)
+        defaults.set(5.0, forKey: "defaultScale")
+        #expect(model(defaults).defaultScale == 0.8)
     }
 
     @Test func hidingTheOverviewAloneCountsAsCustom() {

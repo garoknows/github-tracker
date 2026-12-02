@@ -88,6 +88,16 @@ public struct SettingsView: View {
                     .pickerStyle(.segmented).labelsHidden().frame(width: 220)
                 }
 
+                row("Popover size") {
+                    Picker("Popover size", selection: Binding(get: { model.defaultScale }, set: { model.setDefaultScale($0) })) {
+                        ForEach(PopoverSize.presets, id: \.self) { scale in
+                            Text(verbatim: "\(Int((scale * 100).rounded()))%").tag(scale)
+                        }
+                    }
+                    .pickerStyle(.segmented).labelsHidden().fixedSize()
+                }
+                note("The size it opens at. Drag the popover's corner to fine-tune; Reset comes back here.")
+
                 section("Color theme")
                 HStack(spacing: 8) {
                     ForEach(ColorTheme.allCases) { theme in

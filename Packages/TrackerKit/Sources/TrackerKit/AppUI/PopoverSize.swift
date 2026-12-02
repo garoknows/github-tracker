@@ -6,10 +6,11 @@ import CoreGraphics
 public enum PopoverSize {
     /// The width the card was designed at; everything is drawn at the popover's width divided by it.
     public static let referenceWidth: CGFloat = 520
-    /// Opens at 80% of the design, smaller than before; the grip goes from 70% (text stays readable)
-    /// to 140%.
+    /// Opens at 80% of the design unless Settings says otherwise; the grip goes from 60% to 140%.
     public static let defaultScale: CGFloat = 0.8
-    public static let minScale: CGFloat = 0.7
+    public static let minScale: CGFloat = 0.6
+    /// The sizes offered in Settings as the size the popover opens at.
+    public static let presets: [CGFloat] = [0.6, 0.8, 1.0]
     public static let maxScale: CGFloat = 1.4
     public static let defaultWidth: CGFloat = referenceWidth * defaultScale
     public static let minWidth: CGFloat = referenceWidth * minScale

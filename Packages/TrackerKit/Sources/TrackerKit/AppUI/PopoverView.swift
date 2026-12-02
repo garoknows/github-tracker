@@ -62,7 +62,7 @@ public struct PopoverView: View {
         }
         // Everything in the cards is drawn at one scale, so the popover looks the same at every size.
         .environment(\.uiScale, ui)
-        .overlay(alignment: .bottomTrailing) { ResizeGrip(model: model).padding(3) }
+        .overlay(alignment: .bottomTrailing) { ResizeGrip(model: model).padding(1) }
         .animation(.easeInOut(duration: 0.18), value: model.index)
     }
 
@@ -360,7 +360,7 @@ struct PopoverFooter: View {
     @Environment(\.uiScale) private var ui
 
     /// Space kept free on the right for the resize grip (which doesn't shrink below a usable size).
-    static func trailingRoom(_ ui: CGFloat) -> CGFloat { max(22 * ui, 18) }
+    static func trailingRoom(_ ui: CGFloat) -> CGFloat { max(22 * ui, 16) }
 
     var body: some View {
         HStack(spacing: 6 * ui) {
@@ -412,7 +412,7 @@ struct FooterButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .padding(.horizontal, 8 * ui)
+            .padding(.horizontal, 7 * ui)
             .padding(.vertical, 4 * ui)
             .background(RoundedRectangle(cornerRadius: 6 * ui).fill(Color.primary.opacity(configuration.isPressed ? 0.22 : 0.12)))
             .opacity(isEnabled ? 1 : 0.45)
