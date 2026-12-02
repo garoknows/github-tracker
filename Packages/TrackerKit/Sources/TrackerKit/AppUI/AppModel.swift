@@ -52,6 +52,20 @@ public struct Preferences {
         nonmutating set { defaults.set(newValue.rawValue, forKey: "interval") }
     }
     /// Off unless chosen, so updating from 1.1.1 (which has no such key) changes nothing.
+    /// The card popover's width after dragging its grip; nil means the default width.
+    var popoverWidth: CGFloat? {
+        get { (defaults.object(forKey: "popoverWidth") as? NSNumber).map { CGFloat($0.doubleValue) } }
+        nonmutating set {
+            if let newValue { defaults.set(Double(newValue), forKey: "popoverWidth") } else { defaults.removeObject(forKey: "popoverWidth") }
+        }
+    }
+    /// False after the grip was dragged up far enough to hide the Activity overview; nil means the default.
+    var showsOverview: Bool? {
+        get { defaults.object(forKey: "showsOverview") as? Bool }
+        nonmutating set {
+            if let newValue { defaults.set(newValue, forKey: "showsOverview") } else { defaults.removeObject(forKey: "showsOverview") }
+        }
+    }
     var menuBarNumber: MenuBarNumber {
         get { defaults.string(forKey: "menuBarNumber").flatMap(MenuBarNumber.init(saved:)) ?? .off }
         nonmutating set { defaults.set(newValue.rawValue, forKey: "menuBarNumber") }
@@ -78,6 +92,33 @@ public final class AppModel {
     public var iconStyle: MenuBarIconStyle { didSet { prefs.iconStyle = iconStyle; onChange?() } }
     public var interval: RefreshInterval { didSet { prefs.interval = interval; scheduleRefresh() } }
     public var menuBarNumber: MenuBarNumber { didSet { prefs.menuBarNumber = menuBarNumber; onChange?() } }
+
+    /// The card popover's width (`PopoverSize.defaultWidth` unless the grip was dragged).
+    public private(set) var popoverWidth: CGFloat = PopoverSize.defaultWidth
+    /// Whether the card shows the Activity overview (dragging the grip up hides it).
+    public private(set) var showsOverview = true
+    /// True when the size differs from the default, so Reset has something to do.
+    public var hasCustomSize: Bool { popoverWidth != PopoverSize.defaultWidth || !showsOverview }
+    /// What the card shows at the current size.
+    public var cardLayout: CardLayout { CardLayout(popoverWidth: popoverWidth, showsOverview: showsOverview) }
+
+    /// Sets the size while the grip is dragged, within limits, and saves it as the new default.
+    public func resizePopover(width: CGFloat, showsOverview: Bool) {
+        let width = PopoverSize.clamped(width)
+        guard width != popoverWidth || showsOverview != self.showsOverview else { return }
+        popoverWidth = width
+        self.showsOverview = showsOverview
+        prefs.popoverWidth = width
+        prefs.showsOverview = showsOverview
+    }
+
+    /// The Reset button: back to the default width with the Activity overview, and nothing saved.
+    public func resetPopoverSize() {
+        popoverWidth = PopoverSize.defaultWidth
+        showsOverview = true
+        prefs.popoverWidth = nil
+        prefs.showsOverview = nil
+    }
 
     public var tokenStatus: String?
     public private(set) var hasToken: Bool
@@ -111,6 +152,8 @@ public final class AppModel {
         iconStyle = prefs.iconStyle
         interval = prefs.interval
         menuBarNumber = prefs.menuBarNumber
+        popoverWidth = PopoverSize.clamped(prefs.popoverWidth ?? PopoverSize.defaultWidth)
+        showsOverview = prefs.showsOverview ?? true
         // The first read after updating from 1.1.0 moves the token where the widget can read it.
         hasToken = loader.tokens.read() != nil
         if hasToken { reloadWidgets() }

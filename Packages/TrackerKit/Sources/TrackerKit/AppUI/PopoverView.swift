@@ -24,10 +24,13 @@ public struct PopoverView: View {
                 cards
             }
         }
-        .frame(width: 520)
+        // Only the cards resize; Welcome and Settings keep the standard width their rows are built for.
+        .frame(width: showsCards ? model.popoverWidth : PopoverSize.defaultWidth)
         .background { PopoverBackground() }
         .preferredColorScheme(model.appearance.colorScheme)
     }
+
+    private var showsCards: Bool { !model.favorites.isEmpty && model.screen == .cards }
 
     private var cards: some View {
         let palette = Palette(scheme)
@@ -43,24 +46,25 @@ public struct PopoverView: View {
             if adding { addRow.padding(.horizontal, 16).padding(.bottom, 10) }
 
             Divider()
-            HStack(spacing: 8) {
-                Button { adding.toggle(); addError = nil; addFocused = adding } label: { Label("Add", systemImage: "plus") }
-                Button { Task { await model.refreshCurrent() } } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
-                }
-                .disabled(model.current.map { model.refreshing.contains($0) } ?? true)
-                Button { model.openCurrentProfile() } label: { Label("Open on GitHub", systemImage: "arrow.up.right") }
-                Spacer()
-                Button("Settings") { model.screen = .settings }.buttonStyle(.plain).padding(.horizontal, 6)
-                Button("Quit") { NSApp.terminate(nil) }.buttonStyle(.plain).padding(.horizontal, 6)
+            // Words when they fit, icons in a narrow popover.
+            ViewThatFits(in: .horizontal) {
+                PopoverFooter(model: model, iconsOnly: false, toggleAdd: toggleAdd)
+                PopoverFooter(model: model, iconsOnly: true, toggleAdd: toggleAdd)
             }
-            .labelStyle(.titleAndIcon)
             .controlSize(.regular)
-            .padding(.horizontal, 12)
+            .padding(.leading, 12)
+            .padding(.trailing, 22) // room for the resize grip in the corner
             .padding(.vertical, 10)
             .foregroundStyle(palette.fg)
         }
+        .overlay(alignment: .bottomTrailing) { ResizeGrip(model: model).padding(3) }
         .animation(.easeInOut(duration: 0.18), value: model.index)
+    }
+
+    private func toggleAdd() {
+        adding.toggle()
+        addError = nil
+        addFocused = adding
     }
 
     @ViewBuilder private var cardContent: some View {
@@ -71,7 +75,8 @@ public struct PopoverView: View {
                                 openSettings: { model.screen = .settings },
                                 period: period(for: login),
                                 yearPicker: yearPicker(for: login),
-                                retryYear: { Task { await model.selectYear(model.selectedYear) } })
+                                retryYear: { Task { await model.selectYear(model.selectedYear) } },
+                                layout: model.cardLayout)
             } else if model.refreshing.contains(login) || model.results[login] == nil {
                 ProgressView("Loading @\(login)…").frame(maxWidth: .infinity, minHeight: 360)
             } else {
@@ -249,5 +254,111 @@ public struct BrandMark: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// Settings, Reset and Quit are plain words in the footer, like before; icons only when narrow.
+struct PlainFooterLabel: LabelStyle {
+    let iconsOnly: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        if iconsOnly { configuration.icon } else { configuration.title }
+    }
+}
+
+/// Lets the footer switch label styles in one expression.
+struct AnyLabelStyle: LabelStyle {
+    private let make: (Configuration) -> AnyView
+    init<S: LabelStyle>(_ style: S) { make = { AnyView(style.makeBody(configuration: $0)) } }
+    func makeBody(configuration: Configuration) -> some View { make(configuration) }
+}
+
+/// The corner grip: drag sideways to change the width, up past half the chart to hide it, down to bring
+/// it back. The size is saved as the new default; Reset in the footer undoes it.
+struct ResizeGrip: View {
+    @Bindable var model: AppModel
+    @Environment(\.colorScheme) private var scheme
+    @State private var start: (width: CGFloat, overview: Bool, mouse: CGPoint)?
+
+    var body: some View {
+        Canvas { context, size in
+            var lines = Path()
+            for i in 1...3 {
+                let d = size.width * CGFloat(i) / 3.4
+                lines.move(to: CGPoint(x: size.width - d, y: size.height))
+                lines.addLine(to: CGPoint(x: size.width, y: size.height - d))
+            }
+            context.stroke(lines, with: .color(Palette(scheme).muted.opacity(0.8)), lineWidth: 1.1)
+        }
+        .frame(width: 12, height: 12)
+        .padding(3)
+        .contentShape(Rectangle())
+        .onHover { inside in
+            if inside { Self.resizeCursor.push() } else { NSCursor.pop() }
+        }
+        .gesture(
+            // Screen coordinates: the popover itself moves and resizes while dragging.
+            DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                .onChanged { _ in
+                    let mouse = NSEvent.mouseLocation
+                    let s = start ?? (model.popoverWidth, model.showsOverview, mouse)
+                    start = s
+                    model.resizePopover(width: PopoverSize.width(start: s.width, dragX: mouse.x - s.mouse.x),
+                                        showsOverview: PopoverSize.showsOverview(start: s.overview, dragDown: s.mouse.y - mouse.y))
+                }
+                .onEnded { _ in start = nil }
+        )
+        .help("Drag to resize. Drag up to hide the Activity overview.")
+        .accessibilityElement()
+        .accessibilityLabel("Resize")
+        .accessibilityValue("\(Int(model.popoverWidth)) points wide\(model.showsOverview ? "" : ", Activity overview hidden")")
+        .accessibilityAdjustableAction { direction in
+            let step: CGFloat = direction == .increment ? 40 : -40
+            model.resizePopover(width: model.popoverWidth + step, showsOverview: model.showsOverview)
+        }
+    }
+
+    static var resizeCursor: NSCursor {
+        if #available(macOS 15.0, *) {
+            return NSCursor.frameResize(position: .bottomRight, directions: .all)
+        }
+        return NSCursor.crosshair
+    }
+}
+
+/// The popover's bottom row: Add, Refresh, Open on GitHub, then Settings, Reset and Quit.
+/// Words when they fit, icons only in a narrow popover.
+struct PopoverFooter: View {
+    @Bindable var model: AppModel
+    let iconsOnly: Bool
+    let toggleAdd: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(action: toggleAdd) { Label("Add", systemImage: "plus") }
+                .help("Add a person")
+            Button { Task { await model.refreshCurrent() } } label: {
+                Label("Refresh", systemImage: "arrow.clockwise")
+            }
+            .disabled(model.current.map { model.refreshing.contains($0) } ?? true)
+            .help("Refresh")
+            Button { model.openCurrentProfile() } label: { Label("Open on GitHub", systemImage: "arrow.up.right") }
+                .help("Open on GitHub")
+            Spacer(minLength: 4)
+            Group {
+                Button { model.screen = .settings } label: { Label("Settings", systemImage: "gearshape") }
+                    .help("Settings")
+                // Only when there's a size to undo, so the default footer looks as it always did.
+                if model.hasCustomSize {
+                    Button { model.resetPopoverSize() } label: { Label("Reset", systemImage: "arrow.uturn.backward") }
+                        .help("Back to the default size")
+                }
+                Button { NSApp.terminate(nil) } label: { Label("Quit", systemImage: "power") }
+                    .help("Quit Tracker for GitHub")
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 2)
+            .labelStyle(PlainFooterLabel(iconsOnly: iconsOnly))
+        }
+        .labelStyle(iconsOnly ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
     }
 }

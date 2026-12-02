@@ -141,7 +141,7 @@ public struct ProfileCardView: View {
 
     /// Height of the Activity overview area, the same with or without a chart so the popover
     /// doesn't jump when switching years.
-    static let overviewHeight: CGFloat = 186
+    static let overviewHeight: CGFloat = PopoverSize.overviewHeight
 
     let snapshot: ProfileSnapshot
     let theme: ColorTheme
@@ -152,11 +152,13 @@ public struct ProfileCardView: View {
     let period: Period
     let yearPicker: YearPickerView?
     let retryYear: (() -> Void)?
+    let layout: CardLayout
     @Environment(\.colorScheme) private var scheme
 
     public init(snapshot: ProfileSnapshot, theme: ColorTheme, today: CivilDate = CivilDate(Date()),
                 offlineMessage: String? = nil, now: Date = Date(), openSettings: (() -> Void)? = nil,
-                period: Period = .lastYear, yearPicker: YearPickerView? = nil, retryYear: (() -> Void)? = nil) {
+                period: Period = .lastYear, yearPicker: YearPickerView? = nil, retryYear: (() -> Void)? = nil,
+                layout: CardLayout = .standard) {
         self.snapshot = snapshot
         self.theme = theme
         self.today = today
@@ -166,6 +168,7 @@ public struct ProfileCardView: View {
         self.period = period
         self.yearPicker = yearPicker
         self.retryYear = retryYear
+        self.layout = layout
     }
 
     public var body: some View {
@@ -204,18 +207,28 @@ public struct ProfileCardView: View {
 
             VStack(spacing: 6) {
                 graph
-                HStack(alignment: .center, spacing: 8) {
-                    if let yearPicker { yearPicker }
-                    Spacer(minLength: 0)
-                    LegendView(theme: theme)
+                // In a narrow popover the year buttons matter more than the color legend.
+                ViewThatFits(in: .horizontal) {
+                    graphFooter(legend: true)
+                    graphFooter(legend: false)
                 }
             }
 
             tiles
 
-            overview
-                .frame(maxWidth: .infinity)
-                .frame(height: Self.overviewHeight)
+            if layout.showsOverview {
+                overview
+                    .frame(maxWidth: .infinity)
+                    .frame(height: Self.overviewHeight)
+            }
+        }
+    }
+
+    private func graphFooter(legend: Bool) -> some View {
+        HStack(alignment: .center, spacing: 8) {
+            if let yearPicker { yearPicker }
+            Spacer(minLength: 0)
+            if legend { LegendView(theme: theme) }
         }
     }
 
@@ -253,9 +266,9 @@ public struct ProfileCardView: View {
     @ViewBuilder private var graph: some View {
         switch period {
         case .lastYear:
-            ContributionGraphView(days: snapshot.calendar.days, theme: theme)
+            ContributionGraphView(days: Self.graphDays(snapshot.calendar.days, weeks: layout.weeks), theme: theme)
         case .year(let y):
-            ContributionGraphView(days: y.calendar.days, theme: theme)
+            ContributionGraphView(days: Self.graphDays(y.calendar.days, weeks: layout.weeks), theme: theme)
         case .loadingYear(let y):
             blankGraph(y)
                 .opacity(0.4)
@@ -281,8 +294,13 @@ public struct ProfileCardView: View {
 
     /// The empty squares of a year, so the card keeps its size while that year loads or after it failed.
     private func blankGraph(_ year: Int) -> some View {
-        ContributionGraphView(days: Self.blankDays(year), theme: theme, interactive: false)
+        ContributionGraphView(days: Self.graphDays(Self.blankDays(year), weeks: layout.weeks), theme: theme, interactive: false)
             .accessibilityHidden(true)
+    }
+
+    /// The most recent `weeks` columns of the graph (all of them when that's a year or more).
+    nonisolated static func graphDays(_ days: [ContributionDay], weeks: Int) -> [ContributionDay] {
+        weeks >= 53 ? days : ContributionCalendar(days: days).lastWeeks(weeks)
     }
 
     static func blankDays(_ year: Int) -> [ContributionDay] {
@@ -293,39 +311,58 @@ public struct ProfileCardView: View {
 
     // MARK: Stats
 
+    /// One stat tile's three lines.
+    struct Tile: Hashable {
+        let title: String
+        let value: String
+        let subtitle: String
+    }
+
+    /// The five tiles, in one row, or in a two-column grid when the popover is narrow.
     @ViewBuilder private var tiles: some View {
-        HStack(spacing: 6) {
-            if let year = period.year {
-                let s = shownCalendar.map { ContributionStats(calendar: $0, today: CivilDate(year: year, month: 12, day: 31)) }
-                let days = CivilDate.isLeap(year) ? 366 : 365
-                StatTile("Total", value: s.map { $0.total.formatted() } ?? "–",
-                         subtitle: "in \(YearPickerView.label(year))", theme: theme)
-                bestDayTile(s)
-                StatTile("Average", value: s.map { String(format: "%.2f", $0.averagePerDay) } ?? "–", subtitle: "per day", theme: theme)
-                StatTile("Active days", value: s.map { Format.days($0.activeDays) } ?? "–", subtitle: "of \(days)", theme: theme)
-                longestStreakTile(s)
-            } else {
-                let s = ContributionStats(calendar: snapshot.calendar, today: today)
-                StatTile("Total", value: s.total.formatted(), subtitle: "last 12 months", theme: theme)
-                bestDayTile(s)
-                StatTile("Average", value: String(format: "%.2f", s.averagePerDay), subtitle: "per day", theme: theme)
-                StatTile("Current streak", value: Format.days(s.currentStreak.length),
-                         subtitle: s.currentStreakSubtitle, theme: theme)
-                longestStreakTile(s)
+        let items = tileItems
+        if layout.compactStats {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
+                ForEach(items, id: \.title) { StatTile($0.title, value: $0.value, subtitle: $0.subtitle, theme: theme) }
+            }
+        } else {
+            HStack(spacing: 6) {
+                ForEach(items, id: \.title) { StatTile($0.title, value: $0.value, subtitle: $0.subtitle, theme: theme) }
             }
         }
     }
 
-    private func bestDayTile(_ s: ContributionStats?) -> StatTile {
-        StatTile("Best day", value: s.map { "\($0.bestDay?.count ?? 0)" } ?? "–",
-                 subtitle: s?.bestDay.map { Format.short($0.date) } ?? "–", theme: theme)
+    var tileItems: [Tile] {
+        if let year = period.year {
+            let s = shownCalendar.map { ContributionStats(calendar: $0, today: CivilDate(year: year, month: 12, day: 31)) }
+            let days = CivilDate.isLeap(year) ? 366 : 365
+            return [
+                Tile(title: "Total", value: s.map { $0.total.formatted() } ?? "–", subtitle: "in \(YearPickerView.label(year))"),
+                bestDayTile(s),
+                Tile(title: "Average", value: s.map { String(format: "%.2f", $0.averagePerDay) } ?? "–", subtitle: "per day"),
+                Tile(title: "Active days", value: s.map { Format.days($0.activeDays) } ?? "–", subtitle: "of \(days)"),
+                longestStreakTile(s),
+            ]
+        }
+        let s = ContributionStats(calendar: snapshot.calendar, today: today)
+        return [
+            Tile(title: "Total", value: s.total.formatted(), subtitle: "last 12 months"),
+            bestDayTile(s),
+            Tile(title: "Average", value: String(format: "%.2f", s.averagePerDay), subtitle: "per day"),
+            Tile(title: "Current streak", value: Format.days(s.currentStreak.length), subtitle: s.currentStreakSubtitle),
+            longestStreakTile(s),
+        ]
     }
 
-    private func longestStreakTile(_ s: ContributionStats?) -> StatTile {
+    private func bestDayTile(_ s: ContributionStats?) -> Tile {
+        Tile(title: "Best day", value: s.map { "\($0.bestDay?.count ?? 0)" } ?? "–",
+             subtitle: s?.bestDay.map { Format.short($0.date) } ?? "–")
+    }
+
+    private func longestStreakTile(_ s: ContributionStats?) -> Tile {
         let streak = s?.longestStreak
-        return StatTile("Longest streak", value: streak.map { Format.days($0.length) } ?? "–",
-                        subtitle: streak?.start.map { "\(Format.short($0)) – \(Format.short(streak!.end!))" } ?? "–",
-                        theme: theme)
+        return Tile(title: "Longest streak", value: streak.map { Format.days($0.length) } ?? "–",
+                    subtitle: streak?.start.map { "\(Format.short($0)) – \(Format.short(streak!.end!))" } ?? "–")
     }
 
     // MARK: Activity overview

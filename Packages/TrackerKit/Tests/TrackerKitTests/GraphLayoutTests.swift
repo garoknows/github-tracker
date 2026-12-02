@@ -82,6 +82,37 @@ struct GraphLayoutTests {
         }
     }
 
+    /// In the narrowest popover the fallback rows (year buttons without the legend, the icon-only footer)
+    /// must still fit, or SwiftUI quietly cuts them off. At the default width the footer keeps its words.
+    @Test func narrowestPopoverStillFitsItsRows() throws {
+        let content = PopoverSize.minWidth - 32
+        let picker = NSHostingView(rootView: Self.picker.fixedSize()).fittingSize.width
+        #expect(picker <= content, "year buttons are \(picker) pt, room is \(content)")
+
+        let m = try ScreenshotTests().model(favorites: ["garoknows"])
+        m.resizePopover(width: 400, showsOverview: true) // so Reset is enabled, as when narrow
+        func footerWidth(_ iconsOnly: Bool) -> CGFloat {
+            NSHostingView(rootView: PopoverFooter(model: m, iconsOnly: iconsOnly, toggleAdd: {}).fixedSize()).fittingSize.width
+        }
+        // The footer has 12 pt on the left and 22 pt on the right (the grip's corner).
+        #expect(footerWidth(true) <= PopoverSize.minWidth - 34, "icon footer is \(footerWidth(true)) pt")
+        #expect(footerWidth(false) <= PopoverSize.defaultWidth - 34, "word footer is \(footerWidth(false)) pt")
+    }
+
+    /// Dragging up hides the Activity overview and the popover gets shorter by its height, with no gap.
+    @Test func hidingTheOverviewShortensTheCard() throws {
+        let garo = try ScreenshotTests.garo()
+        func height(_ layout: CardLayout) -> CGFloat {
+            let card = ProfileCardView(snapshot: garo, theme: .green, today: ScreenshotTests.today, now: ScreenshotTests.now,
+                                       yearPicker: Self.picker, layout: layout)
+                .padding(16).frame(width: 520)
+            return NSHostingView(rootView: card).fittingSize.height
+        }
+        let full = height(.standard)
+        let short = height(CardLayout(popoverWidth: 520, showsOverview: false))
+        #expect(abs((full - short) - (PopoverSize.overviewHeight + 10)) <= 1, "full \(full), without overview \(short)")
+    }
+
     /// Opens a real NSPopover on screen, exactly like the app, checks the graph was laid out with real
     /// height (in 1.0.0 it got almost none), and saves a screenshot of the live pixels.
     /// Puts windows on your screen, so it only runs with TRACKER_LIVE_UI_TESTS=1.

@@ -25,7 +25,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.target = self
-        statusItem.button?.action = #selector(togglePopover)
+        statusItem.button?.action = #selector(statusItemClicked)
+        // Right-click (or Control-click) opens a small menu with Quit instead of the popover.
+        statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         statusItem.button?.setAccessibilityLabel("Tracker for GitHub")
 
         popover.behavior = .transient
@@ -71,8 +73,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         button.setAccessibilityLabel(model.menuBarNumber.accessibilityLabel(for: snapshot, today: today))
     }
 
-    @objc private func togglePopover() {
+    @objc private func statusItemClicked() {
+        let event = NSApp.currentEvent
+        if StatusItemClick.opensMenu(event?.type, modifiers: event?.modifierFlags ?? []) {
+            showMenu()
+        } else {
+            togglePopover()
+        }
+    }
+
+    private func togglePopover() {
         popover.isShown ? popover.performClose(nil) : showPopover()
+    }
+
+    /// The right-click menu. Attached only while it's open, so a normal click still opens the popover.
+    private func showMenu() {
+        if popover.isShown { popover.performClose(nil) }
+        let menu = NSMenu()
+        let quit = NSMenuItem(title: "Quit Tracker for GitHub", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        quit.target = NSApp
+        menu.addItem(quit)
+        statusItem.menu = menu
+        statusItem.button?.performClick(nil)
+        statusItem.menu = nil
     }
 
     private func showPopover() {
