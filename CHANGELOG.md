@@ -11,6 +11,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Changed
 - **The popover opens smaller:** 80% of its old size, with everything in proportion. **Settings → Popover size** picks 60%, 80% or 100% (the old size); Reset comes back to it.
+- **The evening square says why it's dated tomorrow.** GitHub's public graph starts a new day at midnight UTC (4 or 5 pm in the western US), so in the evening its newest square already has tomorrow's date. The app keeps GitHub's dates, so it always matches github.com, and that square's hover text (and VoiceOver) now adds "GitHub's date, in UTC. It's Dec 1 here."
+- Hover text for very busy days ("1,234 contributions on Sep 30, 2026") is no longer cut off at the graph's right edge.
 - **The Activity overview chart is bigger** and sits centered under the stats. The paragraph explaining it is gone, since its four axes are already labelled. A chart computed from GitHub's API with your token keeps a one-line note saying so.
 
 ## [1.2.0] - 2026-11-13

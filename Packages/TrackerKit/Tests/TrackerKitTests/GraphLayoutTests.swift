@@ -139,6 +139,19 @@ struct GraphLayoutTests {
         }
     }
 
+    /// The hover box for the evening square has two lines; with the longest wording it must fit the
+    /// room the graph keeps for it at its right edge (where that square always is).
+    @Test func eveningHoverBoxFitsItsRoom() {
+        let day = ContributionDay(date: CivilDate("2026-09-30")!, count: 1_234, level: 4)
+        let note = Format.utcNote(for: day.date, localToday: CivilDate("2026-09-29")!)
+        let width = NSHostingView(rootView: ContributionGraphView.tooltipBox(day, note: note)).fittingSize.width
+        #expect(width <= ContributionGraphView.tooltipRoomWithNote, "hover box is \(width) pt")
+        let plain = NSHostingView(rootView: ContributionGraphView.tooltipBox(day, note: nil)).fittingSize.width
+        #expect(plain <= ContributionGraphView.tooltipRoom, "plain hover box is \(plain) pt")
+        // The smallest popover's graph still has that much room.
+        #expect((PopoverSize.referenceWidth - 32) * PopoverSize.minScale >= ContributionGraphView.tooltipRoomWithNote)
+    }
+
     /// Dragging up hides the Activity overview and the popover gets shorter by its height, with no gap.
     @Test(arguments: [CGFloat(0.8), 1])
     func hidingTheOverviewShortensTheCard(scale: CGFloat) throws {

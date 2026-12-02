@@ -100,6 +100,13 @@ public enum Format {
     public static func monthName(_ month: Int) -> String { monthNames[month - 1] }
 
     /// "7 contributions on Oct 21, 2026" / "No contributions on …"
+    /// The note under a square GitHub dates after the viewer's own day (GitHub's public graph uses UTC days),
+    /// or nil for any other square.
+    public static func utcNote(for day: CivilDate, localToday: CivilDate?) -> String? {
+        guard let localToday, day > localToday else { return nil }
+        return "GitHub's date, in UTC. It's \(short(localToday)) here."
+    }
+
     public static func tooltip(_ day: ContributionDay) -> String {
         "\(contributions(day.count)) on \(long(day.date))"
     }

@@ -261,7 +261,8 @@ public struct ProfileCardView: View {
     @ViewBuilder private var graph: some View {
         switch period {
         case .lastYear:
-            ContributionGraphView(days: snapshot.calendar.days, theme: theme)
+            ContributionGraphView(days: snapshot.calendar.days, theme: theme,
+                                  localToday: Self.graphLocalToday(period: period, today: today))
         case .year(let y):
             ContributionGraphView(days: y.calendar.days, theme: theme)
         case .loadingYear(let y):
@@ -291,6 +292,12 @@ public struct ProfileCardView: View {
     private func blankGraph(_ year: Int) -> some View {
         ContributionGraphView(days: Self.blankDays(year), theme: theme, interactive: false)
             .accessibilityHidden(true)
+    }
+
+    /// The viewer's day, given to the graph so a square GitHub dates later can say why. Past years end on
+    /// December 31, so they never need it.
+    static func graphLocalToday(period: Period, today: CivilDate) -> CivilDate? {
+        period == .lastYear ? today : nil
     }
 
     static func blankDays(_ year: Int) -> [ContributionDay] {
