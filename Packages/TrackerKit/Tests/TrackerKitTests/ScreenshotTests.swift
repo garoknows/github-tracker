@@ -96,6 +96,31 @@ struct ScreenshotTests {
         }
     }
 
+    /// The popover after dragging the grip: narrowest, narrowest with the chart hidden, and widest.
+    /// Uses the fictional sample profile with a year list, so the year buttons show at every size.
+    @Test(arguments: [false, true])
+    func popoverSizes(dark: Bool) throws {
+        let m = try model(favorites: ["mira-builds", "nightshift-dev"])
+        let mira = Self.mira()
+        m.setResult(LoadResult(snapshot: ProfileSnapshot(profile: mira.profile, calendar: mira.calendar, overview: mira.overview,
+                                                         fetchedAt: mira.fetchedAt, years: [2026, 2025, 2024, 2023, 2022]),
+                               error: nil), for: "mira-builds")
+        let sizes: [(String, CGFloat, Bool)] = [("narrow", PopoverSize.minWidth, true),
+                                                ("narrow-short", PopoverSize.minWidth, false),
+                                                ("medium", 440, true),
+                                                ("wide", PopoverSize.maxWidth, true)]
+        for (name, width, overview) in sizes {
+            m.resizePopover(width: width, showsOverview: overview)
+            try Self.render(PopoverView(model: m).background(Self.popoverBackground(dark)), name: "popover-size-\(name)", dark: dark)
+        }
+        // The longest offline note at the narrowest width: the name must stay whole.
+        let note = "GitHub has no user named @mira-builds anymore. Showing saved data from 2 hr ago."
+        let narrow = ProfileCardView(snapshot: mira, theme: .green, today: Self.today, offlineMessage: note, now: Self.now,
+                                     layout: CardLayout(popoverWidth: PopoverSize.minWidth, showsOverview: false))
+            .padding(16).frame(width: PopoverSize.minWidth).background(Self.popoverBackground(dark))
+        try Self.render(narrow, name: "popover-size-narrow-offline", dark: dark)
+    }
+
     func model(favorites: [String]) throws -> AppModel {
         let defaults = UserDefaults(suiteName: "TrackerKitScreenshots-\(UUID().uuidString)")!
         let prefs = Preferences(defaults: defaults)

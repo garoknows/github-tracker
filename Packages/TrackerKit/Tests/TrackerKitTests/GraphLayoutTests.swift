@@ -82,6 +82,84 @@ struct GraphLayoutTests {
         }
     }
 
+    func card(_ layout: CardLayout, picker: YearPickerView? = GraphLayoutTests.picker) throws -> some View {
+        ProfileCardView(snapshot: try ScreenshotTests.garo(), theme: .green, today: ScreenshotTests.today,
+                        now: ScreenshotTests.now, yearPicker: picker, layout: layout)
+            .environment(\.uiScale, layout.scale)
+            .padding(16 * layout.scale)
+            .frame(width: PopoverSize.referenceWidth * layout.scale)
+    }
+
+    /// Resizing scales the whole card together, so it looks the same at every size: its height follows
+    /// the width in step, instead of rows reflowing or text shrinking on its own.
+    @Test(arguments: [CGFloat(0.6), 0.8, 1.2, 1.4])
+    func theCardScalesInStepWithThePopover(scale: CGFloat) throws {
+        let base = NSHostingView(rootView: try card(CardLayout(scale: 1, showsOverview: true))).fittingSize
+        let scaled = NSHostingView(rootView: try card(CardLayout(scale: scale, showsOverview: true))).fittingSize
+        let ratio = scaled.height / base.height
+        #expect(abs(ratio - scale) <= 0.03 * scale, "at \(scale) the card is \(scaled.height) pt tall, \(ratio) of \(base.height)")
+    }
+
+    /// The year buttons with the legend, and the worded footer, fit at every size: nothing gets cut off,
+    /// and the popover never switches to a different-looking footer.
+    @Test(arguments: [CGFloat(0.6), 0.7, 0.8, 1, 1.4])
+    func rowsFitAtEverySize(scale: CGFloat) throws {
+        let content = PopoverSize.referenceWidth * scale - 32 * scale
+        let row = NSHostingView(rootView: HStack(spacing: 8 * scale) { Self.picker; LegendView(theme: .green) }
+            .environment(\.uiScale, scale).fixedSize()).fittingSize.width
+        #expect(row <= content, "year row \(row) pt, room \(content)")
+
+        let m = try ScreenshotTests().model(favorites: ["garoknows"])
+        m.resizePopover(width: 600, showsOverview: true) // Reset showing: the widest footer
+        let footer = NSHostingView(rootView: PopoverFooter(model: m, iconsOnly: false, toggleAdd: {})
+            .environment(\.uiScale, scale).fixedSize()).fittingSize.width
+        // The footer has 12 pt on the left and room for the grip on the right, scaled.
+        let room = PopoverSize.referenceWidth * scale - 12 * scale - PopoverFooter.trailingRoom(scale)
+        #expect(footer <= room, "footer \(footer) pt, room \(room)")
+    }
+
+    /// The chart draws its labels outside its own layout box, so a layout test can't see them spill over:
+    /// check its label room directly at every size (60% once pushed them into the tiles and arrows).
+    @Test(arguments: [CGFloat(0.6), 0.7, 0.8, 1, 1.4])
+    func overviewLabelsStayInsideTheChart(scale: CGFloat) {
+        let size = CGSize(width: (PopoverSize.referenceWidth - 32) * scale, height: PopoverSize.overviewHeight * scale)
+        let m = QuadrantView.metrics(size: size, radiusScale: 0.3, ui: scale)
+        #expect(m.neededHeight <= size.height, "at \(scale) the chart needs \(m.neededHeight) of \(size.height) pt")
+    }
+
+    /// Widgets are never scaled, so at scale 1 the chart is drawn exactly as before (the 1.2.0 formula).
+    @Test(arguments: [CGSize(width: 184, height: 172), CGSize(width: 250, height: 200), CGSize(width: 140, height: 120),
+                      CGSize(width: 488, height: 186)])
+    func unscaledChartIsUnchanged(size: CGSize) {
+        let s = min(size.width, size.height)
+        for radiusScale in [CGFloat(0.23), 0.3] {
+            let m = QuadrantView.metrics(size: size, radiusScale: radiusScale, ui: 1)
+            #expect(m.font == max(9, s * 0.06))
+            #expect(m.radius == max(20, min(s * radiusScale, size.width / 2 - s * 0.06 * 6.5)))
+        }
+    }
+
+    /// The hover box for the evening square has two lines; with the longest wording it must fit the
+    /// room the graph keeps for it at its right edge (where that square always is).
+    @Test func eveningHoverBoxFitsItsRoom() {
+        let day = ContributionDay(date: CivilDate("2026-09-30")!, count: 1_234, level: 4)
+        let note = Format.utcNote(for: day.date, localToday: CivilDate("2026-09-29")!)
+        let width = NSHostingView(rootView: ContributionGraphView.tooltipBox(day, note: note)).fittingSize.width
+        #expect(width <= ContributionGraphView.tooltipRoomWithNote, "hover box is \(width) pt")
+        let plain = NSHostingView(rootView: ContributionGraphView.tooltipBox(day, note: nil)).fittingSize.width
+        #expect(plain <= ContributionGraphView.tooltipRoom, "plain hover box is \(plain) pt")
+        // The smallest popover's graph still has that much room.
+        #expect((PopoverSize.referenceWidth - 32) * PopoverSize.minScale >= ContributionGraphView.tooltipRoomWithNote)
+    }
+
+    /// Dragging up hides the Activity overview and the popover gets shorter by its height, with no gap.
+    @Test(arguments: [CGFloat(0.8), 1])
+    func hidingTheOverviewShortensTheCard(scale: CGFloat) throws {
+        let full = NSHostingView(rootView: try card(CardLayout(scale: scale, showsOverview: true))).fittingSize.height
+        let short = NSHostingView(rootView: try card(CardLayout(scale: scale, showsOverview: false))).fittingSize.height
+        #expect(abs((full - short) - (PopoverSize.overviewHeight + 10) * scale) <= 1.5, "full \(full), without overview \(short)")
+    }
+
     /// Opens a real NSPopover on screen, exactly like the app, checks the graph was laid out with real
     /// height (in 1.0.0 it got almost none), and saves a screenshot of the live pixels.
     /// Puts windows on your screen, so it only runs with TRACKER_LIVE_UI_TESTS=1.

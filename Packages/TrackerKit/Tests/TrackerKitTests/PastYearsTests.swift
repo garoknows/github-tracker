@@ -384,3 +384,34 @@ struct PastYearsModelTests {
         #expect(YearPickerView.accessibilityLabel(2024, current: 2026) == "Show 2024")
     }
 }
+
+/// GitHub's public graph starts a new day at UTC midnight (4 PM in Las Vegas in winter), so in the
+/// evening its newest square already carries tomorrow's date. The app keeps GitHub's date and says so.
+@Suite("Evening square")
+struct EveningSquareTests {
+    @Test func aSquareAfterTheLocalDayExplainsItsDate() {
+        let note = Format.utcNote(for: CivilDate("2026-12-02")!, localToday: CivilDate("2026-12-01")!)
+        #expect(note == "GitHub's date, in UTC. It's Dec 1 here.")
+    }
+
+    @Test func todayAndEarlierSquaresHaveNoNote() {
+        let today = CivilDate("2026-12-01")!
+        #expect(Format.utcNote(for: today, localToday: today) == nil)
+        #expect(Format.utcNote(for: CivilDate("2026-11-30")!, localToday: today) == nil)
+        // Past years and widgets don't pass a local day: never a note.
+        #expect(Format.utcNote(for: CivilDate("2026-12-02")!, localToday: nil) == nil)
+    }
+
+    /// East of UTC it's the other way round: the viewer's day is ahead, GitHub's newest square is
+    /// their yesterday, and nothing is labelled.
+    @Test func eastOfUTCNothingIsLabelled() {
+        #expect(Format.utcNote(for: CivilDate("2026-12-01")!, localToday: CivilDate("2026-12-02")!) == nil)
+    }
+
+    /// The card hands its local day to the graph for the last 12 months, and not for a past year.
+    @MainActor
+    @Test func onlyTheLast12MonthsGraphKnowsTheLocalDay() throws {
+        #expect(ProfileCardView.graphLocalToday(period: .lastYear, today: CivilDate("2026-12-01")!) == CivilDate("2026-12-01"))
+        #expect(ProfileCardView.graphLocalToday(period: .loadingYear(2025), today: CivilDate("2026-12-01")!) == nil)
+    }
+}

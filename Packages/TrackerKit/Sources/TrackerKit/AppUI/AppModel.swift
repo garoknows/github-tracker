@@ -51,6 +51,27 @@ public struct Preferences {
         get { RefreshInterval(rawValue: defaults.integer(forKey: "interval")) ?? .thirty }
         nonmutating set { defaults.set(newValue.rawValue, forKey: "interval") }
     }
+    /// The card popover's width after dragging its grip; nil means the default width.
+    var popoverWidth: CGFloat? {
+        get { (defaults.object(forKey: "popoverWidth") as? NSNumber).map { CGFloat($0.doubleValue) } }
+        nonmutating set {
+            if let newValue { defaults.set(Double(newValue), forKey: "popoverWidth") } else { defaults.removeObject(forKey: "popoverWidth") }
+        }
+    }
+    /// The size picked in Settings; nil means the factory default (80%).
+    var defaultScale: CGFloat? {
+        get { (defaults.object(forKey: "defaultScale") as? NSNumber).map { CGFloat($0.doubleValue) } }
+        nonmutating set {
+            if let newValue { defaults.set(Double(newValue), forKey: "defaultScale") } else { defaults.removeObject(forKey: "defaultScale") }
+        }
+    }
+    /// False after the grip was dragged up far enough to hide the Activity overview; nil means the default.
+    var showsOverview: Bool? {
+        get { defaults.object(forKey: "showsOverview") as? Bool }
+        nonmutating set {
+            if let newValue { defaults.set(newValue, forKey: "showsOverview") } else { defaults.removeObject(forKey: "showsOverview") }
+        }
+    }
     /// Off unless chosen, so updating from 1.1.1 (which has no such key) changes nothing.
     var menuBarNumber: MenuBarNumber {
         get { defaults.string(forKey: "menuBarNumber").flatMap(MenuBarNumber.init(saved:)) ?? .off }
@@ -79,6 +100,48 @@ public final class AppModel {
     public var interval: RefreshInterval { didSet { prefs.interval = interval; scheduleRefresh() } }
     public var menuBarNumber: MenuBarNumber { didSet { prefs.menuBarNumber = menuBarNumber; onChange?() } }
 
+    /// The size chosen in Settings (60%, 80% or 100%): the popover opens at it and Reset returns to it.
+    public private(set) var defaultScale: CGFloat = PopoverSize.defaultScale
+
+    /// Settings: pick the size the popover opens at. It applies right away (with the Activity overview)
+    /// and replaces any size dragged with the grip. Only the offered sizes are accepted.
+    public func setDefaultScale(_ scale: CGFloat) {
+        guard PopoverSize.presets.contains(scale) else { return }
+        defaultScale = scale
+        prefs.defaultScale = scale
+        resetPopoverSize()
+    }
+
+    /// The width for the size chosen in Settings.
+    public var defaultPopoverWidth: CGFloat { PopoverSize.referenceWidth * defaultScale }
+
+    /// The card popover's width (`PopoverSize.defaultWidth` unless the grip was dragged).
+    public private(set) var popoverWidth: CGFloat = PopoverSize.defaultWidth
+    /// Whether the card shows the Activity overview (dragging the grip up hides it).
+    public private(set) var showsOverview = true
+    /// True when the size differs from the default, so Reset has something to do.
+    public var hasCustomSize: Bool { popoverWidth != defaultPopoverWidth || !showsOverview }
+    /// What the card shows at the current size.
+    public var cardLayout: CardLayout { CardLayout(popoverWidth: popoverWidth, showsOverview: showsOverview) }
+
+    /// Sets the size while the grip is dragged, within limits, and saves it as the new default.
+    public func resizePopover(width: CGFloat, showsOverview: Bool) {
+        let width = PopoverSize.clamped(width)
+        guard width != popoverWidth || showsOverview != self.showsOverview else { return }
+        popoverWidth = width
+        self.showsOverview = showsOverview
+        prefs.popoverWidth = width
+        prefs.showsOverview = showsOverview
+    }
+
+    /// The Reset button: back to the default width with the Activity overview, and nothing saved.
+    public func resetPopoverSize() {
+        popoverWidth = defaultPopoverWidth
+        showsOverview = true
+        prefs.popoverWidth = nil
+        prefs.showsOverview = nil
+    }
+
     public var tokenStatus: String?
     public private(set) var hasToken: Bool
 
@@ -96,6 +159,8 @@ public final class AppModel {
     @ObservationIgnored private var inFlight: [String: Task<Void, Never>] = [:]
     /// Profiles whose running load started before the token changed, so they load once more after it.
     @ObservationIgnored private var loadAgain: Set<String> = []
+    /// How many refreshes waited for a load already running instead of starting their own (tests read it).
+    @ObservationIgnored private(set) var joinedRunningLoads = 0
 
     public convenience init(loader: ProfileLoader = ProfileLoader(), prefs: Preferences = .forApp()) {
         self.init(loader: loader, prefs: prefs, reloadWidgets: { WidgetCenter.shared.reloadAllTimelines() })
@@ -111,6 +176,10 @@ public final class AppModel {
         iconStyle = prefs.iconStyle
         interval = prefs.interval
         menuBarNumber = prefs.menuBarNumber
+        let chosen = prefs.defaultScale.flatMap { PopoverSize.presets.contains($0) ? $0 : nil } ?? PopoverSize.defaultScale
+        defaultScale = chosen
+        popoverWidth = PopoverSize.clamped(prefs.popoverWidth ?? PopoverSize.referenceWidth * chosen)
+        showsOverview = prefs.showsOverview ?? true
         // The first read after updating from 1.1.0 moves the token where the widget can read it.
         hasToken = loader.tokens.read() != nil
         if hasToken { reloadWidgets() }
@@ -339,6 +408,7 @@ public final class AppModel {
     /// the token changed, so a load that was already running is out of date and one more runs after it.
     func refresh(_ login: String, afterChange: Bool) async {
         if let running = inFlight[login] {
+            joinedRunningLoads += 1
             if afterChange { loadAgain.insert(login) }
             await running.value
             return

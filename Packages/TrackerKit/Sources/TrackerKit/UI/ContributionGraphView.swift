@@ -8,14 +8,19 @@ public struct ContributionGraphView: View {
     let showLabels: Bool
     let interactive: Bool
     let maxHeight: CGFloat?
+    /// The viewer's own day. A square GitHub dates later (its public graph uses UTC days, so in the
+    /// evening west of UTC its newest square is already tomorrow) explains that in its hover text.
+    let localToday: CivilDate?
 
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.uiScale) private var ui
     @State private var hovered: ContributionDay?
     @State private var hoverPoint: CGPoint = .zero
 
     /// - Parameter maxHeight: caps the height (the graph then scales down to keep its shape); used by widgets.
     public init(days: [ContributionDay], theme: ColorTheme, showLabels: Bool = true, interactive: Bool = true,
-                maxHeight: CGFloat? = nil) {
+                maxHeight: CGFloat? = nil, localToday: CivilDate? = nil) {
+        self.localToday = localToday
         self.days = days
         self.theme = theme
         self.showLabels = showLabels
@@ -102,7 +107,8 @@ public struct ContributionGraphView: View {
             // One element per day so VoiceOver can read "Oct 21, 7 contributions".
             ForEach(days, id: \.date) { day in
                 Rectangle()
-                    .accessibilityLabel("\(Format.short(day.date)), \(Format.contributions(day.count).lowercased())")
+                    .accessibilityLabel("\(Format.short(day.date)), \(Format.contributions(day.count).lowercased())"
+                                        + (Format.utcNote(for: day.date, localToday: localToday).map { ". \($0)" } ?? ""))
             }
         }
     }
@@ -125,15 +131,18 @@ public struct ContributionGraphView: View {
         }
 
         guard showLabels else { return }
-        let fontSize = max(7, layout.step * 0.72)
+        // At least 7 pt at the design size, scaled with the popover so labels keep their room above the squares.
+        let fontSize = max(7 * ui, layout.step * 0.72)
         func label(_ s: String, _ p: CGPoint) {
             context.draw(Text(s).font(.system(size: fontSize)).foregroundColor(palette.muted), at: p, anchor: .bottomLeading)
         }
+        // The gap under the month labels shrinks with the graph, so a small graph doesn't push them off the top.
+        let labelBottom = layout.padTop - 2 * layout.step / Layout.nominalStep
         var lastMonth = -1
         for col in 0..<layout.columns {
             let d = layout.first.adding(days: col * 7)
             if d.month != lastMonth, d.day <= 7, col < layout.columns - 1 {
-                label(Format.monthName(d.month), CGPoint(x: layout.padLeft + CGFloat(col) * layout.step, y: layout.padTop - 2))
+                label(Format.monthName(d.month), CGPoint(x: layout.padLeft + CGFloat(col) * layout.step, y: labelBottom))
                 lastMonth = d.month
             } else if lastMonth == -1 {
                 lastMonth = d.month
@@ -144,16 +153,29 @@ public struct ContributionGraphView: View {
         }
     }
 
+    /// Room kept for the hover box at the graph's right edge, without and with the UTC note.
+    static let tooltipRoom: CGFloat = 215 // fits "1,234 contributions on Sep 30, 2026" (190 cut it off)
+    static let tooltipRoomWithNote: CGFloat = 230
+
+    static func tooltipBox(_ day: ContributionDay, note: String?) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(Format.tooltip(day)).font(.system(size: 11, weight: .medium))
+            if let note { Text(note).font(.system(size: 10)).opacity(0.8) }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 4)
+        .background(RoundedRectangle(cornerRadius: 5).fill(Color(hex: 0x25292e)))
+        .fixedSize()
+    }
+
     @ViewBuilder private func tooltip(in size: CGSize) -> some View {
         if interactive, let hovered {
-            Text(Format.tooltip(hovered))
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 5).fill(Color(hex: 0x25292e)))
-                .fixedSize()
-                .offset(x: min(max(0, hoverPoint.x - 80), max(0, size.width - 190)), y: max(0, hoverPoint.y - 30))
+            let note = Format.utcNote(for: hovered.date, localToday: localToday)
+            Self.tooltipBox(hovered, note: note)
+                // Kept inside the graph: the two-line version is wider and taller.
+                .offset(x: min(max(0, hoverPoint.x - 80), max(0, size.width - (note == nil ? Self.tooltipRoom : Self.tooltipRoomWithNote))),
+                        y: max(0, hoverPoint.y - (note == nil ? 30 : 42)))
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
@@ -164,21 +186,22 @@ public struct ContributionGraphView: View {
 public struct LegendView: View {
     let theme: ColorTheme
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.uiScale) private var ui
 
     public init(theme: ColorTheme) { self.theme = theme }
 
     public var body: some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 3 * ui) {
             Text("Less")
             ForEach(0..<5, id: \.self) { i in
-                RoundedRectangle(cornerRadius: 2)
+                RoundedRectangle(cornerRadius: 2 * ui)
                     .fill(theme.color(level: i, scheme))
-                    .overlay(RoundedRectangle(cornerRadius: 2).stroke(Palette(scheme).cellStroke, lineWidth: 0.5))
-                    .frame(width: 10, height: 10)
+                    .overlay(RoundedRectangle(cornerRadius: 2 * ui).stroke(Palette(scheme).cellStroke, lineWidth: 0.5))
+                    .frame(width: 10 * ui, height: 10 * ui)
             }
             Text("More")
         }
-        .font(.system(size: 11))
+        .font(.system(size: 11 * ui))
         .foregroundStyle(Palette(scheme).muted)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Color scale from fewer to more contributions")

@@ -70,6 +70,7 @@ public struct StatTile: View {
     let subtitle: String
     let theme: ColorTheme
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.uiScale) private var ui
 
     public init(_ title: String, value: String, subtitle: String, theme: ColorTheme) {
         self.title = title
@@ -80,18 +81,18 @@ public struct StatTile: View {
 
     public var body: some View {
         let palette = Palette(scheme)
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.system(size: 11)).foregroundStyle(palette.muted)
-            Text(value).font(.system(size: 16, weight: .bold)).foregroundStyle(theme.accent(scheme))
-            Text(subtitle).font(.system(size: 10.5)).foregroundStyle(palette.muted)
+        VStack(alignment: .leading, spacing: 2 * ui) {
+            Text(title).font(.system(size: 11 * ui)).foregroundStyle(palette.muted)
+            Text(value).font(.system(size: 16 * ui, weight: .bold)).foregroundStyle(theme.accent(scheme))
+            Text(subtitle).font(.system(size: 10.5 * ui)).foregroundStyle(palette.muted)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.75)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 8).fill(palette.surface))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(palette.border))
+        .padding(.horizontal, 8 * ui)
+        .padding(.vertical, 7 * ui)
+        .background(RoundedRectangle(cornerRadius: 8 * ui).fill(palette.surface))
+        .overlay(RoundedRectangle(cornerRadius: 8 * ui).strokeBorder(palette.border))
         .accessibilityElement(children: .combine)
     }
 }
@@ -141,7 +142,7 @@ public struct ProfileCardView: View {
 
     /// Height of the Activity overview area, the same with or without a chart so the popover
     /// doesn't jump when switching years.
-    static let overviewHeight: CGFloat = 186
+    static let overviewHeight: CGFloat = PopoverSize.overviewHeight
 
     let snapshot: ProfileSnapshot
     let theme: ColorTheme
@@ -152,11 +153,14 @@ public struct ProfileCardView: View {
     let period: Period
     let yearPicker: YearPickerView?
     let retryYear: (() -> Void)?
+    let layout: CardLayout
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.uiScale) private var ui
 
     public init(snapshot: ProfileSnapshot, theme: ColorTheme, today: CivilDate = CivilDate(Date()),
                 offlineMessage: String? = nil, now: Date = Date(), openSettings: (() -> Void)? = nil,
-                period: Period = .lastYear, yearPicker: YearPickerView? = nil, retryYear: (() -> Void)? = nil) {
+                period: Period = .lastYear, yearPicker: YearPickerView? = nil, retryYear: (() -> Void)? = nil,
+                layout: CardLayout = .standard) {
         self.snapshot = snapshot
         self.theme = theme
         self.today = today
@@ -166,31 +170,33 @@ public struct ProfileCardView: View {
         self.period = period
         self.yearPicker = yearPicker
         self.retryYear = retryYear
+        self.layout = layout
     }
 
     public var body: some View {
         let palette = Palette(scheme)
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10 * ui) {
             HStack(alignment: .top) {
-                ProfileHeader(profile: snapshot.profile)
-                Spacer()
+                ProfileHeader(profile: snapshot.profile, avatarSize: 40 * ui)
+                    .layoutPriority(1) // in a narrow popover the offline note wraps, the name doesn't
+                Spacer(minLength: 8 * ui)
                 // Both lines keep their space in every period, so switching years never moves the card;
                 // they're only hidden where they'd describe data that isn't on screen.
-                VStack(alignment: .trailing, spacing: 4) {
+                VStack(alignment: .trailing, spacing: 4 * ui) {
                     // Only for data on screen: a year still loading (or failed) has no time of its own.
                     let fetchedAt = shownFetchedAt
                     Text("Updated \(Format.age(since: fetchedAt ?? snapshot.fetchedAt, now: now))")
-                        .font(.system(size: 11)).foregroundStyle(palette.muted)
+                        .font(.system(size: 11 * ui)).foregroundStyle(palette.muted)
                         .opacity(fetchedAt == nil ? 0 : 1)
                         .accessibilityHidden(fetchedAt == nil)
                     // The note is about the last 12 months; a past year shows its own problems in place.
                     if let offlineMessage {
                         let shown = period == .lastYear
                         Text(offlineMessage)
-                            .font(.system(size: 10))
+                            .font(.system(size: 10 * ui))
                             .foregroundStyle(Color(hex: scheme == .dark ? 0xd29922 : 0x9a6700))
-                            .padding(.horizontal, 6).padding(.vertical, 1)
-                            .overlay(Capsule().strokeBorder(Color(hex: scheme == .dark ? 0xd29922 : 0x9a6700).opacity(0.6)))
+                            .padding(.horizontal, 6 * ui).padding(.vertical, 1 * ui)
+                            .overlay(RoundedRectangle(cornerRadius: 6 * ui).strokeBorder(Color(hex: scheme == .dark ? 0xd29922 : 0x9a6700).opacity(0.6)))
                             .help(shown ? offlineMessage : "")
                             .opacity(shown ? 1 : 0)
                             .accessibilityHidden(!shown)
@@ -199,12 +205,12 @@ public struct ProfileCardView: View {
             }
 
             heading
-                .font(.system(size: 14))
+                .font(.system(size: 14 * ui))
                 .foregroundStyle(palette.fg)
 
-            VStack(spacing: 6) {
+            VStack(spacing: 6 * ui) {
                 graph
-                HStack(alignment: .center, spacing: 8) {
+                HStack(alignment: .center, spacing: 8 * ui) {
                     if let yearPicker { yearPicker }
                     Spacer(minLength: 0)
                     LegendView(theme: theme)
@@ -213,9 +219,11 @@ public struct ProfileCardView: View {
 
             tiles
 
-            overview
-                .frame(maxWidth: .infinity)
-                .frame(height: Self.overviewHeight)
+            if layout.showsOverview {
+                overview
+                    .frame(maxWidth: .infinity)
+                    .frame(height: Self.overviewHeight * ui)
+            }
         }
     }
 
@@ -253,7 +261,8 @@ public struct ProfileCardView: View {
     @ViewBuilder private var graph: some View {
         switch period {
         case .lastYear:
-            ContributionGraphView(days: snapshot.calendar.days, theme: theme)
+            ContributionGraphView(days: snapshot.calendar.days, theme: theme,
+                                  localToday: Self.graphLocalToday(period: period, today: today))
         case .year(let y):
             ContributionGraphView(days: y.calendar.days, theme: theme)
         case .loadingYear(let y):
@@ -266,15 +275,15 @@ public struct ProfileCardView: View {
             blankGraph(y)
                 .opacity(0.25)
                 .overlay {
-                    VStack(spacing: 6) {
+                    VStack(spacing: 6 * ui) {
                         Text(message)
-                            .font(.system(size: 12))
+                            .font(.system(size: 12 * ui))
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                         if let retryYear { Button("Try again", action: retryYear).controlSize(.small) }
                     }
                     .foregroundStyle(Palette(scheme).fg)
-                    .padding(.horizontal, 24)
+                    .padding(.horizontal, 24 * ui)
                 }
         }
     }
@@ -285,6 +294,12 @@ public struct ProfileCardView: View {
             .accessibilityHidden(true)
     }
 
+    /// The viewer's day, given to the graph so a square GitHub dates later can say why. Past years end on
+    /// December 31, so they never need it.
+    static func graphLocalToday(period: Period, today: CivilDate) -> CivilDate? {
+        period == .lastYear ? today : nil
+    }
+
     static func blankDays(_ year: Int) -> [ContributionDay] {
         let first = CivilDate(year: year, month: 1, day: 1)
         let count = CivilDate.isLeap(year) ? 366 : 365
@@ -293,39 +308,51 @@ public struct ProfileCardView: View {
 
     // MARK: Stats
 
-    @ViewBuilder private var tiles: some View {
-        HStack(spacing: 6) {
-            if let year = period.year {
-                let s = shownCalendar.map { ContributionStats(calendar: $0, today: CivilDate(year: year, month: 12, day: 31)) }
-                let days = CivilDate.isLeap(year) ? 366 : 365
-                StatTile("Total", value: s.map { $0.total.formatted() } ?? "–",
-                         subtitle: "in \(YearPickerView.label(year))", theme: theme)
-                bestDayTile(s)
-                StatTile("Average", value: s.map { String(format: "%.2f", $0.averagePerDay) } ?? "–", subtitle: "per day", theme: theme)
-                StatTile("Active days", value: s.map { Format.days($0.activeDays) } ?? "–", subtitle: "of \(days)", theme: theme)
-                longestStreakTile(s)
-            } else {
-                let s = ContributionStats(calendar: snapshot.calendar, today: today)
-                StatTile("Total", value: s.total.formatted(), subtitle: "last 12 months", theme: theme)
-                bestDayTile(s)
-                StatTile("Average", value: String(format: "%.2f", s.averagePerDay), subtitle: "per day", theme: theme)
-                StatTile("Current streak", value: Format.days(s.currentStreak.length),
-                         subtitle: s.currentStreakSubtitle, theme: theme)
-                longestStreakTile(s)
-            }
+    /// One stat tile's three lines.
+    struct Tile: Hashable {
+        let title: String
+        let value: String
+        let subtitle: String
+    }
+
+    /// The five tiles in one row, at every size.
+    private var tiles: some View {
+        HStack(spacing: 6 * ui) {
+            ForEach(tileItems, id: \.title) { StatTile($0.title, value: $0.value, subtitle: $0.subtitle, theme: theme) }
         }
     }
 
-    private func bestDayTile(_ s: ContributionStats?) -> StatTile {
-        StatTile("Best day", value: s.map { "\($0.bestDay?.count ?? 0)" } ?? "–",
-                 subtitle: s?.bestDay.map { Format.short($0.date) } ?? "–", theme: theme)
+    var tileItems: [Tile] {
+        if let year = period.year {
+            let s = shownCalendar.map { ContributionStats(calendar: $0, today: CivilDate(year: year, month: 12, day: 31)) }
+            let days = CivilDate.isLeap(year) ? 366 : 365
+            return [
+                Tile(title: "Total", value: s.map { $0.total.formatted() } ?? "–", subtitle: "in \(YearPickerView.label(year))"),
+                bestDayTile(s),
+                Tile(title: "Average", value: s.map { String(format: "%.2f", $0.averagePerDay) } ?? "–", subtitle: "per day"),
+                Tile(title: "Active days", value: s.map { Format.days($0.activeDays) } ?? "–", subtitle: "of \(days)"),
+                longestStreakTile(s),
+            ]
+        }
+        let s = ContributionStats(calendar: snapshot.calendar, today: today)
+        return [
+            Tile(title: "Total", value: s.total.formatted(), subtitle: "last 12 months"),
+            bestDayTile(s),
+            Tile(title: "Average", value: String(format: "%.2f", s.averagePerDay), subtitle: "per day"),
+            Tile(title: "Current streak", value: Format.days(s.currentStreak.length), subtitle: s.currentStreakSubtitle),
+            longestStreakTile(s),
+        ]
     }
 
-    private func longestStreakTile(_ s: ContributionStats?) -> StatTile {
+    private func bestDayTile(_ s: ContributionStats?) -> Tile {
+        Tile(title: "Best day", value: s.map { "\($0.bestDay?.count ?? 0)" } ?? "–",
+             subtitle: s?.bestDay.map { Format.short($0.date) } ?? "–")
+    }
+
+    private func longestStreakTile(_ s: ContributionStats?) -> Tile {
         let streak = s?.longestStreak
-        return StatTile("Longest streak", value: streak.map { Format.days($0.length) } ?? "–",
-                        subtitle: streak?.start.map { "\(Format.short($0)) – \(Format.short(streak!.end!))" } ?? "–",
-                        theme: theme)
+        return Tile(title: "Longest streak", value: streak.map { Format.days($0.length) } ?? "–",
+                    subtitle: streak?.start.map { "\(Format.short($0)) – \(Format.short(streak!.end!))" } ?? "–")
     }
 
     // MARK: Activity overview
@@ -342,18 +369,18 @@ public struct ProfileCardView: View {
     /// only a chart computed from the API (not GitHub's own numbers) gets a one-line note.
     @ViewBuilder private var overview: some View {
         if let state = overviewState, let o = state.overview {
-            VStack(spacing: 2) {
+            VStack(spacing: 2 * ui) {
                 QuadrantView(overview: o, theme: theme, radiusScale: 0.3)
                 if case .available(_, .graphQL) = state {
                     Text("Computed from GitHub's API with your token (public activity only).")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 10.5 * ui))
                         .foregroundStyle(Palette(scheme).muted)
                 }
             }
         } else if let state = overviewState {
             QuadrantPlaceholder(state: state, message: placeholderMessage(for: state),
                                 openSettings: period == .lastYear ? openSettings : nil)
-                .frame(maxWidth: 340, maxHeight: 150)
+                .frame(maxWidth: 340 * ui, maxHeight: 150 * ui)
         } else {
             Color.clear
         }
