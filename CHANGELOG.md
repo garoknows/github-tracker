@@ -2,6 +2,14 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Past years.** Buttons under the graph, next to the color legend, switch to any of the last four calendar years GitHub has for that person: that year's graph, total, best day, average per day, **active days**, longest streak and its own Activity overview. The first button, labelled with the current year, is the usual last 12 months, like GitHub's own year list. Each year downloads once, when you first click it (Refresh reloads the year shown). Opening the popover or switching to another person goes back to the last 12 months.
+
+### Changed
+- **The Activity overview chart is bigger** and sits centered under the stats. The paragraph explaining it is gone, since its four axes are already labelled. A chart computed from GitHub's API with your token keeps a one-line note saying so.
+
 ## [1.2.0] - 2026-11-13
 
 ### Added

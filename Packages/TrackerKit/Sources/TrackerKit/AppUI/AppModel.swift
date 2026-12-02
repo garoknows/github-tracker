@@ -140,13 +140,28 @@ public final class AppModel {
         case failed(TrackerError)
     }
 
-    struct YearKey: Hashable {
+    struct YearKey: Hashable, Sendable {
         let login: String
         let year: Int
     }
 
     /// The past year shown on the current card, or nil for the usual last 12 months.
-    public var selectedYear: Int?
+    /// It belongs to one person: when someone else is on the card (arrows, or a reorder in Settings
+    /// that keeps the card number), it reads nil and is forgotten.
+    public var selectedYear: Int? {
+        get {
+            guard let s = yearSelection, s.login == current else { return nil }
+            return s.year
+        }
+        set {
+            if let current, let newValue {
+                yearSelection = YearKey(login: current, year: newValue)
+            } else {
+                yearSelection = nil
+            }
+        }
+    }
+    private var yearSelection: YearKey?
     /// Past years loaded this session. They hardly change, so each is downloaded once
     /// (again only on Refresh, or after a failure) and never saved to disk.
     private var yearLoads: [YearKey: YearLoad] = [:]

@@ -9,6 +9,8 @@ GitHub groups public contributions by UTC day, so its newest day starts in the l
 | Daily contributions (the graph) | `https://github.com/users/{name}/contributions` (HTML) | No | `CalendarParser` |
 | Activity overview percentages (the quadrant) | `https://github.com/{name}?action=show&controller=profiles&tab=contributions&user_id={name}` (HTML fragment) | No | `OverviewParser` |
 | Name and avatar | `https://api.github.com/users/{name}` (REST, cached 24 h) | No | `GitHubClient.profile` |
+| Which years a profile has | The `year-link-YYYY` links in the Activity overview fragment above (no extra request) | No | `YearParser` |
+| One past calendar year (graph, total and that year's Activity overview) | `https://github.com/users/{name}/contributions?from=YYYY-01-01&to=YYYY-12-31` (HTML), only when that year's button is clicked | No | `GitHubClient.calendarHTML(for:year:)`, `ProfileLoader.loadYear` |
 | Fallback for both of the above | `https://api.github.com/graphql` | Token | `GitHubClient.graphQL` |
 
 Every request sends `User-Agent: TrackerForGitHub/1.0 (+https://github.com/garoknows/github-tracker)`. The client refuses any host other than `github.com` and `api.github.com`, and anything that isn't HTTPS. Avatar images are shown from GitHub's image host (`avatars.githubusercontent.com`), the same place github.com loads them from.
@@ -94,3 +96,22 @@ Verification was done with `gh api graphql` on the developer's machine only. No 
 Users with a token keep working through GraphQL in the meantime.
 
 **If only the hover text changes** (the day squares are still there but their counts can't be read), the app never guesses one contribution per colored square. Without a token it shows the last good saved data with "GitHub changed its page, daily counts may be off. Showing saved data from …". With nothing saved yet, it shows the colors with estimated counts and "GitHub changed its page, daily counts may be off.", and never saves those estimates. With a token it reads the real counts from GraphQL.
+
+## 4. Past years (verified December 1, 2026, without logging in)
+
+**Which years.** The contributions fragment from section 2 also carries GitHub's year list, one link per year the profile has, newest first:
+
+```html
+<a id="year-link-2025" class="js-year-link filter-item …" aria-label="Contribution activity in 2025, 2 of 16" …>
+```
+
+The app reads the four digits from each `id="year-link-YYYY"` (ignoring anything before 2008), saves the list with the card, and keeps the last saved list if a refresh can't read the fragment. GitHub's own list marks the newest year as selected while showing the last 12 months, so the app's first button works the same way: labelled with the current year (the year of GitHub's newest day, which is UTC), showing the usual last 12 months. Up to four earlier years get their own button.
+
+**One year.** `GET https://github.com/users/{name}/contributions?from=2025-01-01&to=2025-12-31` returns the same kind of HTML as section 1, covering exactly January 1 to December 31 (365 or 366 cells; checked on 2016, 2020, 2021, 2024 and 2025 pages of four public profiles), with:
+
+- the day cells and hover text exactly as in section 1;
+- the heading `<h2 id="js-contribution-activity-description">` reading, for example, `638 contributions in 2025`, which matched the sum of the day counts on every page checked;
+- **that year's own Activity overview** in `data-percentages` (the percentages differ from year to year), or, for a profile with the overview turned off, `graph-before-activity-overview` without `activity-overview-box`. `OverviewParser` reads both cases from this page as it does from the fragment.
+
+So a past year costs one request, made only when its button is clicked, and is kept in memory until the app quits (never written to disk). Refresh reloads the year shown. If the page can't be read, the card says what happened ("Couldn't reach GitHub to load 2025. Check your internet connection.") with a Try again button; a year already on screen stays there if a reload fails because the network dropped, GitHub slowed the app down or GitHub had a server error. Days outside the requested year are dropped, in case GitHub ever pads the range to whole weeks. A token doesn't change anything for past years: there is no GraphQL fallback for them.
+

@@ -277,6 +277,49 @@ struct PastYearsModelTests {
         #expect(m.selectedYear == nil)
     }
 
+    /// Reordering in Settings can put someone else on the card without changing the card number.
+    @Test func reorderingInSettingsGoesBackToTheLast12Months() async throws {
+        let t = FakeTransport()
+        t.on("from=2025-01-01", .init(body: try fixture("calendar_year")))
+        let m = model(t, favorites: ["quillon-vex", "other-vex", "third-vex"])
+        show(m, snapshot("quillon-vex", lastDay: "2026-11-30", years: [2026, 2025]))
+
+        await m.selectYear(2025)
+        m.makePrimary("other-vex") // card 0 is now someone else
+        #expect(m.current == "other-vex")
+        #expect(m.selectedYear == nil)
+
+        m.index = 1 // quillon-vex
+        await m.selectYear(2025)
+        m.moveUp("quillon-vex") // quillon-vex moves to 0, other-vex to card 1
+        #expect(m.current == "other-vex")
+        #expect(m.selectedYear == nil)
+
+        m.index = 0 // quillon-vex
+        await m.selectYear(2025)
+        m.move(fromOffsets: IndexSet(integer: 2), toOffset: 0) // third-vex to the front
+        #expect(m.current == "third-vex")
+        #expect(m.selectedYear == nil)
+    }
+
+    @Test func refreshWhileAYearLoadsDownloadsItOnce() async throws {
+        let t = FakeTransport()
+        try stubbedGaro(t)
+        // A wide margin: the 12-month refresh must finish while the year is still downloading,
+        // even on a busy machine; otherwise Refresh would rightly load the finished year again.
+        t.on("from=2025-01-01", .init(body: try fixture("calendar_year"), delay: 3))
+        let m = model(t, favorites: ["garoknows"])
+        show(m, snapshot("garoknows", lastDay: "2026-11-30", years: [2026, 2025]))
+
+        let picking = Task { await m.selectYear(2025) }
+        try await waitUntil { m.yearLoad(for: "garoknows", year: 2025) == .loading }
+        await m.refreshCurrent()
+        #expect(m.yearLoad(for: "garoknows", year: 2025) == .loading, "the year finished before Refresh asked for it")
+        await picking.value
+        #expect(t.count("from=2025-01-01") == 1)
+        #expect(t.peakInFlight("from=2025-01-01") == 1)
+    }
+
     @Test func refreshWithAPastYearShownReloadsThatYearToo() async throws {
         let t = FakeTransport()
         try stubbedGaro(t)

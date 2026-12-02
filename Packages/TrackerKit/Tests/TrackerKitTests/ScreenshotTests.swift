@@ -76,6 +76,7 @@ struct ScreenshotTests {
     }
 
     /// The card with the year buttons: a past year loaded, one loading, and one that failed.
+    /// Uses the fictional sample profile, because the past-year numbers are made up.
     @Test(arguments: [false, true])
     func popoverPastYears(dark: Bool) throws {
         let picker = { (selected: Int?) in
@@ -88,7 +89,7 @@ struct ScreenshotTests {
             ("popover-years-default", .lastYear, nil),
         ]
         for (name, period, selected) in cases {
-            let card = ProfileCardView(snapshot: try Self.garo(), theme: .green, today: Self.today, now: Self.now,
+            let card = ProfileCardView(snapshot: Self.mira(), theme: .green, today: Self.today, now: Self.now,
                                        period: period, yearPicker: picker(selected), retryYear: {})
                 .padding(16).frame(width: 520).background(Self.popoverBackground(dark))
             try Self.render(card, name: name, dark: dark)
