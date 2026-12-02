@@ -174,20 +174,26 @@ public struct ProfileCardView: View {
             HStack(alignment: .top) {
                 ProfileHeader(profile: snapshot.profile)
                 Spacer()
+                // Both lines keep their space in every period, so switching years never moves the card;
+                // they're only hidden where they'd describe data that isn't on screen.
                 VStack(alignment: .trailing, spacing: 4) {
                     // Only for data on screen: a year still loading (or failed) has no time of its own.
-                    if let fetchedAt = shownFetchedAt {
-                        Text("Updated \(Format.age(since: fetchedAt, now: now))")
-                            .font(.system(size: 11)).foregroundStyle(palette.muted)
-                    }
+                    let fetchedAt = shownFetchedAt
+                    Text("Updated \(Format.age(since: fetchedAt ?? snapshot.fetchedAt, now: now))")
+                        .font(.system(size: 11)).foregroundStyle(palette.muted)
+                        .opacity(fetchedAt == nil ? 0 : 1)
+                        .accessibilityHidden(fetchedAt == nil)
                     // The note is about the last 12 months; a past year shows its own problems in place.
-                    if let offlineMessage, period == .lastYear {
+                    if let offlineMessage {
+                        let shown = period == .lastYear
                         Text(offlineMessage)
                             .font(.system(size: 10))
                             .foregroundStyle(Color(hex: scheme == .dark ? 0xd29922 : 0x9a6700))
                             .padding(.horizontal, 6).padding(.vertical, 1)
                             .overlay(Capsule().strokeBorder(Color(hex: scheme == .dark ? 0xd29922 : 0x9a6700).opacity(0.6)))
-                            .help(offlineMessage)
+                            .help(shown ? offlineMessage : "")
+                            .opacity(shown ? 1 : 0)
+                            .accessibilityHidden(!shown)
                     }
                 }
             }

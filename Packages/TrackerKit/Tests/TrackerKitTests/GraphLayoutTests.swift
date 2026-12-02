@@ -64,16 +64,21 @@ struct GraphLayoutTests {
         let garo = try ScreenshotTests.garo()
         let periods: [ProfileCardView.Period] = [.lastYear, .year(try Self.pastYear()), .loadingYear(2024),
                                                  .failedYear(2023, message: TrackerError.offline.pastYearMessage(2023))]
-        var sizes: [CGSize] = []
-        for period in periods {
-            let card = ProfileCardView(snapshot: garo, theme: .green, today: ScreenshotTests.today, now: ScreenshotTests.now,
-                                       period: period, yearPicker: Self.picker, retryYear: {})
-                .padding(16).frame(width: 520)
-            sizes.append(NSHostingView(rootView: card).fittingSize)
-        }
-        for size in sizes {
-            #expect(size.width == 520, "card was \(size)")
-            #expect(abs(size.height - sizes[0].height) <= 1, "card heights differ by period: \(sizes.map(\.height))")
+        // Also with the longest offline note, which wraps to two lines and only shows for the last 12 months.
+        let notes: [String?] = [nil, "GitHub changed its page, daily counts may be off. Showing saved data from 2 hr ago."]
+        for note in notes {
+            var sizes: [CGSize] = []
+            for period in periods {
+                let card = ProfileCardView(snapshot: garo, theme: .green, today: ScreenshotTests.today, offlineMessage: note,
+                                           now: ScreenshotTests.now, period: period, yearPicker: Self.picker, retryYear: {})
+                    .padding(16).frame(width: 520)
+                sizes.append(NSHostingView(rootView: card).fittingSize)
+            }
+            for size in sizes {
+                #expect(size.width == 520, "card was \(size)")
+                #expect(abs(size.height - sizes[0].height) <= 1,
+                        "card heights differ by period with note \(note ?? "none"): \(sizes.map(\.height))")
+            }
         }
     }
 
