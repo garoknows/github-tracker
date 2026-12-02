@@ -5,11 +5,15 @@ import SwiftUI
 public struct QuadrantView: View {
     let overview: ActivityOverview
     let theme: ColorTheme
+    /// Axis length as a share of the smaller side. Widgets keep the original 0.23; the popover,
+    /// which gives the chart its own row, draws it larger.
+    let radiusScale: CGFloat
     @Environment(\.colorScheme) private var scheme
 
-    public init(overview: ActivityOverview, theme: ColorTheme) {
+    public init(overview: ActivityOverview, theme: ColorTheme, radiusScale: CGFloat = 0.23) {
         self.overview = overview
         self.theme = theme
+        self.radiusScale = radiusScale
     }
 
     public var body: some View {
@@ -17,7 +21,7 @@ public struct QuadrantView: View {
             let s = min(size.width, size.height)
             let c = CGPoint(x: size.width / 2, y: size.height / 2)
             // Leave room for the side labels ("Commits", "Issues") inside the canvas.
-            let r = max(20, min(s * 0.23, size.width / 2 - s * 0.06 * 6.5))
+            let r = max(20, min(s * radiusScale, size.width / 2 - s * 0.06 * 6.5))
             let colors = theme.levels(scheme)
             let line = colors[3]
             let palette = Palette(scheme)
@@ -78,18 +82,21 @@ public struct QuadrantView: View {
 /// Calm dashed box shown instead of the chart, with the reason.
 public struct QuadrantPlaceholder: View {
     let state: OverviewState
+    let message: String?
     let openSettings: (() -> Void)?
     @Environment(\.colorScheme) private var scheme
 
-    public init(state: OverviewState, openSettings: (() -> Void)? = nil) {
+    /// - Parameter message: replaces the state's own wording (used for past years).
+    public init(state: OverviewState, message: String? = nil, openSettings: (() -> Void)? = nil) {
         self.state = state
+        self.message = message
         self.openSettings = openSettings
     }
 
     public var body: some View {
         let palette = Palette(scheme)
         VStack(spacing: 8) {
-            Text(state.placeholderMessage ?? "")
+            Text(message ?? state.placeholderMessage ?? "")
                 .multilineTextAlignment(.center)
             if state == .needsToken, let openSettings {
                 Button("Open Settings", action: openSettings)

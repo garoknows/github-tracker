@@ -34,6 +34,7 @@
 - **Contribution graph** — the year of green squares, with month and weekday labels and a tooltip on every day ("7 contributions on Oct 21, 2026").
 - **Stats** — total for the last year, best day, average per day, current streak and longest streak.
 - **Activity overview** — GitHub's four-way chart of Commits, Issues, Pull requests and Code review, read from the public profile. No token needed for most people.
+- **Past years** — buttons under the graph switch to any of the last four calendar years GitHub has for that person, with that year's graph, total, best day, average, active days, longest streak and Activity overview. The first button (the current year) is the usual last 12 months, like on github.com.
 - **Favorites** — keep up to 10 people and flip between them with a two-finger swipe, the ← → keys or the ◀ ▶ buttons. Your Primary profile shows as a 7-day strip right in the menu bar.
 - **Number in the menu bar (optional)** — Settings → Number in menu bar shows your last 7 days, your current streak or your last-year total next to the icon. It's off unless you turn it on.
 - **Widgets** — Small, Medium and Large, on the desktop or in Notification Center, with ◀ ▶ buttons to cycle through up to 5 people.
@@ -64,6 +65,13 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/menubar-number-dark.png">
     <img src="docs/screenshots/menubar-number-light.png" width="380" alt="The menu bar: the 7-day strip with the number 93 next to it, set to Last year total">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/popover-year-2025-dark.png">
+    <img src="docs/screenshots/popover-year-2025-light.png" width="520" alt="A sample profile's 2025, picked with the year buttons under the graph: the year's graph, five stats and its activity overview chart">
   </picture>
 </p>
 

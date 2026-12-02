@@ -18,6 +18,8 @@ public struct ContributionStats: Hashable, Sendable {
     public let averagePerDay: Double
     public let currentStreak: Streak
     public let longestStreak: Streak
+    /// Days with at least one contribution.
+    public let activeDays: Int
     /// True when today has no contributions yet but yesterday did, so the current streak is still alive.
     public let currentStreakEndsYesterday: Bool
 
@@ -39,6 +41,7 @@ public struct ContributionStats: Hashable, Sendable {
         bestDay = best
 
         averagePerDay = days.isEmpty ? 0 : Double(total) / Double(days.count)
+        activeDays = days.filter { $0.count > 0 }.count
 
         // Longest run of consecutive calendar days with at least one contribution.
         var longest = Streak.none

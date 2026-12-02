@@ -129,14 +129,35 @@ public struct ProfileSnapshot: Hashable, Codable, Sendable {
     public let calendar: ContributionCalendar
     public let overview: OverviewState
     public let fetchedAt: Date
+    /// The years GitHub lists for this profile (newest first), from the profile's year list.
+    /// Nil in caches saved before 1.3.0 and when GitHub's page didn't include the list.
+    public let years: [Int]?
 
-    public init(profile: GitHubProfile, calendar: ContributionCalendar, overview: OverviewState, fetchedAt: Date) {
+    public init(profile: GitHubProfile, calendar: ContributionCalendar, overview: OverviewState, fetchedAt: Date,
+                years: [Int]? = nil) {
         self.profile = profile
         self.calendar = calendar
         self.overview = overview
         self.fetchedAt = fetchedAt
+        self.years = years
     }
 
     public var login: String { profile.login }
     public var profileURL: URL { profile.htmlURL }
+}
+
+/// One calendar year (January 1 to December 31) of someone's contributions, with that year's
+/// Activity overview. Loaded on demand when a past year is picked under the graph.
+public struct YearSnapshot: Hashable, Sendable {
+    public let year: Int
+    public let calendar: ContributionCalendar
+    public let overview: OverviewState
+    public let fetchedAt: Date
+
+    public init(year: Int, calendar: ContributionCalendar, overview: OverviewState, fetchedAt: Date) {
+        self.year = year
+        self.calendar = calendar
+        self.overview = overview
+        self.fetchedAt = fetchedAt
+    }
 }

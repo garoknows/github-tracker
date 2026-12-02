@@ -69,7 +69,8 @@ public final class AppModel {
     public private(set) var favorites: [String]
     public private(set) var results: [String: LoadResult] = [:]
     public private(set) var refreshing: Set<String> = []
-    public var index = 0
+    /// The card shown. Moving to another person goes back to their last 12 months.
+    public var index = 0 { didSet { if index != oldValue { selectedYear = nil } } }
     public var screen: Screen = .cards
 
     public var theme: ColorTheme { didSet { prefs.theme = theme; onChange?() } }
@@ -126,6 +127,103 @@ public final class AppModel {
     public var current: String? { favorites.indices.contains(index) ? favorites[index] : nil }
     public var currentResult: LoadResult? { current.flatMap { results[$0] } }
     public var primarySnapshot: ProfileSnapshot? { primary.flatMap { results[$0]?.snapshot } }
+
+    // MARK: Past years
+
+    /// How many past years get a button under the graph, besides the current one.
+    public static let pastYearCount = 4
+
+    /// What's known about one past year of one profile.
+    public enum YearLoad: Equatable, Sendable {
+        case loading
+        case loaded(YearSnapshot)
+        case failed(TrackerError)
+    }
+
+    struct YearKey: Hashable, Sendable {
+        let login: String
+        let year: Int
+    }
+
+    /// The past year shown on the current card, or nil for the usual last 12 months.
+    /// It belongs to one person: when someone else is on the card (arrows, or a reorder in Settings
+    /// that keeps the card number), it reads nil and is forgotten.
+    public var selectedYear: Int? {
+        get {
+            guard let s = yearSelection, s.login == current else { return nil }
+            return s.year
+        }
+        set {
+            if let current, let newValue {
+                yearSelection = YearKey(login: current, year: newValue)
+            } else {
+                yearSelection = nil
+            }
+        }
+    }
+    private var yearSelection: YearKey?
+    /// Past years loaded this session. They hardly change, so each is downloaded once
+    /// (again only on Refresh, or after a failure) and never saved to disk.
+    private var yearLoads: [YearKey: YearLoad] = [:]
+    @ObservationIgnored private var yearsInFlight: Set<YearKey> = []
+
+    /// The year GitHub's newest day falls in, for the first button under the graph. GitHub dates days
+    /// in UTC, so on New Year's Eve evening in the Americas this is already the new year, like on github.com.
+    public func currentYear(for login: String) -> Int? {
+        results[login]?.snapshot?.calendar.days.last?.date.year
+    }
+
+    /// Up to `pastYearCount` years before the current one that GitHub lists for this profile, newest first.
+    public func pastYears(for login: String) -> [Int] {
+        guard let current = currentYear(for: login), let years = results[login]?.snapshot?.years else { return [] }
+        return Array(years.filter { $0 < current }.sorted(by: >).prefix(Self.pastYearCount))
+    }
+
+    public func yearLoad(for login: String, year: Int) -> YearLoad? {
+        yearLoads[YearKey(login: login, year: year)]
+    }
+
+    /// Shows a past year on the current card (nil goes back to the last 12 months). A year is downloaded
+    /// the first time it's picked, or again if it failed; picking it while it loads waits for that load.
+    public func selectYear(_ year: Int?) async {
+        selectedYear = year
+        guard let year, let login = current else { return }
+        switch yearLoad(for: login, year: year) {
+        case .loaded?, .loading?: return
+        case .failed?, nil: await loadYear(login, year)
+        }
+    }
+
+    /// One download per year at a time. A year already shown stays shown while it reloads, and keeps
+    /// showing if the reload fails for a passing reason (offline, slowed down, server error).
+    private func loadYear(_ login: String, _ year: Int) async {
+        let key = YearKey(login: login, year: year)
+        guard !yearsInFlight.contains(key) else { return }
+        yearsInFlight.insert(key)
+        defer { yearsInFlight.remove(key) }
+        let previous = yearLoads[key]
+        if case .loaded? = previous {} else { yearLoads[key] = .loading }
+        let result = await loader.loadYear(login, year: year)
+        // Removed while loading: forget it.
+        guard favorites.contains(login) else {
+            yearLoads[key] = nil
+            return
+        }
+        switch result {
+        case .success(let snapshot):
+            yearLoads[key] = .loaded(snapshot)
+        case .failure(let error):
+            if case .loaded? = previous, isTemporary(error) { return }
+            yearLoads[key] = .failed(error)
+        }
+    }
+
+    private func isTemporary(_ error: TrackerError) -> Bool {
+        switch error {
+        case .offline, .rateLimited, .server: true
+        default: false
+        }
+    }
 
     public func next() { if !favorites.isEmpty { index = (index + 1) % favorites.count } }
     public func previous() { if !favorites.isEmpty { index = (index - 1 + favorites.count) % favorites.count } }
@@ -191,6 +289,8 @@ public final class AppModel {
         favorites.removeAll { $0 == login }
         saveFavorites()
         results[login] = nil
+        yearLoads = yearLoads.filter { $0.key.login != login }
+        selectedYear = nil
         loader.cache.remove(login)
         index = min(index, max(0, favorites.count - 1))
         onChange?()
@@ -277,8 +377,13 @@ public final class AppModel {
         }
     }
 
+    /// The Refresh button: the person shown, and the past year shown with them, if any.
     public func refreshCurrent() async {
-        if let current { await refresh(current) }
+        guard let current else { return }
+        let year = selectedYear
+        await refresh(current)
+        // One after the other, so GitHub never sees a burst.
+        if let year { await loadYear(current, year) }
     }
 
     public func start() {

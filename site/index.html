@@ -99,15 +99,20 @@ h3{font-size:17px; margin:24px 0 8px; font-weight:600}
 svg.graph{display:block; width:100%; height:auto}
 svg.graph text{fill:var(--m-muted); font:9px var(--body)}
 .legend{display:flex; justify-content:flex-end; align-items:center; gap:3px; font-size:11px; color:var(--m-muted); margin-top:4px}
+.gfoot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px}
+.gfoot .legend{margin-top:0; margin-left:auto}
+.years{display:flex; gap:2px; flex-wrap:wrap}
+.years button{font:11px var(--body); font-variant-numeric:tabular-nums; color:var(--m-muted); background:none; border:0; border-radius:999px; padding:2px 7px; cursor:pointer}
+.years button[aria-pressed="true"]{color:var(--m-fg); font-weight:600; background:color-mix(in srgb, var(--m-fg) 10%, transparent)}
 .legend i{width:10px; height:10px; border-radius:2px; display:block}
 .stats{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; margin-top:12px}
 .stat{background:var(--m-surface); border:1px solid var(--m-border); border-radius:8px; padding:7px 8px; min-width:0}
 .stat .k{font-size:10.5px; color:var(--m-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .stat .v{font-weight:700; font-size:15px; font-variant-numeric:tabular-nums; color:var(--green)}
 .stat .s{font-size:10px; color:var(--m-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.overview{display:grid; grid-template-columns:minmax(0,1fr) 230px; gap:12px; margin-top:12px; align-items:center}
-.overview .ov-text{font-size:12.5px; color:var(--m-muted)}
-.overview .ov-text b{color:var(--m-fg)}
+.overview{display:flex; justify-content:center; align-items:center; margin-top:10px; height:190px}
+.overview svg.quad{width:300px; max-width:100%; height:auto}
+.overview .quad-empty{width:340px; max-width:100%}
 svg.quad text{fill:var(--m-muted); font:10px var(--body)}
 svg.quad text.pct{fill:var(--m-fg); font-weight:600}
 .quad-empty{height:150px; border:1px dashed var(--m-border); border-radius:10px; display:grid; place-items:center; text-align:center; padding:12px; font-size:12px; color:var(--m-muted)}
@@ -247,7 +252,6 @@ summary{cursor:pointer; font-weight:600}
   .desk{grid-template-columns:1fr}
   .desk-left{order:2}
   .step{grid-template-columns:1fr}
-  .overview{grid-template-columns:1fr}
   .stats{grid-template-columns:repeat(3, minmax(0,1fr))}
 }
 @media (max-width: 480px){ .stats{grid-template-columns:repeat(2, minmax(0,1fr))} .menubar .left span:nth-child(n+4){display:none} }
@@ -326,6 +330,7 @@ summary{cursor:pointer; font-weight:600}
     <div class="facts">
       <div class="fact"><b>Graph and stats need no login</b>Anyone's public green squares, totals and streaks load from GitHub's public profile data.</div>
       <div class="fact"><b>Quadrant chart</b>Loads from the public profile when it's there. If not, a free read-only token in Settings unlocks it.</div>
+      <div class="fact"><b>Past years</b>Buttons under the graph switch to any of the last four calendar years: that year's graph, stats and quadrant chart.</div>
       <div class="fact"><b>Optional number in the menu bar</b>Settings → Number in menu bar shows your last 7 days, your current streak or your last-year total next to the icon. Off unless you turn it on.</div>
       <div class="fact"><b>Widgets use buttons, not swipes</b>macOS widgets can't be swiped, so Medium and Large widgets have ◀ ▶ buttons that flip favorites.</div>
       <div class="fact"><b>Private by design</b>No account, no server, no tracking. The app talks only to github.com. Your token stays in the Keychain.</div>
@@ -598,61 +603,99 @@ function initials(p){ var s = (p.name || p.user).split(/\s+/); return (s[0][0] +
 function graphSVG(p, weeks, opt){
   opt = opt || {}; var cell = opt.cell || 10, gap = opt.gap || 3, step = cell + gap, L = levels();
   var showLabels = opt.labels !== false, padL = showLabels ? 26 : 0, padT = showLabels ? 14 : 0;
-  var allCols = Math.ceil(p.days.length/7);
-  var days = p.days.slice(Math.max(0, allCols - weeks)*7);
+  var src = opt.days || p.days, max = (opt.stats || p.stats).max;
+  var allCols = Math.ceil(src.length/7);
+  var days = src.slice(Math.max(0, allCols - weeks)*7);
   var cols = Math.ceil(days.length/7);
   var w = padL + cols*step - gap, h = padT + 7*step - gap;
-  var out = '<svg class="graph"'+(opt.h ? ' style="height:'+opt.h+'px;width:auto;max-width:100%"' : '')+' viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+esc(p.stats.total)+' contributions in the last year">';
+  var out = '<svg class="graph"'+(opt.h ? ' style="height:'+opt.h+'px;width:auto;max-width:100%"' : '')+' viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+esc((opt.stats || p.stats).total)+' contributions '+esc(opt.when || "in the last year")+'">';
   if (showLabels){
     var lastM = -1;
     for (var c=0;c<cols;c++){ var d0 = days[c*7]; if (!d0) continue; var m = d0.date.getMonth(); if (m !== lastM && d0.date.getDate() <= 7 && c < cols-1){ out += '<text x="'+(padL + c*step)+'" y="9">'+MON[m]+'</text>'; lastM = m; } else if (lastM === -1) lastM = m; }
     out += '<text x="0" y="'+(padT+1*step+cell-1)+'">Mon</text><text x="0" y="'+(padT+3*step+cell-1)+'">Wed</text><text x="0" y="'+(padT+5*step+cell-1)+'">Fri</text>';
   }
   for (var i=0;i<days.length;i++){
-    var x = padL + Math.floor(i/7)*step, y = padT + (i%7)*step, dd = days[i], l = lvl(dd.count, p.stats.max);
+    if (days[i].pad) continue;
+    var x = padL + Math.floor(i/7)*step, y = padT + (i%7)*step, dd = days[i], l = lvl(dd.count, max);
     out += '<rect x="'+x+'" y="'+y+'" width="'+cell+'" height="'+cell+'" rx="2" fill="'+L[l]+'" stroke="rgba(127,127,127,.12)" data-tip="'+(dd.count? dd.count+' contribution'+(dd.count>1?'s':'') : 'No contributions')+' on '+fmt(dd.date)+'"></rect>';
   }
   return out + '</svg>';
 }
 
 /* ---------- quadrant SVG ---------- */
-function quadSVG(q, size){
-  size = size || 200; var c = size/2, R = size*0.23, L = levels(), col = L[3], fill = L[2];
-  var pts = [[c, c - R*q.review/100],[c + R*q.issues/100, c],[c, c + R*q.prs/100],[c - R*q.commits/100, c]];
+function quadSVG(q, size, scale, width){
+  size = size || 200; width = width || size; var c = size/2, cx = width/2, R = size*(scale || 0.23), L = levels(), col = L[3], fill = L[2];
+  var pts = [[cx, c - R*q.review/100],[cx + R*q.issues/100, c],[cx, c + R*q.prs/100],[cx - R*q.commits/100, c]];
   var poly = pts.map(function(p){ return p[0].toFixed(1)+","+p[1].toFixed(1); }).join(" ");
-  var s = '<svg class="quad" viewBox="0 0 '+size+' '+size+'" role="img" aria-label="Activity overview: '+q.commits+'% commits, '+q.issues+'% issues, '+q.prs+'% pull requests, '+q.review+'% code review">';
-  s += '<line x1="'+c+'" y1="'+(c-R)+'" x2="'+c+'" y2="'+(c+R)+'" stroke="'+col+'" stroke-width="2"/><line x1="'+(c-R)+'" y1="'+c+'" x2="'+(c+R)+'" y2="'+c+'" stroke="'+col+'" stroke-width="2"/>';
+  var s = '<svg class="quad" viewBox="0 0 '+width+' '+size+'" role="img" aria-label="Activity overview: '+q.commits+'% commits, '+q.issues+'% issues, '+q.prs+'% pull requests, '+q.review+'% code review">';
+  s += '<line x1="'+cx+'" y1="'+(c-R)+'" x2="'+cx+'" y2="'+(c+R)+'" stroke="'+col+'" stroke-width="2"/><line x1="'+(cx-R)+'" y1="'+c+'" x2="'+(cx+R)+'" y2="'+c+'" stroke="'+col+'" stroke-width="2"/>';
   s += '<polygon points="'+poly+'" fill="'+fill+'" fill-opacity=".55" stroke="'+col+'" stroke-width="1.5" stroke-linejoin="round"/>';
   pts.forEach(function(p, i){ var v = [q.review,q.issues,q.prs,q.commits][i]; if (v>0) s += '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.2" fill="var(--m-surface)" stroke="'+col+'" stroke-width="2"/>'; });
   function lab(x,y,anchor,pct,name){ return (pct ? '<text class="pct" x="'+x+'" y="'+y+'" text-anchor="'+anchor+'">'+pct+'%</text>' : '') + '<text x="'+x+'" y="'+(y + (pct?12:0))+'" text-anchor="'+anchor+'">'+name+'</text>'; }
-  s += lab(c, c-R-(q.review?20:8), "middle", q.review, "Code review");
-  s += lab(c, c+R+14, "middle", q.prs, "Pull requests");
-  s += lab(c-R-6, c-4, "end", q.commits, "Commits");
-  s += lab(c+R+6, c-4, "start", q.issues, "Issues");
+  s += lab(cx, c-R-(q.review?20:8), "middle", q.review, "Code review");
+  s += lab(cx, c+R+14, "middle", q.prs, "Pull requests");
+  s += lab(cx-R-6, c-4, "end", q.commits, "Commits");
+  s += lab(cx+R+6, c-4, "start", q.issues, "Issues");
   return s + '</svg>';
 }
 /* GitHub places labels outside the cross; keep room inside the viewBox */
-function quadBlock(p, size){
-  if (p.quad) return '<div>'+quadSVG(p.quad, size)+'</div>';
+function quadBlock(p, size, quad){
+  quad = quad === undefined ? p.quad : quad;
+  if (quad) return quadSVG(quad, size, 0.3, 300);
   var msg = p.quadReason === "off" ? "Activity overview is turned off on this profile." : "Add a free token in Settings to show this chart.";
   return '<div class="quad-empty"><div>'+msg+(p.quadReason==="off" ? '' : '<br><button type="button" class="btn" data-act="settings">Open Settings</button>')+'</div></div>';
 }
 
 /* ---------- popover ---------- */
-function cardHTML(p){
-  var s = p.stats;
-  return '<div class="slide"><div class="card-head"><div class="avatar" style="background:'+p.color+'">'+esc(initials(p))+'</div><div class="who"><div class="name">'+esc(p.name || p.user)+'</div><div class="handle">@'+esc(p.user)+'</div></div><div class="meta">Updated 4 min ago<br><span class="pill sample" style="padding:0 6px;font-size:10px">'+esc(p.note||"Sample")+'</span></div></div>'+
-    '<div class="total"><b>'+s.total.toLocaleString()+'</b> contributions in the last year</div>'+
-    graphSVG(p, 53)+
-    '<div class="legend">Less '+levels().map(function(c){ return '<i style="background:'+c+'"></i>'; }).join("")+' More</div>'+
-    '<div class="stats">'+
-      stat("Total", s.total.toLocaleString(), "last 12 months")+
+/* ---------- past years (made-up sample data, like the rest of the demo) ---------- */
+var THIS_YEAR = TODAY.getFullYear();
+function pastYearData(p, y){
+  p.yearCache = p.yearCache || {};
+  if (p.yearCache[y]) return p.yearCache[y];
+  var r = rng(p.user + "/" + y), rate = .15 + r()*.6, scale = 3 + Math.floor(r()*10);
+  var first = new Date(y, 0, 1, 12), days = [];
+  for (var k = first.getDay(); k > 0; k--) days.push({pad:true, date:addDays(first, -k), count:0});
+  for (var d = new Date(first); d.getFullYear() === y; d = addDays(d, 1)) days.push({date:new Date(d), count: r() < rate ? 1 + Math.floor(Math.pow(r(),1.6)*scale) : 0});
+  var real = days.filter(function(x){ return !x.pad; });
+  var total = 0, best = {count:0,date:null}, run = 0, longest = 0, ls = null, bestRun = {s:null,e:null}, active = 0, max = 0;
+  real.forEach(function(x){ total += x.count; if (x.count > best.count) best = x; if (x.count > max) max = x.count; if (x.count>0){ active++; run++; if (run===1) ls = x.date; if (run>longest){ longest = run; bestRun = {s:ls, e:x.date}; } } else run = 0; });
+  var quad = null;
+  if (p.quad){ var a = 40 + Math.floor(r()*45), i2 = Math.floor((100-a)*r()), p2 = Math.floor((100-a-i2)*r()); quad = {commits:a, issues:i2, prs:p2, review:100-a-i2-p2}; }
+  return (p.yearCache[y] = {days:days, quad:quad, stats:{total:total, best:best, avg:total/real.length, longest:longest, bestRun:bestRun, active:active, max:max, count:real.length}});
+}
+function yearButtons(p, pi){
+  var btn = function(y, label){ return '<button type="button" data-year="'+y+'" data-pi="'+pi+'" aria-pressed="'+((p.sel||"")===y)+'" aria-label="'+(y === "" ? "Show the last 12 months" : "Show "+y)+'">'+label+'</button>'; };
+  var out = btn("", THIS_YEAR);
+  for (var y = THIS_YEAR-1; y >= THIS_YEAR-4; y--) out += btn(y, y);
+  return '<div class="years" role="group" aria-label="Contribution year">'+out+'</div>';
+}
+function cardHTML(p, pi){
+  var legend = '<div class="legend">Less '+levels().map(function(c){ return '<i style="background:'+c+'"></i>'; }).join("")+' More</div>';
+  var head = '<div class="slide"><div class="card-head"><div class="avatar" style="background:'+p.color+'">'+esc(initials(p))+'</div><div class="who"><div class="name">'+esc(p.name || p.user)+'</div><div class="handle">@'+esc(p.user)+'</div></div><div class="meta">Updated 4 min ago<br><span class="pill sample" style="padding:0 6px;font-size:10px">'+esc(p.note||"Sample")+'</span></div></div>';
+  var s, total, graph, stats, quad;
+  if (p.sel){
+    var yd = pastYearData(p, p.sel); s = yd.stats; quad = yd.quad;
+    total = '<b>'+s.total.toLocaleString()+'</b> contributions in '+p.sel;
+    graph = graphSVG(p, 54, {days:yd.days, stats:s, when:"in "+p.sel});
+    stats = stat("Total", s.total.toLocaleString(), "in "+p.sel)+
+      stat("Best day", s.best.count, s.best.date ? fmtShort(s.best.date) : "–")+
+      stat("Average", s.avg.toFixed(2), "per day")+
+      stat("Active days", s.active+" day"+(s.active===1?"":"s"), "of "+s.count)+
+      stat("Longest streak", s.longest+" day"+(s.longest===1?"":"s"), s.bestRun.s ? fmtShort(s.bestRun.s)+" – "+fmtShort(s.bestRun.e) : "–");
+  } else {
+    s = p.stats; quad = p.quad;
+    total = '<b>'+s.total.toLocaleString()+'</b> contributions in the last year';
+    graph = graphSVG(p, 53);
+    stats = stat("Total", s.total.toLocaleString(), "last 12 months")+
       stat("Best day", s.best.count, s.best.date ? fmtShort(s.best.date) : "–")+
       stat("Average", s.avg.toFixed(2), "per day")+
       stat("Current streak", s.current+" day"+(s.current===1?"":"s"), through(s) || "no recent activity")+
-      stat("Longest streak", s.longest+" day"+(s.longest===1?"":"s"), s.bestRun.s ? fmtShort(s.bestRun.s)+" – "+fmtShort(s.bestRun.e) : "–")+
-    '</div>'+
-    '<div class="overview"><div class="ov-text"><b>Activity overview</b><br>'+(p.quad ? 'Share of '+esc(p.name||p.user)+"'s activity this year across commits, issues, pull requests and code review." : 'This chart appears when GitHub shares it for this profile.')+'</div>'+quadBlock(p, 200)+'</div></div>';
+      stat("Longest streak", s.longest+" day"+(s.longest===1?"":"s"), s.bestRun.s ? fmtShort(s.bestRun.s)+" – "+fmtShort(s.bestRun.e) : "–");
+  }
+  return head + '<div class="total">'+total+'</div>' + graph +
+    '<div class="gfoot">'+yearButtons(p, pi)+legend+'</div>'+
+    '<div class="stats">'+stats+'</div>'+
+    '<div class="overview">'+quadBlock(p, 200, quad)+'</div></div>';
 }
 function stat(k,v,s){ return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'; }
 
@@ -660,7 +703,7 @@ var pop = document.getElementById("popover");
 function renderPopover(){
   if (state.view === "settings") return renderSettings();
   var html = '';
-  html += '<div class="pv-body" id="pvBody"><div style="overflow:hidden"><div class="track" id="track" style="transform:translateX('+(-state.idx*100)+'%)">'+profiles.map(cardHTML).join("")+'</div></div>';
+  html += '<div class="pv-body" id="pvBody"><div style="overflow:hidden"><div class="track" id="track" style="transform:translateX('+(-state.idx*100)+'%)">'+profiles.map(function(p, i){ return cardHTML(p, i); }).join("")+'</div></div>';
   html += '<div class="dots" role="tablist"><button type="button" class="pv-nav" data-act="prev" aria-label="Previous favorite" style="width:24px;height:24px;opacity:1;background:var(--m-surface);border:1px solid var(--m-border);border-radius:50%;margin-right:6px;color:var(--m-fg);font-size:10px">◀</button>'+profiles.map(function(p,i){ return '<button type="button" role="tab" aria-label="'+esc(p.user)+'" aria-current="'+(i===state.idx)+'" data-go="'+i+'"></button>'; }).join("")+'<button type="button" class="pv-nav" data-act="next" aria-label="Next favorite" style="width:24px;height:24px;opacity:1;background:var(--m-surface);border:1px solid var(--m-border);border-radius:50%;margin-left:6px;color:var(--m-fg);font-size:10px">▶</button></div></div>';
   if (state.adding) html += '<form class="addrow" id="addForm"><input id="addInput" autocomplete="off" placeholder="Username, @handle, or github.com/name" aria-label="GitHub username"><button class="btn primary" type="submit">Add</button><button class="btn" type="button" data-act="cancelAdd">Cancel</button></form>'+(state.addErr ? '<div class="err" role="alert">'+esc(state.addErr)+'</div>' : '');
   html += '<div class="pv-foot"><button type="button" class="btn" data-act="add">＋ Add</button><button type="button" class="btn" data-act="refresh">↻ Refresh</button><button type="button" class="btn" data-act="open">Open on GitHub ↗</button><span class="spacer"></span><button type="button" class="btn ghost" data-act="settings">Settings</button><button type="button" class="btn ghost" data-act="quit">Quit</button></div>';
@@ -731,7 +774,7 @@ function renderWidgets(){
 /* ---------- render all ---------- */
 function renderAll(){ renderPopover(); renderIcon(); renderWidgets(); document.getElementById("themeChipsTop").innerHTML = themeChips(); }
 
-function go(i){ state.idx = (i + profiles.length) % profiles.length; var t = document.getElementById("track"); if (!t){ renderPopover(); return; } t.style.transform = "translateX("+(-state.idx*100)+"%)"; pop.querySelectorAll(".dots button[data-go]").forEach(function(b,j){ b.setAttribute("aria-current", j===state.idx); }); }
+function go(i){ var had = profiles.some(function(p){ return p.sel; }); profiles.forEach(function(p){ p.sel = null; }); if (had) renderPopover(); state.idx = (i + profiles.length) % profiles.length; var t = document.getElementById("track"); if (!t){ renderPopover(); return; } t.style.transform = "translateX("+(-state.idx*100)+"%)"; pop.querySelectorAll(".dots button[data-go]").forEach(function(b,j){ b.setAttribute("aria-current", j===state.idx); }); }
 
 function normalize(v){
   v = v.trim().replace(/^@/, "");
@@ -745,6 +788,7 @@ document.addEventListener("click", function(e){
   var act = b.getAttribute("data-act");
   if (b.id === "mbIcon"){ var w = document.getElementById("popWrap"); w.hidden = !w.hidden; b.classList.toggle("on", !w.hidden); b.setAttribute("aria-expanded", !w.hidden); return; }
   if (b.hasAttribute("data-go")){ go(+b.getAttribute("data-go")); return; }
+  if (b.hasAttribute("data-year")){ var yp = profiles[+b.getAttribute("data-pi")], yv = b.getAttribute("data-year"); yp.sel = yv === "" ? null : +yv; renderPopover(); return; }
   if (b.hasAttribute("data-w")){ var k = b.getAttribute("data-w"); state.widgetIdx[k] = (state.widgetIdx[k] + (+b.getAttribute("data-dir")) + profiles.length) % profiles.length; renderWidgets(); return; }
   if (b.hasAttribute("data-theme-pick")){ state.theme = b.getAttribute("data-theme-pick"); renderAll(); return; }
   if (b.hasAttribute("data-icon")){ state.iconStyle = b.getAttribute("data-icon"); renderIcon(); renderSettings(); return; }

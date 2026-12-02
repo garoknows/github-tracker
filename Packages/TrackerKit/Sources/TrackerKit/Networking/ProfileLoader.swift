@@ -42,6 +42,32 @@ public struct ProfileLoader: Sendable {
         _ = try await client.calendarHTML(for: login)
     }
 
+    /// One past calendar year: graph, total and that year's Activity overview, all from one request.
+    /// Nothing is saved to disk; the app keeps it in memory while it runs.
+    public func loadYear(_ login: String, year: Int) async -> Result<YearSnapshot, TrackerError> {
+        let html: String
+        do {
+            html = try await client.calendarHTML(for: login, year: year)
+        } catch let error as TrackerError {
+            return .failure(error)
+        } catch {
+            return .failure(.offline)
+        }
+        let parsed: ContributionCalendar
+        do {
+            parsed = try CalendarParser.parse(html)
+        } catch {
+            // No guessing here: a past year has no saved copy to fall back on, so say what happened.
+            return .failure(error == .countsUnreadable ? .countsUnreadable : .markupChanged)
+        }
+        // GitHub pads the range to whole weeks on some pages; keep exactly January 1 to December 31.
+        let days = parsed.days.filter { $0.date.year == year }
+        guard !days.isEmpty else { return .failure(.markupChanged) }
+        let total = days.count == parsed.days.count ? parsed.total : nil
+        return .success(YearSnapshot(year: year, calendar: ContributionCalendar(days: days, total: total),
+                                     overview: OverviewParser.parse(html), fetchedAt: now()))
+    }
+
     public func load(_ login: String) async -> LoadResult {
         do {
             let (snapshot, overviewError, estimated) = try await fetch(login)
@@ -88,8 +114,12 @@ public struct ProfileLoader: Sendable {
         //    which the client already delays until GitHub's backoff has passed.
         var overview: OverviewState
         var overviewError: TrackerError?
+        var years: [Int]?
         do {
-            overview = OverviewParser.parse(try await client.overviewHTML(for: login))
+            let fragment = try await client.overviewHTML(for: login)
+            overview = OverviewParser.parse(fragment)
+            let listed = YearParser.years(in: fragment)
+            years = listed.isEmpty ? nil : listed
         } catch TrackerError.userNotFound(let l) {
             throw TrackerError.userNotFound(l)
         } catch {
@@ -116,6 +146,8 @@ public struct ProfileLoader: Sendable {
         if overviewError != nil {
             overview = cache.snapshot(for: login)?.overview.keptAfterError ?? .unavailable
         }
+        // The year list hardly ever changes, so a missing one keeps the last saved list.
+        if years == nil { years = cache.snapshot(for: login)?.years }
 
         // 3. Name and avatar: cached for 24 h; if REST is rate limited, a bare profile is fine.
         var profileFetchedAt = now()
@@ -134,7 +166,7 @@ public struct ProfileLoader: Sendable {
             }
         }
 
-        let snapshot = ProfileSnapshot(profile: profile, calendar: calendar, overview: overview, fetchedAt: now())
+        let snapshot = ProfileSnapshot(profile: profile, calendar: calendar, overview: overview, fetchedAt: now(), years: years)
         if !estimated { cache.save(snapshot, profileFetchedAt: profileFetchedAt) }
         return (snapshot, overviewError, estimated)
     }

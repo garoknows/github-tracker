@@ -32,12 +32,24 @@ jobs:
       - name: Unit tests (TrackerKit, no network)
         run: swift test --package-path Packages/TrackerKit
 
+      # XcodeGen is pinned: newer releases write different version lines into the project, so the
+      # newest Homebrew one (2.48.0 on Dec 1, 2026) failed this check with no change to project.yml.
+      # The zip is the official release asset; its checksum matches GitHub's digest for it.
+      # To move to a newer XcodeGen, change both values here and commit the regenerated project.
       - name: Check the Xcode project matches project.yml
+        env:
+          XCODEGEN_VERSION: "2.46.0"
+          XCODEGEN_SHA256: "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806"
         run: |
-          brew install xcodegen
-          xcodegen generate
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          XCODEGEN="$RUNNER_TEMP/xcodegen/bin/xcodegen"
+          "$XCODEGEN" --version
+          "$XCODEGEN" generate
           if ! git diff --exit-code TrackerForGitHub.xcodeproj; then
-            echo "::error::TrackerForGitHub.xcodeproj is out of date. Run 'xcodegen generate' and commit the result."
+            echo "::error::TrackerForGitHub.xcodeproj is out of date. Run 'xcodegen generate' with XcodeGen ${XCODEGEN_VERSION} and commit the result."
             exit 1
           fi
 

@@ -35,6 +35,26 @@ public enum TrackerError: Error, Equatable, Sendable, LocalizedError {
     }
 }
 
+extension TrackerError {
+    /// What to say when a past year couldn't be loaded. Unlike the card's notes, nothing is retried
+    /// on its own and no token helps, so the advice differs.
+    public func pastYearMessage(_ year: Int) -> String {
+        switch self {
+        case .offline:
+            return "Couldn't reach GitHub to load \(year). Check your internet connection."
+        case .rateLimited(let until):
+            let minutes = max(1, Int(until.timeIntervalSinceNow / 60))
+            return "GitHub asked us to slow down. Try again in about \(minutes) min."
+        case .markupChanged, .countsUnreadable:
+            return "GitHub changed its page, so \(year) can't be shown. Check for an app update."
+        case .server(let status):
+            return "GitHub returned an error (\(status)) for \(year). Try again in a few minutes."
+        case .userNotFound, .invalidToken, .blockedHost:
+            return errorDescription ?? "Couldn't load \(year)."
+        }
+    }
+}
+
 /// The network seam. Tests swap in a fake; the app uses `URLSession`.
 public protocol HTTPTransport: Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
@@ -75,6 +95,17 @@ public actor GitHubClient {
 
     public func calendarHTML(for login: String) async throws -> String {
         return try await text(try url("https://github.com/users/\(login)/contributions"), notFound: login)
+    }
+
+    /// One calendar year of the graph, January 1 to December 31. The same page carries that year's
+    /// Activity overview percentages and its heading total ("638 contributions in 2025").
+    public func calendarHTML(for login: String, year: Int) async throws -> String {
+        guard (2008...9999).contains(year),
+              var c = URLComponents(url: try url("https://github.com/users/\(login)/contributions"), resolvingAgainstBaseURL: false) else {
+            throw TrackerError.blockedHost(login)
+        }
+        c.queryItems = [.init(name: "from", value: "\(year)-01-01"), .init(name: "to", value: "\(year)-12-31")]
+        return try await text(c.url!, notFound: login)
     }
 
     public func overviewHTML(for login: String) async throws -> String {

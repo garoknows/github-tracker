@@ -75,6 +75,27 @@ struct ScreenshotTests {
         try Self.render(offline, name: "popover-offline-ocean", dark: dark)
     }
 
+    /// The card with the year buttons: a past year loaded, one loading, and one that failed.
+    /// Uses the fictional sample profile, because the past-year numbers are made up.
+    @Test(arguments: [false, true])
+    func popoverPastYears(dark: Bool) throws {
+        let picker = { (selected: Int?) in
+            YearPickerView(current: 2026, past: [2025, 2024, 2023, 2022], selected: selected) { _ in }
+        }
+        let cases: [(String, ProfileCardView.Period, Int?)] = [
+            ("popover-year-2025", .year(try GraphLayoutTests.pastYear()), 2025),
+            ("popover-year-loading", .loadingYear(2024), 2024),
+            ("popover-year-failed", .failedYear(2023, message: TrackerError.offline.pastYearMessage(2023)), 2023),
+            ("popover-years-default", .lastYear, nil),
+        ]
+        for (name, period, selected) in cases {
+            let card = ProfileCardView(snapshot: Self.mira(), theme: .green, today: Self.today, now: Self.now,
+                                       period: period, yearPicker: picker(selected), retryYear: {})
+                .padding(16).frame(width: 520).background(Self.popoverBackground(dark))
+            try Self.render(card, name: name, dark: dark)
+        }
+    }
+
     func model(favorites: [String]) throws -> AppModel {
         let defaults = UserDefaults(suiteName: "TrackerKitScreenshots-\(UUID().uuidString)")!
         let prefs = Preferences(defaults: defaults)

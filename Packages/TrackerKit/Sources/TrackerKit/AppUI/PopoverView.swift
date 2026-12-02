@@ -68,7 +68,10 @@ public struct PopoverView: View {
             if let snap = model.results[login]?.snapshot {
                 ProfileCardView(snapshot: snap, theme: model.theme,
                                 offlineMessage: model.offlineMessage(for: login),
-                                openSettings: { model.screen = .settings })
+                                openSettings: { model.screen = .settings },
+                                period: period(for: login),
+                                yearPicker: yearPicker(for: login),
+                                retryYear: { Task { await model.selectYear(model.selectedYear) } })
             } else if model.refreshing.contains(login) || model.results[login] == nil {
                 ProgressView("Loading @\(login)…").frame(maxWidth: .infinity, minHeight: 360)
             } else {
@@ -81,6 +84,25 @@ public struct PopoverView: View {
                 .foregroundStyle(Palette(scheme).muted)
                 .frame(maxWidth: .infinity, minHeight: 360)
             }
+        }
+    }
+
+    /// The past year picked under the graph, as far as it has loaded, or the usual last 12 months.
+    private func period(for login: String) -> ProfileCardView.Period {
+        guard let year = model.selectedYear else { return .lastYear }
+        switch model.yearLoad(for: login, year: year) {
+        case .loaded(let snapshot)?: return .year(snapshot)
+        case .failed(let error)?: return .failedYear(year, message: error.pastYearMessage(year))
+        case .loading?, nil: return .loadingYear(year)
+        }
+    }
+
+    /// Year buttons, only when GitHub lists at least one past year for this person.
+    private func yearPicker(for login: String) -> YearPickerView? {
+        let past = model.pastYears(for: login)
+        guard !past.isEmpty, let current = model.currentYear(for: login) else { return nil }
+        return YearPickerView(current: current, past: past, selected: model.selectedYear) { year in
+            Task { await model.selectYear(year) }
         }
     }
 
