@@ -1,0 +1,28 @@
+#!/bin/sh
+# Runs this clone's own check before every push, if it has one. The check is not part of the
+# repository. A clone points at it with:
+#   git config hooks.prepushScan /full/path/to/check.sh
+# git gives this hook the remote's name and address, and the refs being pushed on standard input;
+# all three are handed on to the check. A check that fails, or is set but missing, blocks the push.
+# Pushes to the main repository are refused when no check is set. Forks are not affected.
+# Tested by scripts/test-pre-push-hook.sh.
+remote="$1"
+url="$2"
+scan="$(git config --get hooks.prepushScan || true)"
+
+if [ -z "$scan" ]; then
+  case "${url%.git}" in
+    *github.com[:/]garoknows/github-tracker)
+      echo "pre-push: pushes to the main repository need the maintainer's local check." >&2
+      echo "pre-push: set it with: git config hooks.prepushScan /full/path/to/check.sh" >&2
+      exit 1
+      ;;
+  esac
+  exit 0
+fi
+
+if [ ! -f "$scan" ]; then
+  echo "pre-push: the check named in hooks.prepushScan was not found. Push blocked." >&2
+  exit 1
+fi
+exec bash "$scan" --hook "$remote" "$url"
