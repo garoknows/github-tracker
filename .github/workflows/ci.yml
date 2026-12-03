@@ -17,7 +17,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           # Full history so the secret scan can read every commit in a pull request.
           fetch-depth: 0
@@ -56,6 +56,16 @@ jobs:
       - name: Cask updates only touch version and sha256
         run: scripts/test-update-cask.sh
 
+      # The release scripts are tested with a pretend gh and git: no network and no real token.
+      - name: Tap token check handles accepted, rejected, read-only and missing tokens
+        run: scripts/test-check-tap-token.sh
+
+      - name: Cask publishing can be re-run and refuses a wrong checksum or a missing token
+        run: scripts/test-publish-cask.sh
+
+      - name: Pre-push hook runs a clone's local check and blocks when it fails
+        run: scripts/test-pre-push-hook.sh
+
       # scripts/testdata/tracker-for-github.rb is a copy of the tap's cask. Lint it with Homebrew's own
       # tools, inside the real tap so audit sees it the way users get it.
       - name: Lint the Homebrew cask
@@ -83,7 +93,7 @@ jobs:
         run: swift run --package-path tools/docgen docgen .
 
       - name: Keep the rendered guide (to compare with the committed PDF)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: install-guide-pdf
           path: |
