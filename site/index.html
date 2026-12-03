@@ -128,6 +128,13 @@ svg.quad text.pct{fill:var(--m-fg); font-weight:600}
 .btn.primary{background:#1f883d; border-color:#1a7f37; color:#fff}
 .btn.ghost{border-color:transparent; background:transparent}
 .pv-foot .spacer{flex:1}
+.pv-foot{padding-right:24px}
+.grip{position:absolute; right:3px; bottom:3px; width:18px; height:18px; padding:0; border:0; border-radius:4px; background:none; color:var(--m-muted); opacity:.6; cursor:nwse-resize; touch-action:none; display:grid; place-items:center}
+.grip:hover, .grip:focus-visible{opacity:1}
+.grip svg{width:12px; height:12px; display:block}
+.mb-menu{position:absolute; top:33px; right:60px; z-index:6; min-width:216px; padding:5px; border-radius:8px; background:var(--m-bg); backdrop-filter:blur(30px); -webkit-backdrop-filter:blur(30px); border:1px solid var(--m-border); box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.mb-menu button{display:flex; justify-content:space-between; gap:18px; width:100%; font:inherit; font-size:13px; color:var(--m-fg); background:none; border:0; border-radius:5px; padding:4px 9px; cursor:pointer; text-align:left}
+.mb-menu button:hover, .mb-menu button:focus-visible{background:#0969da; color:#fff; outline:0}
 .addrow{display:flex; gap:6px; padding:8px 10px; border-top:1px solid var(--m-border); flex-wrap:wrap}
 .addrow input{flex:1; min-width:160px; font:inherit; font-size:13px; padding:5px 8px; border-radius:6px; border:1px solid var(--m-border); background:var(--m-surface); color:var(--m-fg)}
 .err{color:#cf222e; font-size:12px; padding:0 10px 8px}
@@ -149,7 +156,7 @@ svg.quad text.pct{fill:var(--m-fg); font-weight:600}
 .chip .sw{display:flex; gap:1px}
 .chip .sw i{width:6px; height:12px; display:block; border-radius:1px}
 .note{font-size:11.5px; color:var(--m-muted); margin:4px 0 0}
-.tip{position:fixed; pointer-events:none; z-index:50; background:#1f2328; color:#fff; font-size:12px; padding:4px 8px; border-radius:6px; white-space:nowrap; transform:translate(-50%, -130%)}
+.tip{position:fixed; pointer-events:none; z-index:50; background:#1f2328; color:#fff; font-size:12px; padding:4px 8px; border-radius:6px; white-space:pre; text-align:center; line-height:1.35; transform:translate(-50%, -100%); margin-top:-8px}
 .switch{width:32px; height:18px; border-radius:999px; border:0; background:#8c959f; position:relative; cursor:pointer}
 .switch::after{content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; transition:left .15s}
 .switch[aria-checked="true"]{background:#1f883d}
@@ -290,7 +297,7 @@ summary{cursor:pointer; font-weight:600}
       <a href="https://github.com/garoknows/github-tracker" style="font-weight:500">Source code</a>
       <span style="color:var(--muted);font-size:13px">macOS 14 Sonoma or later · Apple silicon and Intel · MIT license</span>
     </div>
-    <p class="lede">Below is a clickable demo of the app. Click the little graph in the menu bar, swipe or use the arrows to flip between favorites, add a username, and open Settings. Widgets below cycle with their ◀ ▶ buttons. <span class="pill sample">Sample data: the real app loads it live from GitHub</span></p>
+    <p class="lede">Below is a clickable demo of the app. Click the little graph in the menu bar, swipe or use the arrows to flip between favorites, add a username, and open Settings. Drag the grip in the popover's bottom-right corner to resize it, and right-click the menu bar icon for Quit. Widgets below cycle with their ◀ ▶ buttons. <span class="pill sample">Sample data: the real app loads it live from GitHub</span></p>
 
     <div class="controls">
       <div class="grp"><span class="lbl">Mock appearance</span>
@@ -308,15 +315,17 @@ summary{cursor:pointer; font-weight:600}
         <div class="menubar">
           <div class="left"><span class="apple"></span><span style="font-weight:600">Finder</span><span>File</span><span>Edit</span><span>View</span><span>Window</span></div>
           <div class="right">
-            <button type="button" class="mb-icon on" id="mbIcon" aria-label="Tracker for GitHub, last 7 days" aria-expanded="true"></button>
+            <button type="button" class="mb-icon on" id="mbIcon" aria-label="Tracker for GitHub, last 7 days" aria-expanded="true" aria-haspopup="menu"></button>
             <span aria-hidden="true">◐</span>
             <span id="clock">Mon 9:41 AM</span>
           </div>
         </div>
+        <div class="mb-menu" id="mbMenu" role="menu" aria-label="Tracker for GitHub" hidden><button type="button" role="menuitem" data-act="menuQuit"><span>Quit Tracker for GitHub</span><span aria-hidden="true">⌘Q</span></button></div>
         <div class="desk">
           <div class="desk-left">
             <div class="desk-note">Menu bar icon: the last 7 days of your Primary profile. The rightmost square is GitHub's newest day.</div>
             <div class="desk-note">Trackpad: two-finger swipe left or right on the card. Keyboard: ← and →. Mouse: drag the card, or click the dots.</div>
+            <div class="desk-note">Resize: drag the grip in the popover's corner sideways to scale everything, or up to hide the chart. Right-click the menu bar icon for Quit.</div>
           </div>
           <div id="popWrap">
             <div class="popover" id="popover" tabindex="0" aria-label="Tracker for GitHub popover"></div>
@@ -331,6 +340,9 @@ summary{cursor:pointer; font-weight:600}
       <div class="fact"><b>Graph and stats need no login</b>Anyone's public green squares, totals and streaks load from GitHub's public profile data.</div>
       <div class="fact"><b>Quadrant chart</b>Loads from the public profile when it's there. If not, a free read-only token in Settings unlocks it.</div>
       <div class="fact"><b>Past years</b>Buttons under the graph switch to any of the last four calendar years: that year's graph, stats and quadrant chart.</div>
+      <div class="fact"><b>Resize the popover</b>Drag the grip in its corner: sideways makes everything smaller or bigger together (60% to 140%), up hides the chart. Settings → Popover size picks 60%, 80% or 100%, and Reset brings that back.</div>
+      <div class="fact"><b>GitHub's dates, explained</b>GitHub starts a new day at midnight UTC, so in the evening in the Americas its newest square is already dated tomorrow. The app keeps GitHub's dates and says so when you hover over that square.</div>
+      <div class="fact"><b>Right-click to quit</b>Right-click (or Control-click) the menu bar icon for a menu with Quit. A normal click still opens the popover.</div>
       <div class="fact"><b>Optional number in the menu bar</b>Settings → Number in menu bar shows your last 7 days, your current streak or your last-year total next to the icon. Off unless you turn it on.</div>
       <div class="fact"><b>Widgets use buttons, not swipes</b>macOS widgets can't be swiped, so Medium and Large widgets have ◀ ▶ buttons that flip favorites.</div>
       <div class="fact"><b>Private by design</b>No account, no server, no tracking. The app talks only to github.com. Your token stays in the Keychain.</div>
@@ -360,12 +372,12 @@ summary{cursor:pointer; font-weight:600}
         <div class="screen">
           <div class="chrome"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span class="url">github.com/garoknows/github-tracker/releases</span></div>
           <div class="pad">
-            <div style="font-family:var(--display);font-weight:700;font-size:16px">v1.2.0 <span class="pill" style="color:#1a7f37;border-color:#1a7f37">Latest</span></div>
-            <div style="color:var(--muted);font-size:12px;margin:4px 0 10px">Adds an optional number next to the menu bar icon.</div>
+            <div style="font-family:var(--display);font-weight:700;font-size:16px">v1.3.0 <span class="pill" style="color:#1a7f37;border-color:#1a7f37">Latest</span></div>
+            <div style="color:var(--muted);font-size:12px;margin:4px 0 10px">Past years, a resizable popover and right-click to quit.</div>
             <div style="font-weight:600;margin-bottom:6px">Assets 4</div>
             <div style="border:1px solid var(--border);border-radius:6px">
-              <div class="asset hl" style="outline-offset:-1px"><span>Tracker-for-GitHub-1.2.0.dmg</span><span>3.1 MB</span><span class="mk" style="right:-10px;top:-12px">1</span></div>
-              <div class="asset"><span>Tracker-for-GitHub-1.2.0.zip</span><span>2.9 MB</span></div>
+              <div class="asset hl" style="outline-offset:-1px"><span>Tracker-for-GitHub-1.3.0.dmg</span><span>3.1 MB</span><span class="mk" style="right:-10px;top:-12px">1</span></div>
+              <div class="asset"><span>Tracker-for-GitHub-1.3.0.zip</span><span>2.9 MB</span></div>
               <div class="asset"><span>Source code (zip)</span><span></span></div>
               <div class="asset"><span>Source code (tar.gz)</span><span></span></div>
             </div>
@@ -386,7 +398,7 @@ summary{cursor:pointer; font-weight:600}
       </div>
       <figure style="margin:0">
         <div class="screen">
-          <div class="chrome"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span class="url" style="background:none;border:0">Tracker for GitHub 1.2.0</span></div>
+          <div class="chrome"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span class="url" style="background:none;border:0">Tracker for GitHub 1.3.0</span></div>
           <div class="dmg">
             <div style="text-align:center"><div class="appicon hl" id="dmgIcon"><div class="g" id="iconGrid"></div><span class="mk" style="left:-12px;top:-12px">2</span></div><div class="cap">Tracker for GitHub</div></div>
             <div class="arrow" aria-hidden="true">→</div>
@@ -540,7 +552,7 @@ var THEMES = {
   ocean:    {name:"Ocean",        light:["#eff2f5","#b6e3ff","#54aeff","#0969da","#0a3069"], dark:["#151b23","#0c2d6b","#1158c7","#388bfd","#79c0ff"]},
   mono:     {name:"Mono",         light:["#eff2f5","#c8ccd1","#9198a1","#59636e","#1f2328"], dark:["#151b23","#3d444d","#656c76","#9198a1","#d1d7e0"]}
 };
-var state = { theme:"green", appearance:"auto", iconStyle:"strip", mbNumber:"off", launchAtLogin:true, interval:"30", idx:0, view:"card", widgetIdx:{medium:0, large:0}, tokenSet:false };
+var state = { theme:"green", appearance:"auto", iconStyle:"strip", mbNumber:"off", launchAtLogin:true, interval:"30", idx:0, view:"card", widgetIdx:{medium:0, large:0}, tokenSet:false, scale:0.8, defaultScale:0.8, showOverview:true };
 
 function pageIsDark(){
   var t = document.documentElement.getAttribute("data-theme");
@@ -552,7 +564,9 @@ function levels(darkOverride){ var d = darkOverride === undefined ? mockIsDark()
 
 /* ---------- deterministic sample data ---------- */
 function rng(seed){ var h = 2166136261; for (var i=0;i<seed.length;i++){ h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } return function(){ h += 0x6D2B79F5; var t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-var TODAY = new Date(); TODAY.setHours(12,0,0,0);
+/* GitHub's newest day is the UTC date: in the evening west of UTC that is already tomorrow's date. */
+var LOCAL_TODAY = new Date(); LOCAL_TODAY.setHours(12,0,0,0);
+var UTC_NOW = new Date(), TODAY = new Date(UTC_NOW.getUTCFullYear(), UTC_NOW.getUTCMonth(), UTC_NOW.getUTCDate(), 12);
 function addDays(d, n){ var x = new Date(d); x.setDate(x.getDate()+n); return x; }
 function buildDays(fn){
   var start = addDays(TODAY, -364); start = addDays(start, -start.getDay());
@@ -617,7 +631,7 @@ function graphSVG(p, weeks, opt){
   for (var i=0;i<days.length;i++){
     if (days[i].pad) continue;
     var x = padL + Math.floor(i/7)*step, y = padT + (i%7)*step, dd = days[i], l = lvl(dd.count, max);
-    out += '<rect x="'+x+'" y="'+y+'" width="'+cell+'" height="'+cell+'" rx="2" fill="'+L[l]+'" stroke="rgba(127,127,127,.12)" data-tip="'+(dd.count? dd.count+' contribution'+(dd.count>1?'s':'') : 'No contributions')+' on '+fmt(dd.date)+'"></rect>';
+    out += '<rect x="'+x+'" y="'+y+'" width="'+cell+'" height="'+cell+'" rx="2" fill="'+L[l]+'" stroke="rgba(127,127,127,.12)" data-tip="'+(dd.count? dd.count+' contribution'+(dd.count>1?'s':'') : 'No contributions')+' on '+fmt(dd.date)+'"'+(!opt.days && dd.date > LOCAL_TODAY ? ' data-note="GitHub&#39;s date, in UTC. It&#39;s '+fmtShort(LOCAL_TODAY)+' here."' : '')+'></rect>';
   }
   return out + '</svg>';
 }
@@ -695,7 +709,7 @@ function cardHTML(p, pi){
   return head + '<div class="total">'+total+'</div>' + graph +
     '<div class="gfoot">'+yearButtons(p, pi)+legend+'</div>'+
     '<div class="stats">'+stats+'</div>'+
-    '<div class="overview">'+quadBlock(p, 200, quad)+'</div></div>';
+    (state.showOverview ? '<div class="overview">'+quadBlock(p, 200, quad)+'</div>' : '')+'</div>';
 }
 function stat(k,v,s){ return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div></div>'; }
 
@@ -706,10 +720,27 @@ function renderPopover(){
   html += '<div class="pv-body" id="pvBody"><div style="overflow:hidden"><div class="track" id="track" style="transform:translateX('+(-state.idx*100)+'%)">'+profiles.map(function(p, i){ return cardHTML(p, i); }).join("")+'</div></div>';
   html += '<div class="dots" role="tablist"><button type="button" class="pv-nav" data-act="prev" aria-label="Previous favorite" style="width:24px;height:24px;opacity:1;background:var(--m-surface);border:1px solid var(--m-border);border-radius:50%;margin-right:6px;color:var(--m-fg);font-size:10px">◀</button>'+profiles.map(function(p,i){ return '<button type="button" role="tab" aria-label="'+esc(p.user)+'" aria-current="'+(i===state.idx)+'" data-go="'+i+'"></button>'; }).join("")+'<button type="button" class="pv-nav" data-act="next" aria-label="Next favorite" style="width:24px;height:24px;opacity:1;background:var(--m-surface);border:1px solid var(--m-border);border-radius:50%;margin-left:6px;color:var(--m-fg);font-size:10px">▶</button></div></div>';
   if (state.adding) html += '<form class="addrow" id="addForm"><input id="addInput" autocomplete="off" placeholder="Username, @handle, or github.com/name" aria-label="GitHub username"><button class="btn primary" type="submit">Add</button><button class="btn" type="button" data-act="cancelAdd">Cancel</button></form>'+(state.addErr ? '<div class="err" role="alert">'+esc(state.addErr)+'</div>' : '');
-  html += '<div class="pv-foot"><button type="button" class="btn" data-act="add">＋ Add</button><button type="button" class="btn" data-act="refresh">↻ Refresh</button><button type="button" class="btn" data-act="open">Open on GitHub ↗</button><span class="spacer"></span><button type="button" class="btn ghost" data-act="settings">Settings</button><button type="button" class="btn ghost" data-act="quit">Quit</button></div>';
+  html += '<div class="pv-foot"><button type="button" class="btn" data-act="add">＋ Add</button><button type="button" class="btn" data-act="refresh">↻ Refresh</button><button type="button" class="btn" data-act="open">Open on GitHub ↗</button><span class="spacer"></span><button type="button" class="btn ghost" data-act="settings">Settings</button>'+(sizeIsCustom() ? '<button type="button" class="btn ghost" data-act="resetSize">Reset</button>' : '')+'<button type="button" class="btn ghost" data-act="quit">Quit</button></div>';
+  var pct = Math.round(state.scale*100);
+  html += '<button type="button" class="grip" id="grip" role="slider" aria-label="Popover size" aria-valuemin="60" aria-valuemax="140" aria-valuenow="'+pct+'" aria-valuetext="'+pct+'%'+(state.showOverview ? '' : ', chart hidden')+'" title="Drag to resize. Drag up to hide the chart."><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M11 1 1 11M11 5 5 11M11 9 9 11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></button>';
   pop.innerHTML = html;
+  applyScale();
   var inp = document.getElementById("addInput"); if (inp) inp.focus();
 }
+/* Like the app: the whole card scales together, 60% to 140%. Settings keeps its usual size. */
+var MIN_SCALE = 0.6, MAX_SCALE = 1.4;
+function sizeIsCustom(){ return Math.abs(state.scale - state.defaultScale) > 0.001 || !state.showOverview; }
+/* A transform, not CSS zoom: browsers hold small text at a minimum size under zoom, which would break the proportions.
+   The margins give back (or take) the room the scaled card no longer (or newly) needs. */
+function applyScale(){
+  var k = state.view === "card" ? state.scale : 1;
+  pop.style.transformOrigin = "top right";
+  pop.style.transform = k === 1 ? "" : "scale("+k+")";
+  pop.style.marginLeft = k === 1 ? "" : (-(1-k)*pop.offsetWidth)+"px";
+  pop.style.marginBottom = k === 1 ? "" : (-(1-k)*pop.offsetHeight)+"px";
+  pop.setAttribute("data-scale", String(k));
+}
+function setScale(v){ state.scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.round(v*100)/100)); }
 function renderSettings(){
   var L = levels();
   var html = '<div class="settings"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><b style="font-family:var(--display);font-size:15px">Settings</b><button type="button" class="btn" data-act="back">Done</button></div>';
@@ -718,10 +749,12 @@ function renderSettings(){
   html += '<h4>General</h4><div class="row"><label for="intv">Refresh every</label><select id="intv">'+[["15","15 minutes"],["30","30 minutes"],["60","1 hour"],["180","3 hours"]].map(function(o){ return '<option value="'+o[0]+'"'+(state.interval===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join("")+'</select></div>';
   html += '<div class="row"><label id="lalbl">Launch at login</label><button type="button" class="switch" role="switch" aria-labelledby="lalbl" aria-checked="'+state.launchAtLogin+'" data-act="login"></button></div>';
   html += '<div class="row"><label>Menu bar icon</label><div class="seg" style="border-color:var(--m-border);background:var(--m-surface)"><button type="button" data-icon="strip" aria-pressed="'+(state.iconStyle==="strip")+'" style="color:var(--m-fg)">7-day strip</button><button type="button" data-icon="glyph" aria-pressed="'+(state.iconStyle==="glyph")+'" style="color:var(--m-fg)">Simple icon</button></div></div>';
+  html += '<div class="row"><label id="pslbl">Popover size</label><div class="seg" role="group" aria-labelledby="pslbl" style="border-color:var(--m-border);background:var(--m-surface)">'+[[0.6,"60%"],[0.8,"80%"],[1,"100%"]].map(function(o){ return '<button type="button" data-size="'+o[0]+'" aria-pressed="'+(Math.abs(state.defaultScale-o[0])<0.001)+'" style="color:var(--m-fg)">'+o[1]+'</button>'; }).join("")+'</div></div>';
   html += '<div class="row"><label for="mbnum">Number in menu bar</label><select id="mbnum">'+[["off","Off"],["week","Last 7 days"],["streak","Current streak"],["total","Last year total"]].map(function(o){ return '<option value="'+o[0]+'"'+(state.mbNumber===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join("")+'</select></div>';
   html += '<h4>Color theme</h4><div class="chips">'+themeChips()+'</div>';
-  html += '<h4>About</h4><p class="note" style="margin:0">Version 1.2.0 · MIT license · github.com/garoknows/github-tracker · <button type="button" class="mini" data-act="updates">Check for updates</button></p></div>';
+  html += '<h4>About</h4><p class="note" style="margin:0">Version 1.3.0 · MIT license · github.com/garoknows/github-tracker · <button type="button" class="mini" data-act="updates">Check for updates</button></p></div>';
   pop.innerHTML = html;
+  applyScale();
 }
 function themeChips(){ return Object.keys(THEMES).map(function(k){ var L = levels(); var t = mockIsDark() ? THEMES[k].dark : THEMES[k].light; return '<button type="button" class="chip" data-theme-pick="'+k+'" aria-pressed="'+(state.theme===k)+'"><span class="sw">'+t.slice(1).map(function(c){ return '<i style="background:'+c+'"></i>'; }).join("")+'</span>'+THEMES[k].name+'</button>'; }).join(""); }
 
@@ -783,14 +816,22 @@ function normalize(v){
 }
 
 /* ---------- events ---------- */
+var mbMenu = document.getElementById("mbMenu");
+function closeMenu(){ if (!mbMenu.hidden){ mbMenu.hidden = true; mbMenu.querySelector("span").textContent = "Quit Tracker for GitHub"; } }
+/* Right-click (or Control-click) the menu bar icon: a menu with Quit, like the app. */
+document.getElementById("mbIcon").addEventListener("contextmenu", function(e){ e.preventDefault(); mbMenu.hidden = false; mbMenu.querySelector("button").focus(); });
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !mbMenu.hidden){ closeMenu(); document.getElementById("mbIcon").focus(); } });
 document.addEventListener("click", function(e){
-  var b = e.target.closest("button"); if (!b) return;
+  var b = e.target.closest("button");
+  if (!b || b.getAttribute("data-act") !== "menuQuit") closeMenu();
+  if (!b) return;
   var act = b.getAttribute("data-act");
   if (b.id === "mbIcon"){ var w = document.getElementById("popWrap"); w.hidden = !w.hidden; b.classList.toggle("on", !w.hidden); b.setAttribute("aria-expanded", !w.hidden); return; }
   if (b.hasAttribute("data-go")){ go(+b.getAttribute("data-go")); return; }
   if (b.hasAttribute("data-year")){ var yp = profiles[+b.getAttribute("data-pi")], yv = b.getAttribute("data-year"); yp.sel = yv === "" ? null : +yv; renderPopover(); return; }
   if (b.hasAttribute("data-w")){ var k = b.getAttribute("data-w"); state.widgetIdx[k] = (state.widgetIdx[k] + (+b.getAttribute("data-dir")) + profiles.length) % profiles.length; renderWidgets(); return; }
   if (b.hasAttribute("data-theme-pick")){ state.theme = b.getAttribute("data-theme-pick"); renderAll(); return; }
+  if (b.hasAttribute("data-size")){ state.defaultScale = +b.getAttribute("data-size"); state.scale = state.defaultScale; state.showOverview = true; renderSettings(); return; }
   if (b.hasAttribute("data-icon")){ state.iconStyle = b.getAttribute("data-icon"); renderIcon(); renderSettings(); return; }
   if (b.hasAttribute("data-primary")){ primary = +b.getAttribute("data-primary"); renderAll(); return; }
   if (b.hasAttribute("data-up")){ var i = +b.getAttribute("data-up"); if (i>0){ var x = profiles.splice(i,1)[0]; profiles.splice(i-1,0,x); if (primary===i) primary=i-1; else if (primary===i-1) primary=i; } renderAll(); return; }
@@ -806,6 +847,8 @@ document.addEventListener("click", function(e){
     case "refresh": var m = pop.querySelector(".slide:nth-child("+(state.idx+1)+") .meta"); if (m) m.firstChild.textContent = "Updated just now"; break;
     case "open": b.textContent = "Opens github.com/"+profiles[state.idx].user; break;
     case "quit": b.textContent = "Quit (disabled in demo)"; break;
+    case "menuQuit": b.querySelector("span").textContent = "Quit (disabled in demo)"; break;
+    case "resetSize": state.scale = state.defaultScale; state.showOverview = true; renderPopover(); break;
     case "login": state.launchAtLogin = !state.launchAtLogin; b.setAttribute("aria-checked", state.launchAtLogin); break;
     case "updates": b.textContent = "Opens the latest release"; break;
     case "testtoken": var v = document.getElementById("tok").value.trim(); state.tokenSet = v.length > 0; document.getElementById("tokNote").textContent = state.tokenSet ? "In the real app this checks the token with GitHub, then saves it to Keychain." : "Paste a token first."; break;
@@ -827,6 +870,17 @@ document.addEventListener("change", function(e){
   if (e.target.id === "mbnum"){ state.mbNumber = e.target.value; renderIcon(); }
 });
 
+/* resize grip: sideways scales the card (the app's popover grows on both sides, so twice the drag), up hides the chart */
+var rz = null;
+pop.addEventListener("pointerdown", function(e){ if (!e.target.closest(".grip")) return; e.preventDefault(); rz = {x:e.clientX, y:e.clientY, scale:state.scale, shown:state.showOverview}; });
+window.addEventListener("pointermove", function(e){
+  if (!rz) return;
+  setScale(rz.scale + 2*(e.clientX - rz.x)/520); applyScale();
+  var dy = e.clientY - rz.y, show = rz.shown ? dy > -95*rz.scale : dy > 30;
+  if (show !== state.showOverview){ state.showOverview = show; renderPopover(); }
+});
+window.addEventListener("pointerup", function(){ if (!rz) return; rz = null; renderPopover(); });
+
 /* swipe: drag, trackpad wheel, keyboard */
 var drag = null;
 pop.addEventListener("pointerdown", function(e){ if (state.view !== "card" || e.target.closest("button,input")) return; drag = {x:e.clientX, dx:0}; });
@@ -834,11 +888,22 @@ window.addEventListener("pointermove", function(e){ if (!drag) return; drag.dx =
 window.addEventListener("pointerup", function(){ if (!drag) return; var t = document.getElementById("track"); if (t) t.style.transition = ""; if (drag.dx < -50) go(state.idx+1); else if (drag.dx > 50) go(state.idx-1); else go(state.idx); drag = null; });
 var wheelAcc = 0, wheelLock = false;
 pop.addEventListener("wheel", function(e){ if (state.view !== "card" || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); if (wheelLock) return; wheelAcc += e.deltaX; if (Math.abs(wheelAcc) > 60){ go(state.idx + (wheelAcc>0?1:-1)); wheelAcc = 0; wheelLock = true; setTimeout(function(){ wheelLock = false; }, 450); } }, {passive:false});
+pop.addEventListener("keydown", function(e){
+  if (!e.target.closest(".grip")) return;
+  var k = e.key; if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].indexOf(k) < 0) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (k === "ArrowLeft") setScale(state.scale - .05); if (k === "ArrowRight") setScale(state.scale + .05);
+  if (k === "ArrowUp") state.showOverview = false; if (k === "ArrowDown") state.showOverview = true;
+  renderPopover(); document.getElementById("grip").focus();
+});
 pop.addEventListener("keydown", function(e){ if (state.view !== "card" || e.target.tagName === "INPUT") return; if (e.key === "ArrowRight"){ go(state.idx+1); e.preventDefault(); } if (e.key === "ArrowLeft"){ go(state.idx-1); e.preventDefault(); } });
 
 /* tooltips */
 var tip = document.getElementById("tip");
-document.addEventListener("pointerover", function(e){ var r = e.target.closest && e.target.closest("rect[data-tip]"); if (!r){ tip.hidden = true; return; } var bb = r.getBoundingClientRect(); tip.textContent = r.getAttribute("data-tip"); tip.style.left = (bb.left + bb.width/2)+"px"; tip.style.top = bb.top+"px"; tip.hidden = false; });
+document.addEventListener("pointerover", function(e){ var r = e.target.closest && e.target.closest("rect[data-tip]"); if (!r){ tip.hidden = true; return; } var bb = r.getBoundingClientRect(); var note = r.getAttribute("data-note"); tip.textContent = r.getAttribute("data-tip") + (note ? "\n" + note : ""); tip.style.top = bb.top+"px"; tip.hidden = false;
+  /* keep the whole box on screen: the newest squares sit at the right edge */
+  var half = tip.offsetWidth/2, cx = bb.left + bb.width/2, vw = document.documentElement.clientWidth;
+  tip.style.left = Math.max(half + 6, Math.min(vw - half - 6, cx))+"px"; });
 
 /* copy buttons */
 document.querySelectorAll(".copybtn").forEach(function(btn){ btn.addEventListener("click", function(){ var code = btn.parentNode.querySelector("code"); var t = code.textContent; var done = function(){ btn.textContent = "Copied"; setTimeout(function(){ btn.textContent = "Copy"; }, 1500); }; try { navigator.clipboard.writeText(t).then(done, function(){ selectNode(code); }); } catch(_){ selectNode(code); } }); });
@@ -860,6 +925,8 @@ try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change
 new MutationObserver(renderAll).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
 
 brandMarks(); renderAll();
+window.addEventListener("load", applyScale);
+try { document.fonts.ready.then(applyScale); } catch(_){}
 })();
 </script>
 </body></html>

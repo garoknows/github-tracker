@@ -38,6 +38,8 @@ The app is signed and notarized by Apple, so it opens like any app you download.
 
 > Want it to start automatically? Open **Settings** in the popover and turn on **Launch at login**.
 > Want a number next to the icon? **Settings → Number in menu bar** shows your last 7 days, your current streak or your last-year total. It's off until you pick one.
+> Too big or too small? Drag the grip in the popover's bottom-right corner, or pick 60%, 80% or 100% in **Settings → Popover size**. **Reset**, next to Settings, brings that size back.
+> To quit, right-click the menu bar icon and choose **Quit Tracker for GitHub**, or click **Quit** in the popover.
 
 <img src="install/step4-menu-bar.png" alt="The menu bar icon and the welcome screen" width="440">
 

@@ -10,8 +10,13 @@ public struct PopoverView: View {
     @State private var addBusy = false
     @FocusState private var addFocused: Bool
 
-    public init(model: AppModel) {
+    /// A fixed "today" and "now" for pictures and tests, so "Updated 4 min ago" doesn't depend on
+    /// when they are drawn. The app leaves it nil and uses the real clock.
+    let fixedClock: (today: CivilDate, now: Date)?
+
+    public init(model: AppModel, fixedClock: (today: CivilDate, now: Date)? = nil) {
         self.model = model
+        self.fixedClock = fixedClock
     }
 
     public var body: some View {
@@ -75,8 +80,9 @@ public struct PopoverView: View {
     @ViewBuilder private var cardContent: some View {
         if let login = model.current {
             if let snap = model.results[login]?.snapshot {
-                ProfileCardView(snapshot: snap, theme: model.theme,
-                                offlineMessage: model.offlineMessage(for: login),
+                let now = fixedClock?.now ?? Date()
+                ProfileCardView(snapshot: snap, theme: model.theme, today: fixedClock?.today ?? CivilDate(now),
+                                offlineMessage: model.offlineMessage(for: login, now: now), now: now,
                                 openSettings: { model.screen = .settings },
                                 period: period(for: login),
                                 yearPicker: yearPicker(for: login),

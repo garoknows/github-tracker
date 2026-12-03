@@ -2,7 +2,7 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.3.0] - Unreleased
 
 ### Added
 - **Past years.** Buttons under the graph, next to the color legend, switch to any of the last four calendar years GitHub has for that person: that year's graph, total, best day, average per day, **active days**, longest streak and its own Activity overview. The first button, labelled with the current year, is the usual last 12 months, like GitHub's own year list. Each year downloads once, when you first click it (Refresh reloads the year shown). Opening the popover or switching to another person goes back to the last 12 months.
@@ -14,6 +14,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - **The evening square says why it's dated tomorrow.** GitHub's public graph starts a new day at midnight UTC (4 or 5 pm in the western US), so in the evening its newest square already has tomorrow's date. The app keeps GitHub's dates, so it always matches github.com, and that square's hover text (and VoiceOver) now adds "GitHub's date, in UTC. It's Dec 1 here."
 - Hover text for very busy days ("1,234 contributions on Sep 30, 2026") is no longer cut off at the graph's right edge.
 - **The Activity overview chart is bigger** and sits centered under the stats. The paragraph explaining it is gone, since its four axes are already labelled. A chart computed from GitHub's API with your token keeps a one-line note saying so.
+- The website demo, the install guide and its printable version (PDF) show 1.3.0, the resize grip, the size setting and the right-click menu.
+- For contributors: the release dry run now checks that the Homebrew tap token works, and the Homebrew cask updates in its own job that can be run again by itself. `scripts/hooks/pre-push` runs a check of your own before each push if you set one up (see CONTRIBUTING.md).
 
 ## [1.2.0] - 2026-11-13
 
