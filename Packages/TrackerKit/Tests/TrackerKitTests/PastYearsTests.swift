@@ -307,7 +307,9 @@ struct PastYearsModelTests {
         try stubbedGaro(t)
         // A wide margin: the 12-month refresh must finish while the year is still downloading,
         // even on a busy machine; otherwise Refresh would rightly load the finished year again.
-        t.on("from=2025-01-01", .init(body: try fixture("calendar_year"), delay: 3))
+        // (10 s since Dec 4, 2026: with 3 s it failed once on CI, where the suite had grown and the
+        // refresh took longer than the year's pretend download.)
+        t.on("from=2025-01-01", .init(body: try fixture("calendar_year"), delay: 10))
         let m = model(t, favorites: ["garoknows"])
         show(m, snapshot("garoknows", lastDay: "2026-11-30", years: [2026, 2025]))
 

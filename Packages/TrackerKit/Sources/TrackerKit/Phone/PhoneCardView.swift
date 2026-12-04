@@ -75,9 +75,11 @@ public struct PhoneCardView: View {
                         .foregroundStyle(palette.fg)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
+                    // A 39-character username gets a little smaller (never under 11 pt) rather than being cut off.
                     Text("@\(snapshot.login)")
                         .font(PhoneLayout.font("login"))
                         .foregroundStyle(palette.muted)
+                        .minimumScaleFactor(0.75)
                     // Only for data on screen: a year still loading (or failed) has no time of its own.
                     // The line keeps its room either way, so switching years doesn't move the card.
                     let fetchedAt = period.fetchedAt(in: snapshot)
@@ -88,8 +90,6 @@ public struct PhoneCardView: View {
                         .accessibilityHidden(fetchedAt == nil)
                 }
                 .lineLimit(1)
-                // A 39-character username gets a little smaller (never under 11 pt) rather than being cut off.
-                .minimumScaleFactor(0.75)
                 .layoutPriority(1)
                 Spacer(minLength: 0)
             }
@@ -145,6 +145,8 @@ public struct PhoneCardView: View {
     /// The line keeps its place when no square is picked, so the card doesn't jump.
     private var dayLine: some View {
         let palette = Palette(scheme)
+        // The tapped day as it is now: after a refresh its count may have changed.
+        let selectedDay = Self.current(selectedDay, in: period.calendar(in: snapshot))
         let note = selectedDay.flatMap {
             Format.utcNote(for: $0.date, localToday: ProfileCardView.graphLocalToday(period: period, today: today))
         }
@@ -168,6 +170,12 @@ public struct PhoneCardView: View {
     }
 
     static let tapHint = "Tap a square to see that day."
+
+    /// The day with the tapped day's date in the data on screen now, or nil if it is no longer there.
+    static func current(_ tapped: ContributionDay?, in calendar: ContributionCalendar?) -> ContributionDay? {
+        guard let tapped else { return nil }
+        return calendar?.days.first { $0.date == tapped.date }
+    }
 
     /// Year buttons and the color legend on one line when they fit, otherwise on two.
     private var yearsAndLegend: some View {

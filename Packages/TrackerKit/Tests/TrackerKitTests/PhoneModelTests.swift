@@ -145,7 +145,53 @@ struct PhoneModelTests {
         #expect(!(try everythingSaved(defaults: defaults, cache: cache)).contains(Self.madeUpToken))
     }
 
+    // MARK: Launch arguments
+
+    @Test func onlyAPlainStartUsesRealData() {
+        #expect(LaunchMode(arguments: ["Tracker"]) == .real)
+        #expect(LaunchMode(arguments: ["Tracker", "-sampleData"]) == .sampleData(realKeychain: false))
+        #expect(LaunchMode(arguments: ["Tracker", "-sampleData", "-sampleKeychain"]) == .sampleData(realKeychain: true))
+        #expect(LaunchMode(arguments: ["Tracker", "-sampleEmpty"]) == .sampleEmpty)
+        #expect(LaunchMode(arguments: ["Tracker", "-diagnostics"]) == .diagnostics)
+        // The self-check screen wins over everything else, and a stray -sampleKeychain alone changes nothing.
+        #expect(LaunchMode(arguments: ["Tracker", "-sampleData", "-diagnostics"]) == .diagnostics)
+        #expect(LaunchMode(arguments: ["Tracker", "-sampleKeychain"]) == .real)
+        #expect(LaunchMode.real.usesRealData)
+        for mode in [LaunchMode.sampleData(realKeychain: false), .sampleData(realKeychain: true), .sampleEmpty, .diagnostics] {
+            #expect(!mode.usesRealData)
+        }
+    }
+
+    /// Every test mode gets a sample model: no real favorites, no network, no real token.
+    @Test func everyTestModeGetsASampleModel() {
+        #expect(AppModel.forLaunch(.sampleData(realKeychain: false)).favorites == SampleProfiles.logins)
+        #expect(AppModel.forLaunch(.sampleEmpty).favorites.isEmpty)
+        let diagnostics = AppModel.forLaunch(.diagnostics)
+        #expect(diagnostics.isSample && diagnostics.favorites.isEmpty && !diagnostics.hasToken)
+        for mode in [LaunchMode.sampleData(realKeychain: false), .sampleEmpty, .diagnostics] {
+            #expect(AppModel.forLaunch(mode).isSample)
+        }
+    }
+
     // MARK: Widget links
+
+    @Test func aWidgetLinkForSomeoneWhoIsNotAFavoriteOpensTheirGitHubPage() {
+        let m = AppModel.sample()
+        var opened: [URL] = []
+        m.openURLHandler = { opened.append($0) }
+        // A favorite: their card, nothing opened elsewhere.
+        m.openCardLink(AppLink.card("nightshift-dev"))
+        #expect(m.current == "nightshift-dev")
+        #expect(opened.isEmpty)
+        // Typed into a widget but not a favorite: their page on GitHub, and the card stays where it was.
+        m.openCardLink(AppLink.card("zz-nobody-9"))
+        #expect(opened == [URL(string: "https://github.com/zz-nobody-9")!])
+        #expect(m.current == "nightshift-dev")
+        // Anything that is not a card link: ignored.
+        m.openCardLink(URL(string: "https://example.com/zz")!)
+        m.openCardLink(URL(string: "trackerforgithub://card/..%2Fzz")!)
+        #expect(opened.count == 1)
+    }
 
     @Test func aWidgetLinkShowsThatPersonsCard() {
         let m = AppModel.sample()

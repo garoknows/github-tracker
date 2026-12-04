@@ -174,7 +174,8 @@ jobs:
             -destination "id=${{ steps.sim.outputs.udid }}" -destination-timeout 180 \
             -derivedDataPath build/dd-ios -resultBundlePath build/ios-tests.xcresult
 
-      # Says in plain lines how many tests ran, and names every test that failed or was skipped.
+      # Says in plain lines how many tests ran, names every test that failed or was skipped, and fails
+      # when fewer than 150 ran.
       - name: Test counts, failed and skipped tests
         if: always()
         run: |
@@ -201,6 +202,10 @@ jobs:
           for node in json.load(open(sys.argv[2])).get("testNodes", []):
               walk(node, [])
           print(f"test cases by result: {counts}")
+          # A green run that ran almost nothing is not a pass (the suite has well over 150 tests).
+          total = summary.get("totalTestCount") or 0
+          if total < 150:
+              sys.exit(f"Only {total} tests ran: something is wrong with the scheme or the simulator.")
           PY
 
       - name: Keep the pictures the UI tests took

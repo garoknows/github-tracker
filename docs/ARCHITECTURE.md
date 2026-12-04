@@ -60,7 +60,7 @@ flowchart LR
 ```
 
 1. **Add a person.** The typed text becomes a username (`Username.normalize`). A name already in the list, an eleventh name or an impossible name is refused with a message. Otherwise one load both checks the person exists and fills the card.
-2. **Load** (`ProfileLoader.load`). The public contributions page gives the graph; the public profile page gives the Activity overview and the list of years; the REST API gives name and avatar. With a token, GraphQL is the fallback when GitHub's page can't be read. Requests go only to `github.com` and `api.github.com`, only over HTTPS.
+2. **Load** (`ProfileLoader.load`). The public contributions page gives the graph; the public profile page gives the Activity overview and the list of years; the REST API gives name and avatar. With a token, GraphQL is the fallback when GitHub's page can't be read. Requests go only to `github.com` and `api.github.com`, only over HTTPS; the token is sent only to `api.github.com`. Avatar pictures come from GitHub's image host (`githubusercontent.com`), with no token.
 3. **Save snapshot.** The last good result per person is written as JSON (`DiskCache`). A failed load never replaces it: the card keeps showing the saved data with a note saying how old it is and why.
 4. **Refresh.** One person at a time, with a pause between people. On the Mac a timer does it. On iPhone it happens when the app is opened and the saved data is old, on pull to refresh, and after the token changes.
 5. **Widget timeline.** A widget loads the person it shows (the app's favorites through the App Group, or the usernames typed in Edit Widget) and asks to be refreshed again later. Its ◀ ▶ buttons move between people.

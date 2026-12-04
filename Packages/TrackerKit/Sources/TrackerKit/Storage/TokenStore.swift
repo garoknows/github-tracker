@@ -129,12 +129,15 @@ public struct KeychainTokenStore: TokenStore {
         return readSecret(legacyQuery).1.map(TokenLookup.found) ?? .none
     }
 
-    /// iPhone and iPad: clear every copy this app may reach, then keep exactly one, in the shared
-    /// group when that is allowed and in the app's own group when it is refused. (Deleting "the old
-    /// keychain's copy" after saving, as the Mac does, would delete the token just saved: there is
-    /// only one keychain.)
+    /// iPhone and iPad: nothing is deleted here, so a save that fails leaves the old token in place.
+    /// (Deleting "the old keychain's copy" after saving, as the Mac does, would delete the token just
+    /// saved: there is only one keychain, and a delete that names no group reaches every group.)
+    /// A token already saved is changed where it is. A first token goes into the shared group when
+    /// that is allowed, so the widget can read it, and into the app's own group when it is refused.
     private func saveInTheOneKeychain(_ token: String) throws {
-        _ = backend.delete(legacyQuery)
+        let changed = backend.update(legacyQuery, [kSecValueData as String: Data(token.utf8)])
+        if changed == errSecSuccess { return }
+        guard changed == errSecItemNotFound else { throw KeychainError(status: changed) }
         if let shared = sharedQuery {
             let status = upsert(token, shared)
             if status == errSecSuccess { return }

@@ -169,6 +169,8 @@ final class OneKeychain: KeychainBackend, @unchecked Sendable {
     var items: [String: Data] = [:]
     /// False for a build that may not use the shared group (errSecMissingEntitlement).
     var entitled = true
+    /// When set, every attempt to write (add or change) fails with this, as a locked or broken Keychain would.
+    var writeFailure: OSStatus?
 
     init(entitled: Bool = true) { self.entitled = entitled }
 
@@ -188,6 +190,7 @@ final class OneKeychain: KeychainBackend, @unchecked Sendable {
 
     func add(_ a: [String: Any]) -> OSStatus {
         lock.withLock {
+            if let writeFailure { return writeFailure }
             let named = a[kSecAttrAccessGroup as String] as? String
             if named != nil && !entitled { return errSecMissingEntitlement }
             let g = named ?? Self.own
@@ -202,6 +205,7 @@ final class OneKeychain: KeychainBackend, @unchecked Sendable {
             guard let groups = groups(q) else { return errSecMissingEntitlement }
             let found = groups.filter { items[$0] != nil }
             guard !found.isEmpty else { return errSecItemNotFound }
+            if let writeFailure { return writeFailure }
             for g in found { items[g] = changes[kSecValueData as String] as? Data }
             return errSecSuccess
         }
@@ -274,6 +278,24 @@ struct PhoneTokenStoreTests {
         try app(k).save("made-up-token-5")
         #expect(app(k).lookup() == .found("made-up-token-5"))
         #expect(k.items.count == 1)
+    }
+
+    /// A save that fails must leave the token that was there (found by a review on Dec 4, 2026: the
+    /// first fix cleared every copy before writing the new one).
+    @Test func aFailedSaveKeepsTheOldToken() throws {
+        for entitled in [true, false] {
+            let k = OneKeychain(entitled: entitled)
+            try app(k).save("made-up-token-7")
+            k.writeFailure = errSecInteractionNotAllowed
+            #expect(throws: KeychainTokenStore.KeychainError.self) { try app(k).save("made-up-token-8") }
+            #expect(app(k).lookup() == .found("made-up-token-7"), "the old token is gone after a failed save")
+            #expect(k.items.count == 1)
+        }
+        // With nothing saved before, a failed save leaves nothing behind.
+        let empty = OneKeychain()
+        empty.writeFailure = errSecInteractionNotAllowed
+        #expect(throws: KeychainTokenStore.KeychainError.self) { try app(empty).save("made-up-token-9") }
+        #expect(empty.items.isEmpty)
     }
 
     @Test func withNoGroupAtAllTheTokenIsSavedAndFound() throws {

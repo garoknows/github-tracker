@@ -16,10 +16,8 @@ struct DiagnosticsView: View {
             }
         }
         .task {
-            var all = StorageDiagnostics.run().lines
-            // What the widget would read: the favorites list in the shared settings.
-            all.append("Favorites the widget would see: \(AppGroup.sharedFavorites().count)")
-            lines = all
+            // Only the self-check's own throwaway items: nothing real is read here.
+            lines = StorageDiagnostics.run().lines
         }
     }
 }

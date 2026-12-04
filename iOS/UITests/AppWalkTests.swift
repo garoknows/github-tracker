@@ -113,6 +113,8 @@ final class AppWalkTests: XCTestCase {
         XCTAssertTrue(text(app, containing: "@nightshift-dev").waitForExistence(timeout: 10))
         try Pictures.save("15-landscape-dark")
         XCUIDevice.shared.appearance = .light
+        // The switch from dark takes a moment; an earlier picture here still showed dark.
+        Thread.sleep(forTimeInterval: 1.5)
         try Pictures.save("16-landscape-light")
     }
 }

@@ -59,7 +59,9 @@ public struct PhoneGraphView: View {
             weekdayLabels(layout)
                 .frame(width: layout.padLeft, height: size.height)
                 .background(PhoneLayout.background(scheme))
-                .allowsHitTesting(false)
+                // A tap on the labels picks nothing: the squares scrolled under them are hidden.
+                .contentShape(Rectangle())
+                .onTapGesture {}
                 .accessibilityHidden(true)
         }
         .frame(height: size.height)
@@ -67,7 +69,7 @@ public struct PhoneGraphView: View {
     }
 
     @ViewBuilder private func selectionOutline(_ layout: ContributionGraphView.Layout) -> some View {
-        if let selected, days.contains(selected) {
+        if let selected, days.contains(where: { $0.date == selected.date }) {
             let origin = layout.origin(of: selected.date)
             RoundedRectangle(cornerRadius: max(1, layout.cell * 0.2))
                 .strokeBorder(Palette(scheme).fg, lineWidth: 1.5)

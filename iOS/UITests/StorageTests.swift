@@ -22,8 +22,8 @@ final class StorageTests: XCTestCase {
     }
 
     /// Every file under these folders that holds the bytes, as paths relative to the device's data folder.
-    /// Covers every app's own data container, every App Group folder, and the device's settings and
-    /// caches. Not the installed programs themselves (`Containers/Bundle`): this test's own program
+    /// Covers every app's own data container, every App Group folder, and the device's settings,
+    /// caches and logs. Not the installed programs themselves (`Containers/Bundle`): this test's own program
     /// file holds the made-up token as text, and programs are not where an app saves anything.
     static func files(containing needle: String) -> [String] {
         let data = deviceData
@@ -32,7 +32,7 @@ final class StorageTests: XCTestCase {
         let wide = needle.data(using: .utf16LittleEndian) ?? Data()
         var hits: [String] = []
         var scanned = 0
-        for folder in ["Containers/Data", "Containers/Shared", "Library/Preferences", "Library/Caches", "Library/Application Support", "tmp"] {
+        for folder in ["Containers/Data", "Containers/Shared", "Library/Preferences", "Library/Caches", "Library/Logs", "Library/Application Support", "tmp"] {
             let root = data.appendingPathComponent(folder)
             guard let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey]) else { continue }
             for case let file as URL in walker {
@@ -77,9 +77,9 @@ final class StorageTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-diagnostics"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["diag-7"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["diag-6"].waitForExistence(timeout: 30))
         var lines: [String] = []
-        for i in 0...7 { lines.append(app.staticTexts["diag-\(i)"].label) }
+        for i in 0...6 { lines.append(app.staticTexts["diag-\(i)"].label) }
         try write(lines, to: "diagnostics-\(Pictures.device).txt")
         try Pictures.save("20-diagnostics")
         XCTAssertTrue(lines[0].contains("group.io.github.garoknows.tracker"), "the App Group name didn't reach Info.plist")

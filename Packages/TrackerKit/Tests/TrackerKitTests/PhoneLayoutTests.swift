@@ -151,6 +151,16 @@ struct PhoneLayoutTests {
         #expect(welcome.width <= width + 0.5, "Welcome wants \(welcome.width) pt on a \(width) pt screen")
     }
 
+    /// After a refresh the tapped day shows its count as it is now, not as it was when tapped.
+    @Test func theTappedDayFollowsARefresh() {
+        let date = CivilDate("2026-10-20")!
+        let tapped = ContributionDay(date: date, count: 3, level: 2)
+        let refreshed = ContributionCalendar(days: [ContributionDay(date: date, count: 9, level: 4)])
+        #expect(PhoneCardView.current(tapped, in: refreshed)?.count == 9)
+        #expect(PhoneCardView.current(tapped, in: ContributionCalendar(days: [])) == nil)
+        #expect(PhoneCardView.current(nil, in: refreshed) == nil)
+    }
+
     @Test func tilesAreTwoToARow() throws {
         let items = ProfileCardView(snapshot: ScreenshotTests.mira(), theme: .green, today: PhoneSamples.today).tileItems
         #expect(items.count == 5)
@@ -219,21 +229,25 @@ struct PadLayoutTests {
     func layout(_ width: CGFloat, note: String? = nil, period: ProfileCardView.Period = .lastYear, selected: Int? = nil) -> PhoneCardLayout {
         PhoneCardLayout(width: width, snapshot: ScreenshotTests.mira(), theme: .green, today: PhoneSamples.today,
                         offlineMessage: note, now: PhoneSamples.now, openSettings: {}, period: period,
-                        yearPicker: PhoneSamples.picker(selected), retryYear: {})
+                        yearPicker: PhoneSamples.picker(selected), retryYear: {}, isPad: true)
     }
 
     @Test func narrowWidthsGetTheIPhoneLayoutAndWideOnesTheMacCard() throws {
         // An iPhone, and an iPad app squeezed into a narrow split view.
         for narrow in [CGFloat(320), 375, 440, 507, 599] {
-            #expect(PhoneCardLayout.macCardScale(forWidth: narrow) == nil, "\(narrow) pt should get the iPhone layout")
+            #expect(PhoneCardLayout.macCardScale(forWidth: narrow, isPad: true) == nil, "\(narrow) pt should get the iPhone layout")
+        }
+        // An iPhone on its side is wide, and still gets the iPhone layout.
+        for wide in [CGFloat(667), 874, 956] {
+            #expect(PhoneCardLayout.macCardScale(forWidth: wide, isPad: false) == nil, "an iPhone \(wide) pt wide should keep the iPhone layout")
         }
         // From 600 pt: the Mac card, never smaller than its design and never larger than 140%.
-        #expect(try #require(PhoneCardLayout.macCardScale(forWidth: 600)) > 1.05)
-        #expect(try #require(PhoneCardLayout.macCardScale(forWidth: 600)) < 1.15)
-        #expect(PhoneCardLayout.macCardScale(forWidth: 820) == 1.4)
-        #expect(PhoneCardLayout.macCardScale(forWidth: 1032) == 1.4)
+        #expect(try #require(PhoneCardLayout.macCardScale(forWidth: 600, isPad: true)) > 1.05)
+        #expect(try #require(PhoneCardLayout.macCardScale(forWidth: 600, isPad: true)) < 1.15)
+        #expect(PhoneCardLayout.macCardScale(forWidth: 820, isPad: true) == 1.4)
+        #expect(PhoneCardLayout.macCardScale(forWidth: 1032, isPad: true) == 1.4)
         for width in stride(from: CGFloat(600), through: 1400, by: 50) {
-            let scale = try #require(PhoneCardLayout.macCardScale(forWidth: width))
+            let scale = try #require(PhoneCardLayout.macCardScale(forWidth: width, isPad: true))
             #expect(scale >= 1 && scale <= 1.4)
             // The card with its margins fits the width.
             #expect((PopoverSize.referenceWidth - 32) * scale + 2 * PhoneLayout.padding <= width + 0.5)

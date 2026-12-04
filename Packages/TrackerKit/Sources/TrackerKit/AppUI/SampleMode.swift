@@ -38,7 +38,58 @@ public enum SampleProfiles {
     }
 }
 
+/// How the iPhone app was started. Everything except a plain start is for tests, and none of those
+/// may read, change or delete the real favorites or a real saved token.
+public enum LaunchMode: Equatable, Sendable {
+    /// The real app.
+    case real
+    /// `-sampleData`: three made-up people, no network. With `-sampleKeychain`, tokens go to the
+    /// real Keychain under a name only tests use.
+    case sampleData(realKeychain: Bool)
+    /// `-sampleEmpty`: no favorites yet (the Welcome screen), no network.
+    case sampleEmpty
+    /// `-diagnostics`: the storage self-check screen.
+    case diagnostics
+
+    public init(arguments: [String]) {
+        if arguments.contains("-diagnostics") {
+            self = .diagnostics
+        } else if arguments.contains("-sampleData") {
+            self = .sampleData(realKeychain: arguments.contains("-sampleKeychain"))
+        } else if arguments.contains("-sampleEmpty") {
+            self = .sampleEmpty
+        } else {
+            self = .real
+        }
+    }
+
+    /// Only a plain start works with the user's own favorites, token and GitHub.
+    public var usesRealData: Bool { self == .real }
+}
+
 extension AppModel {
+    /// The model for a launch mode: the real one, or a sample model that can't reach real data.
+    public static func forLaunch(_ mode: LaunchMode) -> AppModel {
+        switch mode {
+        case .real: AppModel()
+        case .sampleData(let realKeychain): .sample(realKeychain: realKeychain, reusedStore: true)
+        // The self-check screen shows no cards; it still gets a sample model, so nothing behind it
+        // reads the real favorites or token or talks to GitHub.
+        case .sampleEmpty, .diagnostics: .sample(favorites: [], reusedStore: true)
+        }
+    }
+
+    /// A link that opened the app (a tap on a widget). A favorite's card is shown; for anyone else
+    /// (a widget may show typed usernames that aren't favorites) their GitHub page is opened, as a
+    /// tap on the Mac's widget does. Other links are ignored.
+    public func openCardLink(_ url: URL) {
+        guard let login = AppLink.login(from: url) else { return }
+        // Through the app's own opener only (set on iPhone and iPad). The Mac never gets these links.
+        if !showCard(for: login), let page = URL(string: "https://github.com/\(login)") {
+            openURLHandler?(page)
+        }
+    }
+
     /// A model filled with made-up people that never touches the network, the Keychain or the real
     /// saved settings. The iPhone app uses it when started with a launch argument, so UI tests and
     /// pictures never depend on GitHub.
@@ -51,7 +102,10 @@ extension AppModel {
                               fetchedAt: Date = Date().addingTimeInterval(-240), realKeychain: Bool = false,
                               reusedStore: Bool = false) -> AppModel {
         let suite = reusedStore ? sampleStoreName : "\(sampleStoreName)-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        // Never the app's real settings: if the throwaway suite can't be opened, stop rather than fall back.
+        guard let defaults = UserDefaults(suiteName: suite) else {
+            preconditionFailure("Sample mode could not open its throwaway settings.")
+        }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
         if reusedStore {
             defaults.removePersistentDomain(forName: suite)
