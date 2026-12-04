@@ -133,7 +133,7 @@ public struct SettingsView: View {
                     Link("License", destination: AppModel.repoURL.appendingPathComponent("blob/main/LICENSE"))
                 }
                 .font(.system(size: 12))
-                note("Not affiliated with or endorsed by GitHub, Inc.")
+                note(AppWords.notAffiliated)
             }
             .padding(16)
         }

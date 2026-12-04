@@ -79,10 +79,10 @@ final class AppWalkTests: XCTestCase {
         // 6. Settings.
         app.buttons["toolbar-settings"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
-        XCTAssertTrue(text(app, containing: "GitHub token (optional)").exists || text(app, containing: "GITHUB TOKEN (OPTIONAL)").exists)
+        XCTAssertTrue(text(app, containing: "GitHub Token (Optional)").exists)
         try Pictures.save("07-settings")
         app.swipeUp()
-        XCTAssertTrue(text(app, containing: "Not affiliated with GitHub, Inc.").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "Not affiliated with or endorsed by GitHub, Inc.").waitForExistence(timeout: 10))
         try Pictures.save("08-settings-about")
         app.buttons["settings-done"].tap()
         XCTAssertTrue(app.buttons["toolbar-settings"].waitForExistence(timeout: 10))

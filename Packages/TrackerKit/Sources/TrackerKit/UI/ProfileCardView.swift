@@ -199,7 +199,7 @@ public struct ProfileCardView: View {
                 VStack(alignment: .trailing, spacing: 4 * ui) {
                     // Only for data on screen: a year still loading (or failed) has no time of its own.
                     let fetchedAt = shownFetchedAt
-                    Text("Updated \(Format.age(since: fetchedAt ?? snapshot.fetchedAt, now: now))")
+                    Text(AppWords.updated(Format.age(since: fetchedAt ?? snapshot.fetchedAt, now: now)))
                         .font(.system(size: 11 * ui)).foregroundStyle(palette.muted)
                         .opacity(fetchedAt == nil ? 0 : 1)
                         .accessibilityHidden(fetchedAt == nil)
@@ -284,7 +284,7 @@ public struct ProfileCardView: View {
                             .font(.system(size: 12 * ui))
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
-                        if let retryYear { Button("Try again", action: retryYear).controlSize(.small) }
+                        if let retryYear { Button(Labels.tryAgain, action: retryYear).controlSize(.small) }
                     }
                     .foregroundStyle(Palette(scheme).fg)
                     .padding(.horizontal, 24 * ui)
@@ -331,31 +331,31 @@ public struct ProfileCardView: View {
             let s = shownCalendar.map { ContributionStats(calendar: $0, today: CivilDate(year: year, month: 12, day: 31)) }
             let days = CivilDate.isLeap(year) ? 366 : 365
             return [
-                Tile(title: "Total", value: s.map { $0.total.formatted() } ?? "–", subtitle: "in \(YearPickerView.label(year))"),
+                Tile(title: Labels.total, value: s.map { $0.total.formatted() } ?? "–", subtitle: Labels.inYear(YearPickerView.label(year))),
                 bestDayTile(s),
-                Tile(title: "Average", value: s.map { String(format: "%.2f", $0.averagePerDay) } ?? "–", subtitle: "per day"),
-                Tile(title: "Active days", value: s.map { Format.days($0.activeDays) } ?? "–", subtitle: "of \(days)"),
+                Tile(title: Labels.average, value: s.map { String(format: "%.2f", $0.averagePerDay) } ?? "–", subtitle: Labels.perDay),
+                Tile(title: Labels.activeDays, value: s.map { Format.days($0.activeDays) } ?? "–", subtitle: Labels.ofDays(days)),
                 longestStreakTile(s),
             ]
         }
         let s = ContributionStats(calendar: snapshot.calendar, today: today)
         return [
-            Tile(title: "Total", value: s.total.formatted(), subtitle: "last 12 months"),
+            Tile(title: Labels.total, value: s.total.formatted(), subtitle: Labels.lastTwelveMonths),
             bestDayTile(s),
-            Tile(title: "Average", value: String(format: "%.2f", s.averagePerDay), subtitle: "per day"),
-            Tile(title: "Current streak", value: Format.days(s.currentStreak.length), subtitle: s.currentStreakSubtitle),
+            Tile(title: Labels.average, value: String(format: "%.2f", s.averagePerDay), subtitle: Labels.perDay),
+            Tile(title: Labels.currentStreak, value: Format.days(s.currentStreak.length), subtitle: s.currentStreakSubtitle),
             longestStreakTile(s),
         ]
     }
 
     private func bestDayTile(_ s: ContributionStats?) -> Tile {
-        Tile(title: "Best day", value: s.map { "\($0.bestDay?.count ?? 0)" } ?? "–",
+        Tile(title: Labels.bestDay, value: s.map { "\($0.bestDay?.count ?? 0)" } ?? "–",
              subtitle: s?.bestDay.map { Format.short($0.date) } ?? "–")
     }
 
     private func longestStreakTile(_ s: ContributionStats?) -> Tile {
         let streak = s?.longestStreak
-        return Tile(title: "Longest streak", value: streak.map { Format.days($0.length) } ?? "–",
+        return Tile(title: Labels.longestStreak, value: streak.map { Format.days($0.length) } ?? "–",
                     subtitle: streak?.start.map { "\(Format.short($0)) – \(Format.short(streak!.end!))" } ?? "–")
     }
 
@@ -410,7 +410,7 @@ struct ActivityOverviewArea: View {
             VStack(spacing: 2 * ui) {
                 QuadrantView(overview: o, theme: theme, radiusScale: 0.3)
                 if case .available(_, .graphQL) = state {
-                    Text("Computed from GitHub's API with your token (public activity only).")
+                    Text(AppWords.computedFromAPI)
                         .font(.system(size: 10.5 * ui))
                         .foregroundStyle(Palette(scheme).muted)
                 }

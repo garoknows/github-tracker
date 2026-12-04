@@ -18,17 +18,17 @@ public struct PhoneRootView: View {
             } else {
                 NavigationStack {
                     PhoneCardsView(model: model, openSettings: { showingSettings = true })
-                        .navigationTitle("Tracker")
+                        .navigationTitle(Labels.appName)
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
                             ToolbarItem(placement: .topBarLeading) {
-                                Button { showingAdd = true } label: { Label("Add", systemImage: "plus") }
+                                Button { showingAdd = true } label: { Label(Labels.add, systemImage: "plus") }
                                     .accessibilityIdentifier("toolbar-add")
                             }
                             ToolbarItemGroup(placement: .topBarTrailing) {
-                                Button { model.openCurrentProfile() } label: { Label("Open on GitHub", systemImage: "arrow.up.right") }
+                                Button { model.openCurrentProfile() } label: { Label(Labels.openOnGitHub, systemImage: "arrow.up.right") }
                                     .accessibilityIdentifier("toolbar-open")
-                                Button { showingSettings = true } label: { Label("Settings", systemImage: "gearshape") }
+                                Button { showingSettings = true } label: { Label(Labels.settings, systemImage: "gearshape") }
                                     .accessibilityIdentifier("toolbar-settings")
                             }
                         }
@@ -288,7 +288,7 @@ struct PhoneAddField: View {
                 .onSubmit(submit)
                 .accessibilityLabel("GitHub username")
                 .accessibilityIdentifier("add-field")
-            Button(action: submit) { Text("Add").frame(maxWidth: .infinity) }
+            Button(action: submit) { Text(Labels.add).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .disabled(busy)
@@ -323,10 +323,10 @@ public struct PhoneAddSheet: View {
                 Spacer(minLength: 0)
             }
             .padding(PhoneLayout.padding)
-            .navigationTitle("Add a person")
+            .navigationTitle(Labels.addAPerson)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(Labels.cancel) { dismiss() } }
             }
         }
         .presentationDetents([.medium])

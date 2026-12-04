@@ -61,13 +61,18 @@ public enum AppWords {
     public static let welcomeBody = "Type a GitHub username to see their contribution graph and activity overview. You can add more people later."
     public static let welcomeFootnote = "No account needed. Talks only to GitHub."
     public static let addFieldPrompt = "Username, @handle, or github.com/name"
-    public static let tryAgain = "Try again"
+    public static let tryAgain = Labels.tryAgain
     public static let tokenPermissions = "Needs no permissions: a fine-grained token with only public access, or a classic token with no scopes."
     public static let createTokenURL = URL(string: "https://github.com/settings/personal-access-tokens/new")!
-    /// The iPhone app's About line.
-    public static let notAffiliated = "Not affiliated with GitHub, Inc."
+    /// The About line in both apps.
+    public static let notAffiliated = "Not affiliated with or endorsed by GitHub, Inc."
     /// The Privacy section of the project's page.
     public static let privacyURL = URL(string: "https://github.com/garoknows/github-tracker#privacy")!
+
+    /// "Updated 4 min ago"
+    public static func updated(_ age: String) -> String { "Updated \(age)" }
+    /// Under a chart worked out from the API's totals rather than read from GitHub's page.
+    public static let computedFromAPI = "Computed from GitHub's API with your token (public activity only)."
 
     public static func loading(_ login: String) -> String { "Loading @\(login)…" }
     public static func couldNotLoad(_ login: String) -> String { "Couldn't load @\(login)." }

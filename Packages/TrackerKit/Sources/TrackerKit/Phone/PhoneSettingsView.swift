@@ -20,12 +20,12 @@ public struct PhoneSettingsView: View {
                 look
                 about
             }
-            .navigationTitle("Settings")
+            .navigationTitle(Labels.settings)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { EditButton() }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.accessibilityIdentifier("settings-done")
+                    Button(Labels.done) { dismiss() }.accessibilityIdentifier("settings-done")
                 }
             }
         }
@@ -46,7 +46,7 @@ public struct PhoneSettingsView: View {
                 for login in offsets.map({ model.favorites[$0] }) { model.remove(login) }
             }
         } header: {
-            Text("Favorites")
+            Text(Labels.favorites).textCase(nil)
         } footer: {
             Text(PhoneSettingsView.favoritesNote)
         }
@@ -67,7 +67,7 @@ public struct PhoneSettingsView: View {
             .minimumScaleFactor(0.92)
             Spacer(minLength: 4)
             if isPrimary {
-                Text("Primary")
+                Text(Labels.primary)
                     .font(PhoneLayout.font("updated"))
                     .foregroundStyle(ColorTheme.green.accent(scheme))
                     .padding(.horizontal, 8).padding(.vertical, 2)
@@ -87,7 +87,7 @@ public struct PhoneSettingsView: View {
                 .autocorrectionDisabled()
                 .accessibilityLabel("GitHub token")
                 .accessibilityIdentifier("token-field")
-            Button("Save and test") {
+            Button(Labels.saveAndTest) {
                 let entered = token
                 token = ""
                 Task { await model.saveAndTestToken(entered) }
@@ -95,17 +95,17 @@ public struct PhoneSettingsView: View {
             .disabled(token.isEmpty)
             .accessibilityIdentifier("token-save")
             if model.hasToken {
-                Button("Remove", role: .destructive) { model.removeToken() }
+                Button(Labels.remove, role: .destructive) { model.removeToken() }
                     .accessibilityIdentifier("token-remove")
             }
         } header: {
-            Text("GitHub token (optional)")
+            Text(Labels.gitHubToken).textCase(nil)
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 Text(model.tokenStatus ?? PlatformWords.tokenExplanation)
                     .accessibilityIdentifier("token-status")
                 Text(AppWords.tokenPermissions)
-                Link("Create one", destination: AppWords.createTokenURL)
+                Link(Labels.createOne, destination: AppWords.createTokenURL)
             }
         }
     }
@@ -114,7 +114,7 @@ public struct PhoneSettingsView: View {
 
     @ViewBuilder private var look: some View {
         Section {
-            Picker("Color theme", selection: $model.theme) {
+            Picker(Labels.colorTheme, selection: $model.theme) {
                 ForEach(ColorTheme.allCases) { theme in
                     HStack(spacing: 8) {
                         HStack(spacing: 2) {
@@ -132,13 +132,13 @@ public struct PhoneSettingsView: View {
             .accessibilityIdentifier("theme-picker")
         }
         Section {
-            Picker("Appearance", selection: $model.appearance) {
+            Picker(Labels.appearance, selection: $model.appearance) {
                 ForEach(Appearance.allCases) { Text($0.name).tag($0) }
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("appearance-picker")
         } header: {
-            Text("Appearance")
+            Text(Labels.appearance).textCase(nil)
         }
     }
 
@@ -146,12 +146,12 @@ public struct PhoneSettingsView: View {
 
     private var about: some View {
         Section {
-            LabeledContent("Version", value: AppModel.version)
-            Link("Source code", destination: AppModel.repoURL)
-            Link("Report an issue", destination: AppModel.repoURL.appendingPathComponent("issues"))
-            Link("Privacy", destination: AppWords.privacyURL)
+            LabeledContent(Labels.version, value: AppModel.version)
+            Link(Labels.sourceCode, destination: AppModel.repoURL)
+            Link(Labels.reportAnIssue, destination: AppModel.repoURL.appendingPathComponent("issues"))
+            Link(Labels.privacy, destination: AppWords.privacyURL)
         } header: {
-            Text("About")
+            Text(Labels.about).textCase(nil)
         } footer: {
             Text(AppWords.notAffiliated)
         }

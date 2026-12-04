@@ -15,7 +15,7 @@ struct ContributionWidget: Widget {
         AppIntentConfiguration(kind: "ContributionWidget", intent: ProfilesIntent.self, provider: Provider()) { entry in
             ContributionWidgetView(entry: entry)
         }
-        .configurationDisplayName("GitHub contributions")
+        .configurationDisplayName("GitHub Contributions")
         .description(PlatformWords.widgetGalleryDescription)
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
@@ -26,7 +26,7 @@ struct ContributionWidget: Widget {
 enum ThemeOption: String, AppEnum {
     case green, halloween, ocean, mono
 
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Color theme"
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Color Theme"
     static let caseDisplayRepresentations: [ThemeOption: DisplayRepresentation] = [
         .green: "GitHub Green", .halloween: "Halloween", .ocean: "Ocean", .mono: "Mono"
     ]
@@ -37,17 +37,17 @@ enum ThemeOption: String, AppEnum {
 /// Signed builds can follow the app's favorites through the App Group. Unsigned builds (and anyone who
 /// prefers a fixed list) use the up to 5 usernames typed in Edit Widget.
 struct ProfilesIntent: WidgetConfigurationIntent {
-    static let title: LocalizedStringResource = "GitHub profiles"
+    static let title: LocalizedStringResource = "GitHub Profiles"
     static let description = IntentDescription("Show your app favorites, or type up to 5 GitHub usernames. Use ◀ ▶ on the widget to flip between them.")
 
-    @Parameter(title: "Use my app favorites", default: true) var useAppFavorites: Bool
+    @Parameter(title: "Use My App Favorites", default: true) var useAppFavorites: Bool
 
     @Parameter(title: "Username 1") var user1: String?
     @Parameter(title: "Username 2") var user2: String?
     @Parameter(title: "Username 3") var user3: String?
     @Parameter(title: "Username 4") var user4: String?
     @Parameter(title: "Username 5") var user5: String?
-    @Parameter(title: "Color theme", default: .green) var theme: ThemeOption
+    @Parameter(title: "Color Theme", default: .green) var theme: ThemeOption
 
     init() {}
 
@@ -61,7 +61,7 @@ struct ProfilesIntent: WidgetConfigurationIntent {
 // MARK: ◀ ▶ buttons
 
 struct ShiftProfileIntent: AppIntent {
-    static let title: LocalizedStringResource = "Show another profile"
+    static let title: LocalizedStringResource = "Show Another Profile"
     static let isDiscoverable = false
 
     @Parameter(title: "Widget") var key: String

@@ -80,7 +80,7 @@ public struct WidgetCardView<Navigation: View>: View {
                     stat("\(s.total.formatted())", Self.totalLabel)
                     stat("\(s.currentStreak.length)", Self.streakLabel(s.currentStreak))
                     HStack(spacing: 3) {
-                        Text("Best").foregroundStyle(palette.muted)
+                        Text(Labels.best).foregroundStyle(palette.muted)
                         Text("\(s.bestDay?.count ?? 0)").bold().foregroundStyle(palette.fg)
                     }
                     Spacer()
@@ -102,7 +102,7 @@ public struct WidgetCardView<Navigation: View>: View {
                 HStack(spacing: contentHeight == nil ? 14 : 8) {
                     stat("\(s.total.formatted())", Self.totalLabel)
                     stat("\(s.currentStreak.length)", Self.streakLabel(s.currentStreak))
-                    stat("\(s.longestStreak.length)", "longest")
+                    stat("\(s.longestStreak.length)", Labels.longest)
                     Spacer()
                 }
                 .font(.system(size: 12))
@@ -150,12 +150,12 @@ public struct WidgetCardView<Navigation: View>: View {
 
     /// Label next to the widget's total. The total covers the last 12 months (like "in the last year"
     /// in the popover), not the calendar year.
-    static var totalLabel: String { "past year" }
+    static var totalLabel: String { Labels.pastYear }
 
-    /// Label next to the widget's streak number: "days through Nov 12" (GitHub's date for the last active day).
+    /// Label next to the widget's streak number: "Days Through Nov 12" (GitHub's date for the last active day).
     static func streakLabel(_ streak: ContributionStats.Streak) -> String {
-        guard let through = streak.through else { return "day streak" }
-        return "\(streak.length == 1 ? "day" : "days") \(through)"
+        guard let end = streak.end else { return Labels.dayStreak }
+        return Labels.daysThrough(end, count: streak.length)
     }
 
     private func stat(_ value: String, _ label: String) -> some View {

@@ -83,7 +83,7 @@ public struct PhoneCardView: View {
                     // Only for data on screen: a year still loading (or failed) has no time of its own.
                     // The line keeps its room either way, so switching years doesn't move the card.
                     let fetchedAt = period.fetchedAt(in: snapshot)
-                    Text("Updated \(Format.age(since: fetchedAt ?? snapshot.fetchedAt, now: now))")
+                    Text(AppWords.updated(Format.age(since: fetchedAt ?? snapshot.fetchedAt, now: now)))
                         .font(PhoneLayout.font("updated"))
                         .foregroundStyle(palette.muted)
                         .opacity(fetchedAt == nil ? 0 : 1)
