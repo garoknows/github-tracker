@@ -88,10 +88,10 @@ public struct QuadrantView: View {
                     context.draw(row, at: CGPoint(x: p.x, y: top + lineHeight * (CGFloat(i) + 0.5)), anchor: rowAnchor)
                 }
             }
-            label(o.codeReview, "Code review", at: CGPoint(x: c.x, y: c.y - r - 4), anchor: .bottom)
-            label(o.pullRequests, "Pull requests", at: CGPoint(x: c.x, y: c.y + r + 4), anchor: .top)
-            label(o.commits, "Commits", at: CGPoint(x: c.x - r - 6, y: c.y), anchor: .trailing)
-            label(o.issues, "Issues", at: CGPoint(x: c.x + r + 6, y: c.y), anchor: .leading)
+            label(o.codeReview, Labels.codeReview, at: CGPoint(x: c.x, y: c.y - r - 4), anchor: .bottom)
+            label(o.pullRequests, Labels.pullRequests, at: CGPoint(x: c.x, y: c.y + r + 4), anchor: .top)
+            label(o.commits, Labels.commits, at: CGPoint(x: c.x - r - 6, y: c.y), anchor: .trailing)
+            label(o.issues, Labels.issues, at: CGPoint(x: c.x + r + 6, y: c.y), anchor: .leading)
         }
         .frame(minWidth: 160, minHeight: 120)
         .accessibilityElement(children: .ignore)
@@ -120,7 +120,7 @@ public struct QuadrantPlaceholder: View {
             Text(message ?? state.placeholderMessage ?? "")
                 .multilineTextAlignment(.center)
             if state == .needsToken, let openSettings {
-                Button("Open Settings", action: openSettings)
+                Button(Labels.openSettings, action: openSettings)
                     .controlSize(.small)
             }
         }

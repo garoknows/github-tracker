@@ -1,4 +1,7 @@
+#if os(macOS)
 import AppKit
+#endif
+import Foundation
 
 /// The optional number next to the menu bar icon (Settings → Number in menu bar). Off unless chosen.
 ///
@@ -75,8 +78,10 @@ public enum MenuBarNumber: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    #if os(macOS)
     /// The menu bar's own font, with digits all the same width so nothing shifts as the number changes.
     public static func font() -> NSFont {
         NSFont.monospacedDigitSystemFont(ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
     }
+    #endif
 }

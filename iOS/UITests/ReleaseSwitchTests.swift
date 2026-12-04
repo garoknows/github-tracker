@@ -1,0 +1,87 @@
+import XCTest
+
+/// The test-only launch switches (-sampleData, -sampleEmpty, -sampleKeychain, -diagnostics) exist in
+/// Debug builds only. This test is built both ways:
+/// - in the usual Debug test run it proves the switches work (so the Release check below can't pass
+///   just because the switches are broken or misspelled here);
+/// - in the Release test run (scheme TrackerForGitHubiOSRelease) it proves the very same launches
+///   are ignored and the real app starts.
+///
+/// What a Release run can and can't tell apart on screen: `-diagnostics` and `-sampleData` show
+/// something the real app never shows, so ignoring them is proved outright. `-sampleEmpty` shows
+/// Welcome, which the real app also shows when nothing is saved, and `-sampleKeychain` only changes
+/// where a test token would go; for those two the Release run proves only that the app starts.
+/// All four are read by one piece of code that a Release build does not contain (`LaunchMode`).
+@MainActor
+final class ReleaseSwitchTests: XCTestCase {
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    private func launch(_ arguments: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = arguments
+        app.launch()
+        return app
+    }
+
+    /// The real app's first screen: Welcome when there are no favorites, otherwise the cards with their top bar.
+    private func realAppIsShowing(_ app: XCUIApplication) -> Bool {
+        let welcome = app.staticTexts["Welcome to Tracker for GitHub"]
+        let bar = app.buttons["toolbar-settings"]
+        let deadline = Date().addingTimeInterval(30)
+        while Date() < deadline {
+            if welcome.exists || bar.exists { return true }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return false
+    }
+
+    func testTheDiagnosticsSwitch() throws {
+        let app = launch(["-diagnostics"])
+        #if DEBUG
+        XCTAssertTrue(app.staticTexts["diag-0"].waitForExistence(timeout: 30), "a Debug build should show the self-check screen")
+        #else
+        XCTAssertTrue(realAppIsShowing(app), "a Release build should start the real app")
+        XCTAssertFalse(app.staticTexts["diag-0"].exists, "a Release build showed the test-only self-check screen")
+        #endif
+    }
+
+    func testTheSampleSwitches() throws {
+        for arguments in [["-sampleData"], ["-sampleData", "-sampleKeychain"]] {
+            let app = launch(arguments)
+            let madeUp = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "@mira-builds")).firstMatch
+            #if DEBUG
+            XCTAssertTrue(madeUp.waitForExistence(timeout: 30), "a Debug build should show the made-up people for \(arguments)")
+            #else
+            XCTAssertTrue(realAppIsShowing(app), "a Release build should start the real app for \(arguments)")
+            XCTAssertFalse(madeUp.exists, "a Release build showed the made-up people for \(arguments)")
+            #endif
+            app.terminate()
+        }
+    }
+
+    /// -sampleEmpty shows Welcome in Debug whatever is saved. A Release build ignores it; what it then
+    /// shows depends on the saved favorites, so there only "the real app started" is checked.
+    func testTheEmptySwitch() throws {
+        let app = launch(["-sampleEmpty"])
+        #if DEBUG
+        XCTAssertTrue(app.staticTexts["Welcome to Tracker for GitHub"].waitForExistence(timeout: 30))
+        #else
+        XCTAssertTrue(realAppIsShowing(app))
+        #endif
+    }
+
+    /// Which way this test bundle was built, written next to the pictures so a log can show both ran.
+    func testWhichBuildThisIs() throws {
+        #if DEBUG
+        let kind = "Debug"
+        #else
+        let kind = "Release"
+        #endif
+        let folder = Pictures.folder.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "The switch tests ran against a \(kind) build.\n".write(to: folder.appendingPathComponent("switch-tests-\(kind).txt"), atomically: true, encoding: .utf8)
+    }
+}

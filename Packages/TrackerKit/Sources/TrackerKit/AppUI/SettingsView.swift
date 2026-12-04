@@ -1,5 +1,6 @@
 import SwiftUI
 
+#if os(macOS)
 /// Settings, shown inside the popover like the mockup.
 public struct SettingsView: View {
     @Bindable var model: AppModel
@@ -50,10 +51,10 @@ public struct SettingsView: View {
                     .disabled(token.isEmpty)
                     if model.hasToken { Button("Remove") { model.removeToken() } }
                 }
-                note(model.tokenStatus ?? "Only needed when a profile's quadrant chart doesn't load publicly. Stored in your Mac's Keychain, sent only to GitHub.")
+                note(model.tokenStatus ?? PlatformWords.tokenExplanation)
                 HStack(spacing: 4) {
-                    note("Needs no permissions: a fine-grained token with only public access, or a classic token with no scopes.")
-                    Link("Create one", destination: URL(string: "https://github.com/settings/personal-access-tokens/new")!)
+                    note(AppWords.tokenPermissions)
+                    Link("Create one", destination: AppWords.createTokenURL)
                         .font(.system(size: 12))
                 }
 
@@ -132,7 +133,7 @@ public struct SettingsView: View {
                     Link("License", destination: AppModel.repoURL.appendingPathComponent("blob/main/LICENSE"))
                 }
                 .font(.system(size: 12))
-                note("Not affiliated with or endorsed by GitHub, Inc.")
+                note(AppWords.notAffiliated)
             }
             .padding(16)
         }
@@ -197,3 +198,4 @@ public struct SettingsView: View {
         .font(.system(size: 13))
     }
 }
+#endif

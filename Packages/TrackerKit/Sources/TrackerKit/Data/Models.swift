@@ -132,9 +132,13 @@ public struct ProfileSnapshot: Hashable, Codable, Sendable {
     /// The years GitHub lists for this profile (newest first), from the profile's year list.
     /// Nil in caches saved before 1.3.0 and when GitHub's page didn't include the list.
     public let years: [Int]?
+    /// The current month of GitHub's "Contribution activity" list, from the same page as the
+    /// Activity overview. Nil in caches saved before the iPad panel and when the page had no list.
+    public let activity: ActivityMonth?
 
     public init(profile: GitHubProfile, calendar: ContributionCalendar, overview: OverviewState, fetchedAt: Date,
-                years: [Int]? = nil) {
+                years: [Int]? = nil, activity: ActivityMonth? = nil) {
+        self.activity = activity
         self.profile = profile
         self.calendar = calendar
         self.overview = overview

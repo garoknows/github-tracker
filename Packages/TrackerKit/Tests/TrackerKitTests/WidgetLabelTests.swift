@@ -7,7 +7,7 @@ import Testing
 @Suite("Widget labels")
 struct WidgetLabelTests {
     @Test func totalSaysPastYear() {
-        #expect(WidgetCardView<EmptyView>.totalLabel == "past year")
+        #expect(WidgetCardView<EmptyView>.totalLabel == "Past Year")
     }
 
     /// Every widget size draws its total with that one label; the old wording never comes back.
@@ -24,9 +24,9 @@ struct WidgetLabelTests {
     @Test func streakSaysThroughGitHubsDate() {
         let end = CivilDate("2026-11-12")!
         typealias W = WidgetCardView<EmptyView>
-        #expect(W.streakLabel(.init(length: 7, start: end.adding(days: -6), end: end)) == "days through Nov 12")
-        #expect(W.streakLabel(.init(length: 1, start: end, end: end)) == "day through Nov 12")
-        #expect(W.streakLabel(.none) == "day streak")
+        #expect(W.streakLabel(.init(length: 7, start: end.adding(days: -6), end: end)) == "Days Through Nov 12")
+        #expect(W.streakLabel(.init(length: 1, start: end, end: end)) == "Day Through Nov 12")
+        #expect(W.streakLabel(.none) == "Day Streak")
     }
 
     /// "ends today" / "ends yesterday" misled people west of UTC in the evening; no view may use them.

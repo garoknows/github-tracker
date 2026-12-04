@@ -1,4 +1,6 @@
+#if os(macOS)
 import AppKit
+#endif
 import SwiftUI
 import Testing
 @testable import TrackerKit
@@ -14,7 +16,13 @@ enum LiveUITests {
     }
 
     /// For `.enabled(if:)`: the variable is set to 1 and there is a screen to draw on.
-    static var enabled: Bool { enabled(hasScreen: NSScreen.main != nil) }
+    static var enabled: Bool {
+        #if os(macOS)
+        enabled(hasScreen: NSScreen.main != nil)
+        #else
+        false // the live test opens a Mac popover
+        #endif
+    }
 }
 
 @MainActor
@@ -109,6 +117,7 @@ struct GraphLayoutTests {
             .environment(\.uiScale, scale).fixedSize()).fittingSize.width
         #expect(row <= content, "year row \(row) pt, room \(content)")
 
+        #if os(macOS) // the popover footer exists only on the Mac
         let m = try ScreenshotTests().model(favorites: ["garoknows"])
         m.resizePopover(width: 600, showsOverview: true) // Reset showing: the widest footer
         let footer = NSHostingView(rootView: PopoverFooter(model: m, iconsOnly: false, toggleAdd: {})
@@ -116,6 +125,7 @@ struct GraphLayoutTests {
         // The footer has 12 pt on the left and room for the grip on the right, scaled.
         let room = PopoverSize.referenceWidth * scale - 12 * scale - PopoverFooter.trailingRoom(scale)
         #expect(footer <= room, "footer \(footer) pt, room \(room)")
+        #endif
     }
 
     /// The chart draws its labels outside its own layout box, so a layout test can't see them spill over:
@@ -160,6 +170,7 @@ struct GraphLayoutTests {
         #expect(abs((full - short) - (PopoverSize.overviewHeight + 10) * scale) <= 1.5, "full \(full), without overview \(short)")
     }
 
+    #if os(macOS) // a real Mac popover on the real screen
     /// Opens a real NSPopover on screen, exactly like the app, checks the graph was laid out with real
     /// height (in 1.0.0 it got almost none), and saves a screenshot of the live pixels.
     /// Puts windows on your screen, so it only runs with TRACKER_LIVE_UI_TESTS=1.
@@ -224,4 +235,5 @@ struct GraphLayoutTests {
         }
         return n > 0 ? total / n : 0
     }
+    #endif
 }

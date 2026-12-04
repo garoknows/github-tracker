@@ -1,4 +1,6 @@
+#if os(macOS)
 import AppKit
+#endif
 import SwiftUI
 import Testing
 @testable import TrackerKit
@@ -38,6 +40,7 @@ struct ScreenshotTests {
         return ProfileSnapshot(profile: s.profile, calendar: s.calendar, overview: .off, fetchedAt: fetched)
     }
 
+    #if os(macOS) // these draw with AppKit windows into docs/screenshots, the Mac app's pictures
     static func render<V: View>(_ view: V, name: String, dark: Bool, size: CGSize? = nil) throws {
         try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
         try png(of: view, dark: dark, size: size).write(to: outDir.appendingPathComponent("\(name)-\(dark ? "dark" : "light").png"))
@@ -60,9 +63,11 @@ struct ScreenshotTests {
         host.cacheDisplay(in: host.bounds, to: rep)
         return try #require(rep.representation(using: .png, properties: [:]))
     }
+    #endif
 
     static func popoverBackground(_ dark: Bool) -> Color { dark ? Color(hex: 0x161b22) : Color(hex: 0xffffff) }
 
+    #if os(macOS)
     @Test(arguments: [false, true])
     func popoverCard(dark: Bool) throws {
         let card = ProfileCardView(snapshot: try Self.garo(), theme: .green, today: Self.today, now: Self.now)
@@ -125,6 +130,8 @@ struct ScreenshotTests {
         try Self.render(narrow, name: "popover-size-narrow-offline", dark: dark)
     }
 
+    #endif
+
     func model(favorites: [String]) throws -> AppModel {
         let defaults = UserDefaults(suiteName: "TrackerKitScreenshots-\(UUID().uuidString)")!
         let prefs = Preferences(defaults: defaults)
@@ -138,6 +145,7 @@ struct ScreenshotTests {
         return model
     }
 
+    #if os(macOS)
     @Test(arguments: [false, true])
     func popoverAndSettings(dark: Bool) throws {
         let m = try model(favorites: ["garoknows", "mira-builds", "nightshift-dev"])
@@ -240,4 +248,5 @@ struct ScreenshotTests {
             try Self.render(view, name: "themes", dark: dark)
         }
     }
+    #endif
 }

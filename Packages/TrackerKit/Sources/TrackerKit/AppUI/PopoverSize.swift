@@ -1,4 +1,6 @@
+#if os(macOS)
 import AppKit
+#endif
 import CoreGraphics
 
 /// How big the card popover is, and what the card shows at that size.
@@ -68,6 +70,7 @@ public struct CardLayout: Equatable, Sendable {
     }
 }
 
+#if os(macOS)
 /// Which mouse clicks on the menu bar icon open the menu (Quit) instead of the popover.
 public enum StatusItemClick {
     /// - Parameter onStatusItem: the event happened in the menu bar icon's own window. The app's last
@@ -81,3 +84,4 @@ public enum StatusItemClick {
         }
     }
 }
+#endif

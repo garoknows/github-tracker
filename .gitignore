@@ -38,3 +38,6 @@ kickoff/
 
 # Theses and decks stay in garoresources.nosync/thesis/ (never pushed)
 docs/thesis/
+
+# Duplicate copies that iCloud leaves behind when the project file is regenerated (never commit)
+* 2.xcodeproj/

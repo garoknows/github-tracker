@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: io.github.garoknows
   deploymentTarget:
     macOS: "14.0"
+    iOS: "17.0"
   createIntermediateGroups: true
   groupSortPosition: top
 
@@ -85,6 +86,100 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         SKIP_INSTALL: YES
 
+  # The iPhone and iPad app. Simulator builds need no Apple account (ad-hoc signing from Base.xcconfig).
+  TrackerForGitHubiOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: iOS/App/Sources
+        excludes: ["**/.claude"]
+      - path: iOS/App/Resources
+        excludes: ["**/.claude"]
+    dependencies:
+      - package: TrackerKit
+      - target: TrackerWidgetsiOS
+        embed: true
+        codeSign: true
+    info:
+      path: iOS/App/Info.plist
+      properties:
+        CFBundleDisplayName: Tracker
+        CFBundleName: Tracker
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        TrackerAppGroup: group.io.github.garoknows.tracker
+        CFBundleURLTypes:
+          - CFBundleURLName: io.github.garoknows.tracker
+            CFBundleURLSchemes: [trackerforgithub]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_NAME: Tracker
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.garoknows.tracker
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS: iOS/App/Tracker.entitlements
+
+  # The iPhone and iPad widgets: the same source file as the Mac widgets.
+  TrackerWidgetsiOS:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets/Sources
+        excludes: ["**/.claude"]
+      - path: iOS/Widgets/Resources
+        excludes: ["**/.claude"]
+    dependencies:
+      - package: TrackerKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: iOS/Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Tracker
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        TrackerAppGroup: group.io.github.garoknows.tracker
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_NAME: TrackerWidgetsiOS
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.garoknows.tracker.widgets
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        CODE_SIGN_ENTITLEMENTS: iOS/Widgets/TrackerWidgets.entitlements
+
+  TrackerForGitHubiOSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: iOS/UITests
+        excludes: ["**/.claude"]
+    dependencies:
+      - target: TrackerForGitHubiOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.garoknows.tracker.uitests
+        TEST_TARGET_NAME: TrackerForGitHubiOS
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   TrackerForGitHub:
     build:
@@ -96,3 +191,28 @@ schemes:
         - package: TrackerKit/TrackerKitTests
     archive:
       config: Release
+
+  TrackerForGitHubiOS:
+    build:
+      targets:
+        TrackerForGitHubiOS: all
+        TrackerWidgetsiOS: all
+    test:
+      targets:
+        - package: TrackerKit/TrackerKitTests
+        - TrackerForGitHubiOSUITests
+
+  # The same app and UI test bundle built in Release, to prove a Release build ignores the test-only
+  # launch switches (iOS/UITests/ReleaseSwitchTests.swift). Run with -only-testing for that class.
+  TrackerForGitHubiOSRelease:
+    build:
+      config: Release
+      targets:
+        TrackerForGitHubiOS: all
+        TrackerWidgetsiOS: all
+    run:
+      config: Release
+    test:
+      config: Release
+      targets:
+        - TrackerForGitHubiOSUITests

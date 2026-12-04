@@ -1,6 +1,8 @@
+#if os(macOS)
 import AppKit
-import Observation
 import ServiceManagement
+#endif
+import Observation
 import SwiftUI
 import WidgetKit
 
@@ -40,8 +42,8 @@ public struct Preferences {
         nonmutating set { defaults.set(newValue.rawValue, forKey: "theme") }
     }
     var appearance: Appearance {
-        get { defaults.string(forKey: "appearance").flatMap(Appearance.init) ?? .system }
-        nonmutating set { defaults.set(newValue.rawValue, forKey: "appearance") }
+        get { defaults.string(forKey: Self.appearanceKey).flatMap(Appearance.init) ?? .initial }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Self.appearanceKey) }
     }
     var iconStyle: MenuBarIconStyle {
         get { defaults.string(forKey: "iconStyle").flatMap(MenuBarIconStyle.init) ?? .strip }
@@ -95,7 +97,14 @@ public final class AppModel {
     public var screen: Screen = .cards
 
     public var theme: ColorTheme { didSet { prefs.theme = theme; onChange?() } }
-    public var appearance: Appearance { didSet { prefs.appearance = appearance; onChange?() } }
+    public var appearance: Appearance {
+        didSet {
+            prefs.appearance = appearance
+            onChange?()
+            // iPhone and iPad widgets draw in the app's light or dark; the Mac's follow the Mac.
+            if WidgetAppearance.isPhone { reloadWidgets() }
+        }
+    }
     public var iconStyle: MenuBarIconStyle { didSet { prefs.iconStyle = iconStyle; onChange?() } }
     public var interval: RefreshInterval { didSet { prefs.interval = interval; scheduleRefresh() } }
     public var menuBarNumber: MenuBarNumber { didSet { prefs.menuBarNumber = menuBarNumber; onChange?() } }
@@ -149,6 +158,9 @@ public final class AppModel {
     public var onChange: (() -> Void)?
     /// Called when the popover should close (e.g. after opening a link).
     public var onClose: (() -> Void)?
+    /// How a link is opened on iPhone and iPad, where the app passes in the system's own opener.
+    /// The Mac app never sets it: there, links go through NSWorkspace as before.
+    @ObservationIgnored public var openURLHandler: ((URL) -> Void)?
 
     let loader: ProfileLoader
     let prefs: Preferences
@@ -359,6 +371,8 @@ public final class AppModel {
         saveFavorites()
         results[login] = nil
         yearLoads = yearLoads.filter { $0.key.login != login }
+        earlierActivity[login] = nil
+        earlierActivityFrom[login] = nil
         selectedYear = nil
         loader.cache.remove(login)
         index = min(index, max(0, favorites.count - 1))
@@ -456,6 +470,88 @@ public final class AppModel {
         if let year { await loadYear(current, year) }
     }
 
+    /// How old saved data may get before the iPhone app refreshes it when it is opened.
+    /// (The Mac app refreshes on its timer instead.)
+    public static let staleAfter: TimeInterval = 15 * 60
+
+    /// True when this person has nothing loaded yet, or data fetched `staleAfter` or longer ago.
+    func isStale(_ login: String, now: Date) -> Bool {
+        guard let fetchedAt = results[login]?.snapshot?.fetchedAt else { return true }
+        return now.timeIntervalSince(fetchedAt) >= Self.staleAfter
+    }
+
+    /// Refreshes the favorites whose data is stale, one at a time. Fresh ones are left alone.
+    public func refreshIfStale(now: Date = Date()) async {
+        guard !isSample else { return }
+        for login in favorites where isStale(login, now: now) {
+            await refresh(login)
+            try? await Task.sleep(for: .milliseconds(400))
+        }
+    }
+
+    // MARK: Recent activity (the iPad's panel)
+
+    /// The month before the current one, per person, once it has been loaded this session.
+    /// A finished month doesn't change, so it is downloaded once and never saved to disk.
+    public private(set) var earlierActivity: [String: ActivityMonth] = [:]
+    @ObservationIgnored private var earlierActivityInFlight: Set<String> = []
+    /// Which month each loaded "month before" is (its first day), so it is loaded again when the
+    /// current month changes while the app stays open.
+    @ObservationIgnored private var earlierActivityFrom: [String: CivilDate] = [:]
+
+    /// The months to show for this person, newest first: the current month (from the page every
+    /// refresh downloads) and, once loaded, the month before. Empty when GitHub's page had no list.
+    public func activityMonths(for login: String) -> [ActivityMonth] {
+        guard let current = results[login]?.snapshot?.activity else { return [] }
+        // Never the same month twice (the kept list and the month before can coincide around a month change).
+        guard let earlier = earlierActivity[login], earlier.title != current.title else { return [current] }
+        return [current, earlier]
+    }
+
+    /// Loads the month before the current one for this person: one small request, made when the
+    /// iPad's panel is on screen, and only until it has succeeded once. A failure shows nothing and
+    /// leaves the card alone; the next time the panel appears it is tried again.
+    public func loadEarlierActivity(for login: String) async {
+        guard favorites.contains(login), !earlierActivityInFlight.contains(login) else { return }
+        if isSample {
+            if earlierActivity[login] == nil { earlierActivity[login] = SampleProfiles.earlierActivity(for: login) }
+            return
+        }
+        // GitHub's own newest day says which month is the current one (it uses UTC days).
+        guard let newest = results[login]?.snapshot?.calendar.days.last?.date else { return }
+        let month = ActivityMonth.monthBefore(newest)
+        // Already loaded for this very month: nothing to do. Loaded for an earlier one: load again.
+        guard earlierActivity[login] == nil || earlierActivityFrom[login] != month.from else { return }
+        earlierActivityInFlight.insert(login)
+        defer { earlierActivityInFlight.remove(login) }
+        let loaded = await loader.loadActivity(login, from: month.from, to: month.to)
+        guard favorites.contains(login) else { return }
+        if let loaded {
+            earlierActivity[login] = loaded
+            earlierActivityFrom[login] = month.from
+        } else if earlierActivityFrom[login] != month.from {
+            // The month it was loaded for is over: better nothing than the wrong month.
+            earlierActivity[login] = nil
+            earlierActivityFrom[login] = nil
+        }
+    }
+
+    // MARK: Sample mode (UI tests and pictures)
+
+    /// Made-up people this model may add without the network. Empty in the real app.
+    @ObservationIgnored var sampleProfiles: [ProfileSnapshot] = []
+    /// True for the model UI tests run with: made-up people, no network, nothing saved for real.
+    public var isSample: Bool { !sampleProfiles.isEmpty }
+
+    /// Adds one of the made-up people, exactly as `add` does after a successful download.
+    func addSample(_ snapshot: ProfileSnapshot) {
+        favorites.append(snapshot.login)
+        saveFavorites()
+        index = favorites.count - 1
+        results[snapshot.login] = LoadResult(snapshot: snapshot, error: nil)
+        onChange?()
+    }
+
     public func start() {
         scheduleRefresh()
         Task { await refreshAll() }
@@ -503,6 +599,7 @@ public final class AppModel {
 
     // MARK: Appearance
 
+    #if os(macOS)
     /// Makes the popover's own background follow the Appearance setting. SwiftUI's preferredColorScheme
     /// only changes the content, and the popover's glass otherwise follows the window it's attached to
     /// (the menu bar), so a Light choice on a Dark Mac drew dark text on dark glass.
@@ -516,12 +613,23 @@ public final class AppModel {
         popover.appearance = chosen
         popover.contentViewController?.view.window?.appearance = chosen
     }
+    #endif
 
     // MARK: Launch at login
 
-    public private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
+    public private(set) var launchAtLogin = AppModel.launchAtLoginIsOn()
     public private(set) var launchAtLoginError: String?
 
+    /// Whether macOS has the app registered to open at login. iPhone and iPad have no such thing.
+    private static func launchAtLoginIsOn() -> Bool {
+        #if os(macOS)
+        SMAppService.mainApp.status == .enabled
+        #else
+        false
+        #endif
+    }
+
+    #if os(macOS)
     public func setLaunchAtLogin(_ on: Bool) {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
@@ -535,11 +643,16 @@ public final class AppModel {
             launchAtLoginError = "Approve Tracker for GitHub in System Settings → General → Login Items."
         }
     }
+    #endif
 
     // MARK: Links
 
     public func open(_ url: URL) {
+        #if os(macOS)
         NSWorkspace.shared.open(url)
+        #else
+        openURLHandler?(url)
+        #endif
         onClose?()
     }
 
@@ -547,9 +660,11 @@ public final class AppModel {
         if let current { open(URL(string: "https://github.com/\(current)")!) }
     }
 
+    #if os(macOS)
     public func checkForUpdates() {
         open(Self.repoURL.appendingPathComponent("releases/latest"))
     }
+    #endif
 
     public static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
