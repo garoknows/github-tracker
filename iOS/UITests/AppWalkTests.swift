@@ -125,19 +125,53 @@ final class AppWalkTests: XCTestCase {
         XCTAssertTrue(try screenBecomes(dark: false), "Light was chosen in Settings")
         try Pictures.save("21-chosen-light")
 
-        // System follows the device: light now, dark when the device turns dark.
+        choose(appearance: "Dark", in: app)
+        // The device is light all along; give a wrong switch time to show, then check the app stayed dark.
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertTrue(try Pictures.screenIsDark(), "Dark was chosen in Settings")
+    }
+
+    /// Whether this simulator passes its own light or dark switch on to apps at all, asked of a
+    /// known-good app (Apple's Settings) instead of ours. The reason for asking: on GitHub's runners
+    /// (iOS 26.5 simulator) this app's pictures taken with the device set to dark were byte for byte
+    /// the light ones, already before the app had an Appearance default of its own. This tells a
+    /// simulator that doesn't switch from an app that doesn't follow.
+    private func deviceSwitchReachesApps() throws -> Bool {
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.launch()
+        XCUIDevice.shared.appearance = .light
+        guard try screenBecomes(dark: false) else { settings.terminate(); return false }
+        XCUIDevice.shared.appearance = .dark
+        let reached = try screenBecomes(dark: true)
+        XCUIDevice.shared.appearance = .light
+        _ = try screenBecomes(dark: false)
+        settings.terminate()
+        return reached
+    }
+
+    /// "System" follows the device: light on a light device, dark when the device turns dark, also
+    /// after Light had been chosen before. Skipped, by name, where the simulator itself doesn't pass
+    /// its switch on to any app.
+    func testSystemFollowsTheDevice() throws {
+        let works = try deviceSwitchReachesApps()
+        let folder = Pictures.folder.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "Does this simulator pass its light or dark switch on to apps (asked of the Settings app)? \(works ? "yes" : "no")\n"
+            .write(to: folder.appendingPathComponent("device-appearance-switch-\(Pictures.device).txt"), atomically: true, encoding: .utf8)
+        try XCTSkipUnless(works, "This simulator does not pass its light or dark switch on to apps (Apple's Settings app stayed light), so System can't be checked here.")
+
+        let app = launch("-sampleData")
+        XCTAssertTrue(text(app, containing: "@mira-builds").waitForExistence(timeout: 30))
+        choose(appearance: "Light", in: app)
+        XCTAssertTrue(try screenBecomes(dark: false), "Light was chosen in Settings")
         choose(appearance: "System", in: app)
-        // It was light already; give a wrong switch to dark time to show before checking it stayed light.
         Thread.sleep(forTimeInterval: 2)
         XCTAssertTrue(try screenBecomes(dark: false), "System on a light device")
         XCUIDevice.shared.appearance = .dark
         XCTAssertTrue(try screenBecomes(dark: true), "System on a dark device")
-
-        choose(appearance: "Dark", in: app)
+        try Pictures.save("22-system-on-a-dark-device")
         XCUIDevice.shared.appearance = .light
-        // Give the device's own switch time to arrive, then check the app did not follow it.
-        Thread.sleep(forTimeInterval: 4)
-        XCTAssertTrue(try Pictures.screenIsDark(), "Dark was chosen in Settings")
+        XCTAssertTrue(try screenBecomes(dark: false), "System back on a light device")
     }
 
     /// The app's icon on the home screen: there is one, and it is the dark tile with green squares,

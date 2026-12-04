@@ -221,6 +221,9 @@ jobs:
             -derivedDataPath build/dd-ios-release -resultBundlePath build/ios-release-switch-tests.xcresult \
             -only-testing:TrackerForGitHubiOSUITests/ReleaseSwitchTests
           cat build/ios-pictures/switch-tests-Debug.txt build/ios-pictures/switch-tests-Release.txt
+          # Says whether this runner's simulator passes its light or dark switch on to apps; when it
+          # doesn't, the "System follows the device" test is skipped by name (see the counts above).
+          cat build/ios-pictures/device-appearance-switch-*.txt
 
       - name: Release switch test counts
         if: always()
