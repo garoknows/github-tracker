@@ -106,7 +106,7 @@ svg.graph text{fill:var(--m-muted); font:9px var(--body)}
 .years button[aria-pressed="true"]{color:var(--m-fg); font-weight:600; background:color-mix(in srgb, var(--m-fg) 10%, transparent)}
 .legend i{width:10px; height:10px; border-radius:2px; display:block}
 .stats{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; margin-top:12px}
-.stat{background:var(--m-surface); border:1px solid var(--m-border); border-radius:8px; padding:7px 8px; min-width:0}
+.stat{background:var(--m-surface); border:1px solid var(--m-border); border-radius:8px; padding:7px 6px; min-width:0}
 .stat .k{font-size:10.5px; color:var(--m-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .stat .v{font-weight:700; font-size:15px; font-variant-numeric:tabular-nums; color:var(--green)}
 .stat .s{font-size:10px; color:var(--m-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
@@ -735,6 +735,7 @@ function sizeIsCustom(){ return Math.abs(state.scale - state.defaultScale) > 0.0
    The margins give back (or take) the room the scaled card no longer (or newly) needs. */
 function applyScale(){
   if (document.getElementById("popWrap").hidden) return;   /* nothing to measure while closed */
+  fitTiles();
   pop.style.transform = ""; pop.style.marginLeft = ""; pop.style.marginBottom = "";
   /* never wider than the room there is (phones): the grip must stay reachable */
   var room = document.getElementById("popWrap").parentNode.clientWidth - 32, fit = pop.offsetWidth ? room / pop.offsetWidth : 1;
@@ -744,6 +745,14 @@ function applyScale(){
   pop.style.marginLeft = k === 1 ? "" : (-(1-k)*pop.offsetWidth)+"px";
   pop.style.marginBottom = k === 1 ? "" : (-(1-k)*pop.offsetHeight)+"px";
   pop.setAttribute("data-scale", String(k));
+}
+/* Stat tiles: the app shrinks a label that doesn't fit its tile, so the demo does too (never below 7.5px). */
+function fitTiles(){
+  [].forEach.call(pop.querySelectorAll(".stat .k, .stat .s"), function(d){
+    d.style.fontSize = "";
+    var size = parseFloat(getComputedStyle(d).fontSize);
+    while (d.scrollWidth > d.clientWidth && size > 7.5){ size -= 0.25; d.style.fontSize = size+"px"; }
+  });
 }
 function setScale(v){ state.scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.round(v*100)/100)); }
 function renderSettings(){
