@@ -209,6 +209,87 @@ struct PhoneLayoutTests {
     }
 }
 
+/// Home screen widget sizes in points, from Apple's Human Interface Guidelines (read Dec 3, 2026),
+/// by screen: 375x667, 375x812, 390x844 and 393x852, 430x932. The guidelines list no sizes for 402
+/// and 440 pt wide screens; the nearest rows are used.
+enum WidgetSizes {
+    static let small: [CGFloat] = [148, 155, 158, 170]
+    static let medium: [CGSize] = [CGSize(width: 321, height: 148), CGSize(width: 329, height: 155),
+                                   CGSize(width: 338, height: 158), CGSize(width: 364, height: 170)]
+    static let large: [CGSize] = [CGSize(width: 321, height: 324), CGSize(width: 329, height: 345),
+                                  CGSize(width: 338, height: 354), CGSize(width: 364, height: 382)]
+    /// The system keeps this much room around a widget's content.
+    static let margin: CGFloat = 16
+
+    static func all() -> [(WidgetSize, CGSize)] {
+        small.map { (.small, CGSize(width: $0, height: $0)) } + medium.map { (.medium, $0) } + large.map { (.large, $0) }
+    }
+}
+
+@MainActor
+@Suite("iPhone widgets", .serialized)
+struct PhoneWidgetTests {
+    func card(_ size: WidgetSize, in frame: CGSize, snapshot: ProfileSnapshot?, count: Int = 3) -> some View {
+        WidgetCardView(snapshot: snapshot, size: size, theme: .green, index: 0, count: count, today: PhoneSamples.today,
+                       contentHeight: frame.height - 2 * WidgetSizes.margin) { NavCircles() }
+    }
+
+    /// W26: at every iPhone widget size, the widget's rows fit inside it. The Mac's layouts were made
+    /// for the largest of these sizes; smaller ones give the graph less height.
+    @Test func everyLayoutFitsEveryIPhoneWidgetSize() throws {
+        for snapshot in [ScreenshotTests.mira(), ScreenshotTests.theo(), PhoneSamples.longNameSnapshot()] {
+            for (size, frame) in WidgetSizes.all() {
+                let room = CGSize(width: frame.width - 2 * WidgetSizes.margin, height: frame.height - 2 * WidgetSizes.margin)
+                let wants = UIHostingController(rootView: card(size, in: frame, snapshot: snapshot)).sizeThatFits(in: room)
+                #expect(wants.height <= room.height + 0.5,
+                        "\(size) widget for @\(snapshot.login) wants \(wants.height) pt of height, has \(room.height) (widget \(frame))")
+                #expect(wants.width <= room.width + 0.5,
+                        "\(size) widget for @\(snapshot.login) wants \(wants.width) pt of width, has \(room.width) (widget \(frame))")
+            }
+        }
+    }
+
+    /// The Mac is not given a height, and gets the design's graph heights exactly as before.
+    @Test func withoutAHeightTheGraphKeepsTheDesignSize() {
+        typealias W = WidgetCardView<EmptyView>
+        #expect(W.graphCap(.small, contentHeight: nil, hasDots: true) == 58)
+        #expect(W.graphCap(.medium, contentHeight: nil, hasDots: true) == 60)
+        #expect(W.graphCap(.large, contentHeight: nil, hasDots: false) == 92)
+        // A large widget with room to spare also keeps the design height.
+        #expect(W.graphCap(.large, contentHeight: 382 - 32, hasDots: true) == 92)
+        // Smaller widgets get a shorter graph, never a vanishing one.
+        #expect(W.graphCap(.small, contentHeight: 148 - 32, hasDots: false) < 58)
+        #expect(W.graphCap(.small, contentHeight: 40, hasDots: false) == 24)
+    }
+
+    @Test(arguments: [false, true])
+    func pictures(dark: Bool) throws {
+        let background = dark ? Color(hex: 0x161b22) : Color(hex: 0xf6f8fa)
+        func save(_ view: some View, _ name: String, _ frame: CGSize) throws {
+            let widget = view
+                .padding(WidgetSizes.margin)
+                .frame(width: frame.width, height: frame.height)
+                .background(background)
+                .clipShape(RoundedRectangle(cornerRadius: 22))
+                .padding(8)
+            let data = try PhoneRender.png(of: widget, size: CGSize(width: frame.width + 16, height: frame.height + 16), dark: dark)
+            try FileManager.default.createDirectory(at: PhoneRender.outDir, withIntermediateDirectories: true)
+            try data.write(to: PhoneRender.outDir.appendingPathComponent("\(name)-\(Int(frame.width))x\(Int(frame.height))-\(dark ? "dark" : "light").png"))
+            #expect(try PhoneRender.distinctColors(data) > 3, "\(name) looks blank")
+        }
+        for (size, frame) in WidgetSizes.all() {
+            try save(card(size, in: frame, snapshot: ScreenshotTests.mira()), "widget-\(size.rawValue)", frame)
+        }
+        // No username yet, and a profile whose Activity overview is off, at the common iPhone size.
+        let common: [(WidgetSize, CGSize)] = [(.small, CGSize(width: 158, height: 158)), (.medium, CGSize(width: 338, height: 158)),
+                                              (.large, CGSize(width: 338, height: 354))]
+        for (size, frame) in common {
+            try save(card(size, in: frame, snapshot: nil, count: 0), "widget-empty-\(size.rawValue)", frame)
+            try save(card(size, in: frame, snapshot: ScreenshotTests.theo(), count: 1), "widget-one-person-\(size.rawValue)", frame)
+        }
+    }
+}
+
 /// The pictures of every iPhone screen, light and dark, at the three iPhone widths.
 @MainActor
 @Suite("iPhone pictures", .serialized)

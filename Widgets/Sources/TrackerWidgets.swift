@@ -154,20 +154,30 @@ struct ContributionWidgetView: View {
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Palette(scheme).muted)
             } else {
-                WidgetCardView(snapshot: entry.snapshot, size: size, theme: entry.theme, index: entry.index,
-                               count: entry.count, avatarData: entry.avatar) {
-                    if entry.count > 1 {
-                        HStack(spacing: 6) {
-                            navButton("arrowtriangle.left.fill", "Previous profile", delta: -1)
-                            navButton("arrowtriangle.right.fill", "Next profile", delta: 1)
-                        }
-                    }
-                }
+                #if os(macOS)
+                card(contentHeight: nil)
+                #else
+                // iPhone and iPad widgets come in several sizes, some smaller than the Mac's:
+                // tell the card how much room it really has.
+                GeometryReader { proxy in card(contentHeight: proxy.size.height) }
+                #endif
             }
         }
         .widgetURL(entry.snapshot.map(PlatformWords.widgetTapURL))
         .containerBackground(for: .widget) {
             scheme == .dark ? Color(hex: 0x161b22) : Color(hex: 0xf6f8fa)
+        }
+    }
+
+    private func card(contentHeight: CGFloat?) -> some View {
+        WidgetCardView(snapshot: entry.snapshot, size: size, theme: entry.theme, index: entry.index,
+                       count: entry.count, avatarData: entry.avatar, contentHeight: contentHeight) {
+            if entry.count > 1 {
+                HStack(spacing: 6) {
+                    navButton("arrowtriangle.left.fill", "Previous profile", delta: -1)
+                    navButton("arrowtriangle.right.fill", "Next profile", delta: 1)
+                }
+            }
         }
     }
 
