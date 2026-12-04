@@ -47,9 +47,10 @@ public struct PhoneRootView: View {
         .sheet(isPresented: $showingAdd) { PhoneAddSheet(model: model) }
         .sheet(isPresented: $showingSettings) { PhoneSettingsView(model: model) }
         .preferredColorScheme(model.appearance.colorScheme)
-        // Going back to "System" needs more than SwiftUI's preference: on iOS 26 the app stayed in the
-        // light or dark chosen before until it was restarted (seen in CI's simulator; iOS 27 was fine).
-        // So the choice is also set on the windows themselves, now and once SwiftUI has had its turn.
+        // The choice is also set on the windows themselves, now and once SwiftUI has had its turn, so
+        // that going back to "System" does not depend on SwiftUI's preference alone. (Belt and braces:
+        // no failure of the preference was ever shown. A CI failure once blamed on it turned out to be
+        // a simulator whose light or dark switch reached no app at all.)
         .onChange(of: model.appearance, initial: true) { _, chosen in
             applyAppearance(chosen)
             Task { @MainActor in applyAppearance(chosen) }
