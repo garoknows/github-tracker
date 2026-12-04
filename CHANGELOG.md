@@ -2,7 +2,7 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.3.0] - Unreleased
+## [1.3.0] - 2026-12-04
 
 ### Added
 - **Past years.** Buttons under the graph, next to the color legend, switch to any of the last four calendar years GitHub has for that person: that year's graph, total, best day, average per day, **active days**, longest streak and its own Activity overview. The first button, labelled with the current year, is the usual last 12 months, like GitHub's own year list. Each year downloads once, when you first click it (Refresh reloads the year shown). Opening the popover or switching to another person goes back to the last 12 months.
@@ -88,6 +88,7 @@ First release.
 - Color themes (GitHub Green, Halloween, Ocean, Mono), System/Light/Dark appearance, Launch at login, Check for updates.
 - VoiceOver labels for every graph day and the quadrant chart.
 
+[1.3.0]: https://github.com/garoknows/github-tracker/releases/tag/v1.3.0
 [1.2.0]: https://github.com/garoknows/github-tracker/releases/tag/v1.2.0
 [1.1.1]: https://github.com/garoknows/github-tracker/releases/tag/v1.1.1
 [1.1.0]: https://github.com/garoknows/github-tracker/releases/tag/v1.1.0
