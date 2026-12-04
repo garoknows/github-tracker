@@ -44,6 +44,17 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "TrackerKitTests"
+               BuildableName = "TrackerKitTests"
+               BlueprintName = "TrackerKitTests"
+               ReferencedContainer = "container:Packages/TrackerKit">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "94E8D0BA97536CCB1617AE09"
                BuildableName = "TrackerForGitHubiOSUITests.xctest"
                BlueprintName = "TrackerForGitHubiOSUITests"

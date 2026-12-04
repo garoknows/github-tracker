@@ -1,5 +1,19 @@
 import SwiftUI
 
+extension Image {
+    /// A picture from downloaded bytes (an avatar), or nil when they aren't a picture.
+    /// The Mac and the iPhone read pictures with different system types; this is the one place that differs.
+    init?(pictureData data: Data) {
+        #if os(macOS)
+        guard let image = NSImage(data: data) else { return nil }
+        self.init(nsImage: image)
+        #else
+        guard let image = UIImage(data: data) else { return nil }
+        self.init(uiImage: image)
+        #endif
+    }
+}
+
 /// Round avatar: the real picture when we have it, otherwise initials on a stable color.
 public struct AvatarView: View {
     let profile: GitHubProfile
@@ -14,8 +28,8 @@ public struct AvatarView: View {
 
     public var body: some View {
         Group {
-            if let imageData, let image = NSImage(data: imageData) {
-                Image(nsImage: image).resizable().scaledToFill()
+            if let imageData, let image = Image(pictureData: imageData) {
+                image.resizable().scaledToFill()
             } else if imageData == nil, let url = profile.avatarURL {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image { image.resizable().scaledToFill() } else { initials }

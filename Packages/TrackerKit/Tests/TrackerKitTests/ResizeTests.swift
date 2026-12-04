@@ -1,4 +1,6 @@
+#if os(macOS)
 import AppKit
+#endif
 import SwiftUI
 import Testing
 @testable import TrackerKit
@@ -9,6 +11,7 @@ import Testing
 struct ResizeTests {
     // MARK: Right-click
 
+    #if os(macOS) // the menu bar icon and its clicks exist only on the Mac
     @Test func rightClickAndControlClickOpenTheMenu() {
         #expect(StatusItemClick.opensMenu(.rightMouseUp, modifiers: [], onStatusItem: true))
         #expect(StatusItemClick.opensMenu(.rightMouseDown, modifiers: [], onStatusItem: true))
@@ -29,6 +32,8 @@ struct ResizeTests {
         #expect(!StatusItemClick.opensMenu(.rightMouseUp, modifiers: [], onStatusItem: false))
         #expect(!StatusItemClick.opensMenu(.leftMouseUp, modifiers: .control, onStatusItem: false))
     }
+
+    #endif
 
     // MARK: Dragging the grip
 

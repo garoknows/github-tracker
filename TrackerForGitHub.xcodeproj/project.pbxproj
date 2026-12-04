@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		04872F37D2BE42CA97E9E582 /* TrackerKit in Frameworks */ = {isa = PBXBuildFile; productRef = A7C924302D5978F54B2035BE /* TrackerKit */; };
 		0CBE824E548274B4792DF89D /* TrackerKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A40E6D4FF5198F5E1A43246 /* TrackerKit */; };
 		4BF0D6468935B47C76C0DBD3 /* TrackerWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F931E49780253562F9678C0A /* TrackerWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		536B53F70CE94CFD5ACED1E7 /* TrackerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6581AEA6E271172E2D52087 /* TrackerApp.swift */; };
@@ -67,6 +68,14 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		0AE1CEE6785EDCA0F5BD7C06 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				04872F37D2BE42CA97E9E582 /* TrackerKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		2B486AB93F88164E94A66DC3 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -259,6 +268,7 @@
 			buildConfigurationList = 3467D3BF3BED8599C99ABCE6 /* Build configuration list for PBXNativeTarget "TrackerForGitHubiOS" */;
 			buildPhases = (
 				3F872A33C8C2844D2865BE0D /* Sources */,
+				0AE1CEE6785EDCA0F5BD7C06 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -266,6 +276,7 @@
 			);
 			name = TrackerForGitHubiOS;
 			packageProductDependencies = (
+				A7C924302D5978F54B2035BE /* TrackerKit */,
 			);
 			productName = TrackerForGitHubiOS;
 			productReference = F666BF1C0CA7E024014E3AC5 /* TrackerForGitHubiOS.app */;
@@ -743,6 +754,10 @@
 			productName = TrackerKit;
 		};
 		6F39A1028F71F1C0710DDD57 /* TrackerKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TrackerKit;
+		};
+		A7C924302D5978F54B2035BE /* TrackerKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = TrackerKit;
 		};

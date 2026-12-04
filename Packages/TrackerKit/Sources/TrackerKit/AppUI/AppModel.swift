@@ -1,6 +1,8 @@
+#if os(macOS)
 import AppKit
-import Observation
 import ServiceManagement
+#endif
+import Observation
 import SwiftUI
 import WidgetKit
 
@@ -149,6 +151,9 @@ public final class AppModel {
     public var onChange: (() -> Void)?
     /// Called when the popover should close (e.g. after opening a link).
     public var onClose: (() -> Void)?
+    /// How a link is opened on iPhone and iPad, where the app passes in the system's own opener.
+    /// The Mac app never sets it: there, links go through NSWorkspace as before.
+    @ObservationIgnored public var openURLHandler: ((URL) -> Void)?
 
     let loader: ProfileLoader
     let prefs: Preferences
@@ -503,6 +508,7 @@ public final class AppModel {
 
     // MARK: Appearance
 
+    #if os(macOS)
     /// Makes the popover's own background follow the Appearance setting. SwiftUI's preferredColorScheme
     /// only changes the content, and the popover's glass otherwise follows the window it's attached to
     /// (the menu bar), so a Light choice on a Dark Mac drew dark text on dark glass.
@@ -516,12 +522,23 @@ public final class AppModel {
         popover.appearance = chosen
         popover.contentViewController?.view.window?.appearance = chosen
     }
+    #endif
 
     // MARK: Launch at login
 
-    public private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
+    public private(set) var launchAtLogin = AppModel.launchAtLoginIsOn()
     public private(set) var launchAtLoginError: String?
 
+    /// Whether macOS has the app registered to open at login. iPhone and iPad have no such thing.
+    private static func launchAtLoginIsOn() -> Bool {
+        #if os(macOS)
+        SMAppService.mainApp.status == .enabled
+        #else
+        false
+        #endif
+    }
+
+    #if os(macOS)
     public func setLaunchAtLogin(_ on: Bool) {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
@@ -535,11 +552,16 @@ public final class AppModel {
             launchAtLoginError = "Approve Tracker for GitHub in System Settings → General → Login Items."
         }
     }
+    #endif
 
     // MARK: Links
 
     public func open(_ url: URL) {
+        #if os(macOS)
         NSWorkspace.shared.open(url)
+        #else
+        openURLHandler?(url)
+        #endif
         onClose?()
     }
 
@@ -547,9 +569,11 @@ public final class AppModel {
         if let current { open(URL(string: "https://github.com/\(current)")!) }
     }
 
+    #if os(macOS)
     public func checkForUpdates() {
         open(Self.repoURL.appendingPathComponent("releases/latest"))
     }
+    #endif
 
     public static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"

@@ -93,6 +93,8 @@ targets:
     sources:
       - path: iOS/App/Sources
         excludes: ["**/.claude"]
+    dependencies:
+      - package: TrackerKit
     info:
       path: iOS/App/Info.plist
       properties:
@@ -152,4 +154,5 @@ schemes:
         TrackerForGitHubiOS: all
     test:
       targets:
+        - package: TrackerKit/TrackerKitTests
         - TrackerForGitHubiOSUITests

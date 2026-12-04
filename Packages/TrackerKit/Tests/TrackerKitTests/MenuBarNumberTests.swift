@@ -1,4 +1,6 @@
+#if os(macOS)
 import AppKit
+#endif
 import Foundation
 import Testing
 @testable import TrackerKit
@@ -143,6 +145,7 @@ struct MenuBarNumberTests {
         #expect(MenuBarNumber.off.accessibilityLabel(for: week, today: today, locale: us) == "Tracker for GitHub")
     }
 
+    #if os(macOS) // the menu bar and its font exist only on the Mac
     @Test func digitsAllHaveTheSameWidth() {
         let font = MenuBarNumber.font()
         func width(_ s: String) -> CGFloat { NSAttributedString(string: s, attributes: [.font: font]).size().width }
@@ -150,6 +153,7 @@ struct MenuBarNumberTests {
         #expect(width("11.1k") == width("88.8k"))
         #expect(font.pointSize >= 12)
     }
+    #endif
 
     @Test func offlineKeepsTheLastGoodNumber() async throws {
         let t = FakeTransport()

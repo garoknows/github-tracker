@@ -1,5 +1,6 @@
 import SwiftUI
 
+#if os(macOS)
 /// Settings, shown inside the popover like the mockup.
 public struct SettingsView: View {
     @Bindable var model: AppModel
@@ -197,3 +198,4 @@ public struct SettingsView: View {
         .font(.system(size: 13))
     }
 }
+#endif

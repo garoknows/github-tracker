@@ -1,5 +1,6 @@
 import SwiftUI
 
+#if os(macOS)
 /// The menu bar popover: the current favorite's card, page dots with ◀ ▶, an Add row, and the footer.
 public struct PopoverView: View {
     @Bindable var model: AppModel
@@ -192,6 +193,8 @@ public struct PopoverView: View {
     }
 }
 
+#endif
+
 /// Solid panel behind the popover content (white or GitHub dark, like the mockup). The system's popover
 /// glass depends on what's behind it and could stay dark under light text; a solid fill is always readable.
 struct PopoverBackground: View {
@@ -201,6 +204,7 @@ struct PopoverBackground: View {
     }
 }
 
+#if os(macOS)
 /// First launch: one friendly field.
 public struct WelcomeView: View {
     @Bindable var model: AppModel
@@ -250,6 +254,8 @@ public struct WelcomeView: View {
     }
 }
 
+#endif
+
 /// The 3×3 green squares logo.
 public struct BrandMark: View {
     let theme: ColorTheme
@@ -270,6 +276,7 @@ public struct BrandMark: View {
     }
 }
 
+#if os(macOS)
 /// Settings, Reset and Quit are plain words in the footer, like before; icons only when narrow.
 struct PlainFooterLabel: LabelStyle {
     let iconsOnly: Bool
@@ -425,3 +432,4 @@ struct FooterButtonStyle: ButtonStyle {
             .contentShape(RoundedRectangle(cornerRadius: 6 * ui))
     }
 }
+#endif
