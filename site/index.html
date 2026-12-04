@@ -4,8 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>img{max-width:100%}[hidden]{display:none!important}body{margin:0}</style>
-<title>Tracker for GitHub</title>
-<meta name="description" content="See anyone's GitHub contribution graph and activity overview in your Mac menu bar and widgets. Free and open source.">
+<title>Tracker for GitHub: your GitHub year, right in your menu bar</title>
+<meta name="description" content="Your streak, your year and your favorite developers, one click away in your Mac menu bar and widgets. Free, private, no account.">
+<link rel="canonical" href="https://garoknows.github.io/github-tracker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tracker for GitHub">
+<meta property="og:url" content="https://garoknows.github.io/github-tracker/">
+<meta property="og:title" content="Your GitHub year, right in your menu bar">
+<meta property="og:description" content="Your streak, your year and your favorite developers, one click away. A free Mac menu bar app: private, no account.">
+<meta property="og:image" content="https://garoknows.github.io/github-tracker/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Tracker for GitHub popover under a Mac menu bar: a year of contribution squares, five stats and the activity overview chart, with sample data.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Your GitHub year, right in your menu bar">
+<meta name="twitter:description" content="Your streak, your year and your favorite developers, one click away. A free Mac menu bar app: private, no account.">
+<meta name="twitter:image" content="https://garoknows.github.io/github-tracker/og.png">
+<meta name="twitter:image:alt" content="The Tracker for GitHub popover under a Mac menu bar, with sample data.">
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,7 +56,7 @@
 body{background:var(--bg); color:var(--fg); font-family:var(--body); font-size:15px; line-height:1.55}
 body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--surface)}
 a{color:var(--accent)}
-.wrap{max-width:1120px; margin:0 auto; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px))}
+.wrap{max-width:1160px; margin:0 auto; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px))}
 header.top{position:sticky; top:env(safe-area-inset-top,0px); z-index:5; background:var(--surface); border-bottom:1px solid var(--border)}
 header.top .wrap{display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding-block:12px}
 .brand{display:flex; align-items:center; gap:10px; font-family:var(--display); font-weight:700; font-size:18px; letter-spacing:-.01em}
@@ -59,6 +74,21 @@ h1{font-size:clamp(26px,4vw,36px); margin:0 0 8px; font-weight:800}
 h2{font-size:22px; margin:40px 0 10px; font-weight:700}
 h3{font-size:17px; margin:24px 0 8px; font-weight:600}
 .lede{color:var(--muted); max-width:68ch; margin:0 0 20px; font-size:16px}
+.hero .lede{font-size:18px; margin-bottom:18px; max-width:none}
+.hero-dl{display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin:0 0 10px}
+.hero-dl a{font-weight:500}
+.dl-btn{display:inline-flex; align-items:center; gap:8px; background:#1f883d; color:#fff; font-weight:600 !important; padding:10px 18px; border-radius:8px; text-decoration:none}
+.dl-meta{color:var(--muted); font-size:13px; margin:0 0 12px}
+.dl-meta b{color:var(--fg); font-weight:600}
+.brew{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 6px; font-size:13px; color:var(--muted)}
+.brew .copyrow{flex:0 1 auto; min-width:0; max-width:100%}
+.brew pre{margin:0; padding:7px 70px 7px 12px; white-space:pre-wrap; overflow-wrap:anywhere}
+.brew .copybtn{top:50%; transform:translateY(-50%)}
+.try{display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin:26px 0 0; font-size:15px}
+.try b{font-family:var(--display); font-size:17px}
+.news{display:flex; flex-wrap:wrap; gap:6px 12px; align-items:baseline; border:1px solid var(--border); border-left:3px solid #1f883d; border-radius:8px; background:var(--surface); padding:10px 14px; margin:22px 0 0; font-size:14px}
+.news b{font-family:var(--display)}
+.news a{margin-left:auto; font-weight:500; white-space:nowrap}
 .pill{display:inline-flex; align-items:center; gap:6px; border:1px solid var(--border); border-radius:999px; padding:2px 10px; font-size:12px; color:var(--muted); background:var(--surface)}
 .pill.sample{border-color:#d4a72c; color:#9a6700}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .pill.sample{color:#d29922; border-color:#9e6a03} }
@@ -80,8 +110,11 @@ h3{font-size:17px; margin:24px 0 8px; font-weight:600}
 .mb-num{margin-left:4px; font-variant-numeric:tabular-nums}
 .mb-glyph{width:16px; height:16px}
 .desk{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:20px; padding:16px 16px 0}
-.desk-left{display:flex; flex-direction:column; gap:14px; align-items:flex-start; min-width:0}
-.desk-note{color:#e6edf3; font-size:12.5px; max-width:36ch; opacity:.9; background:rgba(0,0,0,.25); padding:8px 10px; border-radius:8px}
+/* Left of the popover: the widgets as they sit on a desktop, and the hints in the room beside the Large one. */
+.desk-left{display:flex; flex-wrap:wrap; gap:14px 18px; align-items:flex-start; align-content:flex-start; min-width:0}
+.hints{flex:1 1 150px; min-width:150px; display:flex; flex-direction:column; gap:10px}
+.desk-note{color:#e6edf3; font-size:12.5px; line-height:1.45; background:rgba(0,0,0,.28); padding:8px 10px; border-radius:8px}
+.desk-note b{display:block; font-weight:600}
 .popover{width:min(520px, calc(100vw - 48px)); background:var(--m-bg); backdrop-filter:blur(30px); -webkit-backdrop-filter:blur(30px); border:1px solid var(--m-border); border-radius:12px; box-shadow:0 18px 50px rgba(0,0,0,.35); color:var(--m-fg); overflow:hidden; position:relative}
 .popover::before{content:""; position:absolute; top:-7px; right:42px; width:14px; height:14px; background:inherit; border-left:1px solid var(--m-border); border-top:1px solid var(--m-border); transform:rotate(45deg)}
 .pv-body{padding:14px 16px 10px; touch-action:pan-y; user-select:none}
@@ -169,7 +202,7 @@ svg.quad text.pct{fill:var(--m-fg); font-weight:600}
 .seg{display:inline-flex; border:1px solid var(--border); border-radius:7px; overflow:hidden; background:var(--surface)}
 .seg button{font:inherit; font-size:12.5px; border:0; background:transparent; color:var(--fg); padding:4px 10px; cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--surface-2); font-weight:600; box-shadow:inset 0 -2px 0 var(--accent)}
-.widgets{display:flex; flex-wrap:wrap; gap:18px; align-items:flex-start; padding:20px 16px 4px}
+.widgets{display:contents}
 .wcol{display:flex; flex-direction:column; gap:6px; align-items:center}
 .wcap{font-size:11.5px; color:#e6edf3; opacity:.85}
 .widget{background:var(--m-bg); backdrop-filter:blur(30px); -webkit-backdrop-filter:blur(30px); border-radius:22px; box-shadow:0 10px 30px rgba(0,0,0,.3); color:var(--m-fg); padding:14px; position:relative; overflow:hidden}
@@ -218,6 +251,7 @@ svg.quad text.pct{fill:var(--m-fg); font-weight:600}
 .asset{display:flex; justify-content:space-between; gap:8px; padding:7px 10px; border-top:1px solid var(--border); font-family:var(--mono); font-size:11.5px}
 .asset:first-child{border-top:0}
 .asset span:last-child{color:var(--muted)}
+.asset span.mk{color:#fff}
 .dmg{display:flex; align-items:center; justify-content:space-around; gap:10px; padding:26px 10px; background:linear-gradient(180deg,var(--surface),var(--surface-2))}
 .appicon{width:64px; height:64px; border-radius:15px; background:#0d1117; display:grid; place-items:center; box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .appicon .g{display:grid; grid-template-columns:repeat(4,9px); gap:3px}
@@ -251,19 +285,33 @@ summary{cursor:pointer; font-weight:600}
 .prd h1{font-size:30px}
 .prd hr{border:0; border-top:1px solid var(--border); margin:20px 0}
 
-.facts{display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:12px; margin:18px 0}
-.fact{border:1px solid var(--border); background:var(--surface); border-radius:10px; padding:12px 14px; font-size:14px}
+.facts{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; margin:12px 0 0}
+.fact{border:1px solid var(--border); background:var(--surface); border-radius:10px; padding:12px 14px; font-size:14px; line-height:1.45}
 .fact b{display:block; font-family:var(--display); font-size:15px; margin-bottom:2px}
 
+@media (max-width: 1159px){
+  /* not enough room beside the popover for the widgets: they go below it, with the hints under Small and Medium */
+  .desk{grid-template-columns:1fr; justify-items:center}
+  .desk-left{order:2; display:grid; grid-template-columns:170px 364px 364px; grid-template-areas:"small medium large" "hints hints large"; grid-template-rows:auto 1fr; justify-content:center; width:100%}
+  .widgets .wcol:nth-child(1){grid-area:small} .widgets .wcol:nth-child(2){grid-area:medium} .widgets .wcol:nth-child(3){grid-area:large}
+  .hints{grid-area:hints; display:grid; grid-template-columns:1fr 1fr; align-content:start}
+}
+@media (max-width: 1000px){
+  .desk-left{display:flex; justify-content:center}
+  .hints{order:-1; flex:1 1 100%; grid-template-columns:repeat(auto-fit, minmax(200px,1fr))}
+}
+@media (max-width: 1000px){ .facts{grid-template-columns:1fr} }
+@media (max-width: 700px){ .news a{margin-left:0} }
 @media (max-width: 860px){
-  .desk{grid-template-columns:1fr}
-  .desk-left{order:2}
   .step{grid-template-columns:1fr}
   .stats{grid-template-columns:repeat(3, minmax(0,1fr))}
 }
 @media (max-width: 480px){ .stats{grid-template-columns:repeat(2, minmax(0,1fr))} .menubar .left span:nth-child(n+4){display:none} }
 @media print{
   header.top, .copybtn, .controls, .toc{display:none !important}
+  /* Browsers leave out background colors when printing unless asked: the app icon, the folder,
+     the numbered markers and the buttons in the pictures are all drawn with backgrounds. */
+  *, *::before, *::after{-webkit-print-color-adjust:exact !important; print-color-adjust:exact !important}
   body{background:#fff}
   section.view{padding-block:0}
   .step{break-inside:avoid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) !important; padding:16px 0}
@@ -281,6 +329,7 @@ summary{cursor:pointer; font-weight:600}
       <a href="#demo" data-view="demo">UI demo</a>
       <a href="#install" data-view="install">Install guide</a>
       <a href="https://github.com/garoknows/github-tracker">Source on GitHub</a>
+      <a href="https://github.com/sponsors/garoknows"><span aria-hidden="true" style="color:#bf3989">♥</span> Sponsor</a>
     </nav>
   </div>
 </header>
@@ -289,15 +338,21 @@ summary{cursor:pointer; font-weight:600}
 <!-- ================= DEMO ================= -->
 <section class="view" id="view-demo">
   <div class="wrap">
-    <h1>See anyone's GitHub year from your menu bar</h1>
-    <div class="hero-dl" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:4px 0 22px">
-      <a class="dl-btn" href="https://github.com/garoknows/github-tracker/releases/latest" style="display:inline-flex;align-items:center;gap:8px;background:var(--green);color:#fff;font-weight:600;padding:10px 18px;border-radius:8px;text-decoration:none">Download for Mac (free)</a>
-      <a href="#install" data-view="install" class="dl-alt" style="font-weight:500">How to install</a>
-      <a href="Tracker-for-GitHub-Install-Guide.pdf" style="font-weight:500">Printable guide (PDF)</a>
-      <a href="https://github.com/garoknows/github-tracker" style="font-weight:500">Source code</a>
-      <span style="color:var(--muted);font-size:13px">macOS 14 Sonoma or later · Apple silicon and Intel · MIT license</span>
+    <div class="hero">
+      <h1>Your GitHub year, right in your menu bar</h1>
+      <p class="lede">Your streak, your year and your favorite developers, one click away. Free, private, no account.</p>
+      <div class="hero-dl">
+        <a class="dl-btn" href="https://github.com/garoknows/github-tracker/releases/latest">Download for Mac</a>
+        <a href="#install" data-view="install">How to install</a>
+        <a href="Tracker-for-GitHub-Install-Guide.pdf">Printable guide (PDF)</a>
+      </div>
+      <p class="dl-meta"><b>Version 1.3.0</b> · 3.5 MB · Signed and notarized by Apple · macOS 14 or later</p>
+      <div class="brew"><span>Or with Homebrew:</span><div class="copyrow"><pre><code>brew install --cask garoknows/tap/tracker-for-github</code></pre><button class="copybtn" type="button">Copy</button></div></div>
     </div>
-    <p class="lede">Below is a clickable demo of the app. Click the little graph in the menu bar, swipe or use the arrows to flip between favorites, add a username, and open Settings. Drag the grip in the popover's bottom-right corner to resize it, and right-click the menu bar icon for Quit. Widgets below cycle with their ◀ ▶ buttons. <span class="pill sample">Sample data: the real app loads it live from GitHub</span></p>
+
+    <div class="news"><b>What's new in 1.3.0</b><span>Past years, a popover you can resize, and Quit on right-click.</span><a href="https://github.com/garoknows/github-tracker/releases/tag/v1.3.0">Release notes →</a></div>
+
+    <p class="try"><b>Try it here</b><span>A working copy of the app.</span><span class="pill sample">Sample data: the real app loads yours live from GitHub</span></p>
 
     <div class="controls">
       <div class="grp"><span class="lbl">Mock appearance</span>
@@ -323,30 +378,38 @@ summary{cursor:pointer; font-weight:600}
         <div class="mb-menu" id="mbMenu" role="menu" aria-label="Tracker for GitHub" hidden><button type="button" role="menuitem" data-act="menuQuit"><span>Quit Tracker for GitHub</span><span aria-hidden="true">⌘Q</span></button></div>
         <div class="desk">
           <div class="desk-left">
-            <div class="desk-note">Menu bar icon: the last 7 days of your Primary profile. The rightmost square is GitHub's newest day.</div>
-            <div class="desk-note">Trackpad: two-finger swipe left or right on the card. Keyboard: ← and →. Mouse: drag the card, or click the dots.</div>
-            <div class="desk-note">Resize: drag the grip in the popover's corner sideways to scale everything, or up to hide the chart. Right-click the menu bar icon for Quit.</div>
+            <div class="widgets" id="widgets" aria-label="Widgets"></div>
+            <div class="hints">
+              <div class="desk-note"><b>Open and close</b>Click the squares in the menu bar: your last 7 days.</div>
+              <div class="desk-note"><b>Flip favorites</b>Two-finger swipe, ← →, or the dots.</div>
+              <div class="desk-note"><b>Resize</b>Drag the corner grip sideways. Drag it up to hide the chart.</div>
+              <div class="desk-note"><b>Quit</b>Right-click the menu bar squares.</div>
+            </div>
           </div>
           <div id="popWrap">
             <div class="popover" id="popover" tabindex="0" aria-label="Tracker for GitHub popover"></div>
           </div>
         </div>
-
-        <div class="widgets" id="widgets" aria-label="Widgets"></div>
       </div>
     </div>
 
+    <h2>What it does</h2>
     <div class="facts">
-      <div class="fact"><b>Graph and stats need no login</b>Anyone's public green squares, totals and streaks load from GitHub's public profile data.</div>
-      <div class="fact"><b>Quadrant chart</b>Loads from the public profile when it's there. If not, a free read-only token in Settings unlocks it.</div>
-      <div class="fact"><b>Past years</b>Buttons under the graph switch to any of the last four calendar years: that year's graph, stats and quadrant chart.</div>
-      <div class="fact"><b>Resize the popover</b>Drag the grip in its corner: sideways makes everything smaller or bigger together (60% to 140%), up hides the chart. Settings → Popover size picks 60%, 80% or 100%, and Reset brings that back.</div>
-      <div class="fact"><b>GitHub's dates, explained</b>GitHub starts a new day at midnight UTC, so in the evening in the Americas its newest square is already dated tomorrow. The app keeps GitHub's dates and says so when you hover over that square.</div>
-      <div class="fact"><b>Right-click to quit</b>Right-click (or Control-click) the menu bar icon for a menu with Quit. A normal click still opens the popover.</div>
-      <div class="fact"><b>Optional number in the menu bar</b>Settings → Number in menu bar shows your last 7 days, your current streak or your last-year total next to the icon. Off unless you turn it on.</div>
-      <div class="fact"><b>Widgets use buttons, not swipes</b>macOS widgets can't be swiped, so Medium and Large widgets have ◀ ▶ buttons that flip favorites.</div>
-      <div class="fact"><b>Private by design</b>No account, no server, no tracking. The app talks only to github.com. Your token stays in the Keychain.</div>
+      <div class="fact"><b>No login needed</b>Anyone's public squares, totals and streaks, read from their GitHub profile.</div>
+      <div class="fact"><b>Activity overview</b>GitHub's four-way chart of commits, issues, pull requests and code review.</div>
+      <div class="fact"><b>Past years</b>Buttons under the graph open any of the last four calendar years.</div>
+      <div class="fact"><b>Desktop widgets</b>Small, Medium and Large. ◀ ▶ buttons flip favorites, as Mac widgets can't be swiped.</div>
+      <div class="fact"><b>A number in the menu bar</b>Optional: your last 7 days, current streak or year total, next to the icon.</div>
+      <div class="fact"><b>Four color themes</b>GitHub Green, Halloween, Ocean and Mono, each in light and dark.</div>
+      <div class="fact"><b>Dates that match GitHub</b>The newest square can be dated tomorrow, because GitHub's day starts at midnight UTC.</div>
+      <div class="fact"><b>Works offline</b>The last data it loaded stays on your Mac and still shows without a connection.</div>
+      <div class="fact"><b>Private by design</b>No account, no tracking. It talks only to GitHub: github.com, its API and its avatar host.</div>
     </div>
+
+    <h2>Questions</h2>
+    <details><summary>Is it safe?</summary><p>Yes. Every release is signed with an Apple Developer ID and notarized, which means Apple scanned it for malware. The <a href="https://github.com/garoknows/github-tracker">source code</a> is public, so anyone can check what it does.</p></details>
+    <details><summary>What data does it use?</summary><p>Only what GitHub already shows on public profiles. It collects nothing: there is no account, no server and no analytics. An optional read-only GitHub token stays in your Mac's Keychain and is sent only to GitHub.</p></details>
+    <details><summary>What does it cost?</summary><p>Nothing. It's free and open source, with no ads and no paid version. If you like it, you can <a href="https://github.com/sponsors/garoknows">sponsor its development</a>.</p></details>
   </div>
 </section>
 
@@ -376,7 +439,7 @@ summary{cursor:pointer; font-weight:600}
             <div style="color:var(--muted);font-size:12px;margin:4px 0 10px">Past years, a resizable popover and right-click to quit.</div>
             <div style="font-weight:600;margin-bottom:6px">Assets 4</div>
             <div style="border:1px solid var(--border);border-radius:6px">
-              <div class="asset hl" style="outline-offset:-1px"><span>Tracker-for-GitHub-1.3.0.dmg</span><span>3.1 MB</span><span class="mk" style="right:-10px;top:-12px">1</span></div>
+              <div class="asset hl" style="outline-offset:-1px"><span>Tracker-for-GitHub-1.3.0.dmg</span><span>3.5 MB</span><span class="mk" style="right:-10px;top:-12px">1</span></div>
               <div class="asset"><span>Tracker-for-GitHub-1.3.0.zip</span><span>2.9 MB</span></div>
               <div class="asset"><span>Source code (zip)</span><span></span></div>
               <div class="asset"><span>Source code (tar.gz)</span><span></span></div>
@@ -536,7 +599,7 @@ summary{cursor:pointer; font-weight:600}
 <footer style="border-top:1px solid var(--border);margin-top:40px;padding:22px 0 40px;color:var(--muted);font-size:13px">
   <div class="wrap">Tracker for GitHub is free, open-source software (<a href="https://github.com/garoknows/github-tracker/blob/main/LICENSE">MIT</a>) by <a href="https://github.com/garoknows">@garoknows</a>.
   It is an independent project, not affiliated with, endorsed by, or sponsored by GitHub, Inc. "GitHub" is a trademark of GitHub, Inc.
-  · <a href="https://github.com/garoknows/github-tracker/issues">Report an issue</a> · <a href="https://github.com/garoknows/github-tracker/blob/main/SECURITY.md">Privacy &amp; security</a></div>
+  · <a href="https://github.com/garoknows/github-tracker/issues">Report an issue</a> · <a href="https://github.com/sponsors/garoknows">Sponsor</a> · <a href="https://github.com/garoknows/github-tracker/blob/main/SECURITY.md">Privacy &amp; security</a></div>
 </footer>
 
 
@@ -552,7 +615,7 @@ var THEMES = {
   ocean:    {name:"Ocean",        light:["#eff2f5","#b6e3ff","#54aeff","#0969da","#0a3069"], dark:["#151b23","#0c2d6b","#1158c7","#388bfd","#79c0ff"]},
   mono:     {name:"Mono",         light:["#eff2f5","#c8ccd1","#9198a1","#59636e","#1f2328"], dark:["#151b23","#3d444d","#656c76","#9198a1","#d1d7e0"]}
 };
-var state = { theme:"green", appearance:"auto", iconStyle:"strip", mbNumber:"off", launchAtLogin:true, interval:"30", idx:0, view:"card", widgetIdx:{medium:0, large:0}, tokenSet:false, scale:0.8, defaultScale:0.8, showOverview:true };
+var state = { theme:"green", appearance:"auto", iconStyle:"strip", mbNumber:"off", launchAtLogin:true, interval:"30", idx:0, view:"card", widgetIdx:{medium:0, large:0}, tokenSet:false, scale:1, defaultScale:1, showOverview:true };
 
 function pageIsDark(){
   var t = document.documentElement.getAttribute("data-theme");

@@ -41,7 +41,7 @@ open TrackerForGitHub.xcodeproj                # or: ./scripts/install.sh
   ```
 
   Any new test that puts a window on screen must use the same switch: `@Test(.enabled(if: LiveUITests.enabled))`.
-- The install guide pictures in `docs/install/` are drawn from the website's install section: after changing `site/index.html`, run `swift tools/render-install-figures.swift` from the repo root, then `swift run --package-path tools/docgen docgen .` to rebuild both PDFs.
+- The install guide pictures in `docs/install/` are drawn from the website's install section: after changing `site/index.html`, run `swift tools/render-install-figures.swift` from the repo root, then `swift run --package-path tools/docgen docgen .` to rebuild both PDFs. After changing the demo's look, `swift tools/render-og-image.swift site/index.html site/og.png` redraws the link-preview picture.
 - Keep the UI matching GitHub's look: Primer neutrals, the 5-level scale, light and dark.
 
 ## Pull requests
