@@ -22,6 +22,7 @@ public enum PhoneLayout {
     public static let fonts: [String: CGFloat] = [
         "name": 18, "login": 15, "updated": 12, "note": 12, "heading": 16, "day": 13, "hint": 12,
         "welcomeTitle": 22, "welcomeBody": 15, "footnote": 12, "error": 13, "message": 15,
+        "panelTitle": 20, "panelMonth": 14, "panelSummary": 16, "panelRow": 15, "panelCount": 14, "panelNote": 13,
     ]
 
     public static func font(_ name: String) -> Font { .system(size: fonts[name] ?? 15) }
@@ -37,4 +38,41 @@ public enum PhoneLayout {
 
     public static func errorColor(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0xff7b72 : 0xcf222e) }
     public static func noteColor(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0xd29922 : 0x9a6700) }
+}
+
+/// How an iPad's wide screen is shared between the card and the "Recent Activity" panel.
+public enum PadLayout {
+    public struct Metrics: Equatable, Sendable {
+        /// How large the card is drawn (1 is its 488 pt design).
+        public let scale: CGFloat
+        public let cardWidth: CGFloat
+        public let panelWidth: CGFloat
+        /// True when the panel sits beside the card (landscape); false when it sits under it.
+        public let panelBeside: Bool
+    }
+
+    /// The card's own width at scale 1: the Mac popover's 520 pt less its 16 pt margins.
+    public static let designWidth: CGFloat = PopoverSize.referenceWidth - 32
+    /// From this width the panel sits beside the card.
+    /// (A 13-inch iPad upright is 1,032 pt wide and keeps the panel under the card; an 11-inch on its side is 1,194.)
+    public static let besideMinWidth: CGFloat = 1100
+    /// Space between the card and the panel.
+    public static let gap: CGFloat = 24
+    /// The card is never drawn larger than this.
+    public static let maxScale: CGFloat = 1.8
+    /// The card's share of the width when the panel is beside it.
+    public static let cardShare: CGFloat = 0.62
+
+    /// The sizes for a screen this wide, or nil when it is too narrow for the iPad layout (an iPad
+    /// app in a narrow split view gets the iPhone layout).
+    public static func metrics(width: CGFloat) -> Metrics? {
+        guard width >= PhoneLayout.cardLayoutMinWidth else { return nil }
+        let room = width - 2 * PhoneLayout.padding
+        let beside = width >= besideMinWidth
+        let cardRoom = beside ? (room - gap) * cardShare : room
+        let scale = min(maxScale, max(1, cardRoom / designWidth))
+        let cardWidth = designWidth * scale
+        // Beside the card the panel takes what is left; under it, the card's own width.
+        return Metrics(scale: scale, cardWidth: cardWidth, panelWidth: beside ? room - gap - cardWidth : cardWidth, panelBeside: beside)
+    }
 }

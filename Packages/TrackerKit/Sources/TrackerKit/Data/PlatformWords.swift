@@ -74,6 +74,22 @@ public enum AppWords {
     /// Under a chart worked out from the API's totals rather than read from GitHub's page.
     public static let computedFromAPI = "Computed from GitHub's API with your token (public activity only)."
 
+    // The iPad's "Recent Activity" panel
+    public static let activitySource = "From GitHub's public profile page. Tap a repository to open it on GitHub."
+    public static let noActivityList = "GitHub's page didn't include recent activity this time."
+    public static func noActivity(in month: String) -> String { "No public activity in \(month)." }
+    public static func repositoriesNotShown(_ n: Int) -> String { n == 1 ? "1 more repository" : "\(n) more repositories" }
+    /// "23 commits", "12 pull requests", "1 issue": GitHub's count for one repository.
+    public static func activityCount(_ n: Int, kind: ActivityMonth.Kind) -> String {
+        let (one, many): (String, String) = switch kind {
+        case .commits: ("commit", "commits")
+        case .pullRequests, .reviews: ("pull request", "pull requests")
+        case .issues: ("issue", "issues")
+        default: ("contribution", "contributions")
+        }
+        return n == 1 ? "1 \(one)" : "\(n.formatted()) \(many)"
+    }
+
     public static func loading(_ login: String) -> String { "Loading @\(login)…" }
     public static func couldNotLoad(_ login: String) -> String { "Couldn't load @\(login)." }
 }

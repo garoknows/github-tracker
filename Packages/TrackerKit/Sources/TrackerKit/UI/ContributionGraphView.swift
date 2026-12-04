@@ -98,6 +98,15 @@ public struct ContributionGraphView: View {
                     hovered = nil
                 }
             }
+            #if os(iOS)
+            // A finger can't hover: a tap shows the same box (the iPad's card; the iPhone has its own graph).
+            .contentShape(Rectangle())
+            .onTapGesture(coordinateSpace: .local) { point in
+                guard interactive else { return }
+                hoverPoint = point
+                hovered = Self.tapped(at: point, current: hovered, days: days, layout: Layout(days: days, labels: showLabels, size: proxy.size))
+            }
+            #endif
             .overlay(alignment: .topLeading) { tooltip(in: proxy.size) }
             }
         }
@@ -151,6 +160,13 @@ public struct ContributionGraphView: View {
         for (row, name) in [(1, "Mon"), (3, "Wed"), (5, "Fri")] {
             label(name, CGPoint(x: 0, y: layout.padTop + CGFloat(row) * layout.step + layout.cell))
         }
+    }
+
+    /// What a tap on the graph picks (iPad, where a finger can't hover): the day under the finger.
+    /// Tapping the picked day again, or anywhere that is no day, picks nothing.
+    static func tapped(at point: CGPoint, current: ContributionDay?, days: [ContributionDay], layout: Layout) -> ContributionDay? {
+        guard let date = layout.date(at: point), let day = days.first(where: { $0.date == date }), day != current else { return nil }
+        return day
     }
 
     /// Room kept for the hover box at the graph's right edge, without and with the UTC note.

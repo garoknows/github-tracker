@@ -219,39 +219,42 @@ struct PhoneLayoutTests {
     }
 }
 
-/// iPad: the Mac card, centered, between 100% and 140% of its design; the iPhone layout when narrow.
+/// iPad: the card as large as the room allows, with the "Recent Activity" panel beside it
+/// (landscape) or under it (portrait); the iPhone layout when narrow.
 @MainActor
 @Suite("iPad layout", .serialized)
 struct PadLayoutTests {
-    /// iPad widths: just wide enough for the Mac card, a 2/3 split, a portrait iPad, a landscape 11-inch split, and wide.
-    nonisolated static let widths: [CGFloat] = [600, 694, 820, 1032, 1366]
+    /// iPad widths: just wide enough, a 2/3 split, 11-inch portrait, 13-inch portrait, 11-inch and 13-inch landscape.
+    nonisolated static let widths: [CGFloat] = [600, 694, 820, 1032, 1194, 1366]
 
-    func layout(_ width: CGFloat, note: String? = nil, period: ProfileCardView.Period = .lastYear, selected: Int? = nil) -> PhoneCardLayout {
+    static let months = [SampleProfiles.busyMonth(title: "October 2026", owner: "mira-builds"),
+                         SampleProfiles.earlierActivity(for: "mira-builds", today: PhoneSamples.today)]
+    /// The longest names GitHub allows, and a count in the thousands.
+    static let longMonths = [ActivityMonth(title: "October 2026", groups: [
+        .init(kind: .commits, summary: "Created 12,345 commits in 25 repositories", rows: [
+            .init(repository: "zz-a-very-long-made-up-handle-for-tests/zz-a-very-long-made-up-repository-name-that-goes-on-and-on-for-the-layout-test", count: 12_345),
+            .init(repository: "zz-ok/zz-short", count: 1),
+        ], notShown: 23),
+    ])]
+
+    func layout(_ width: CGFloat, note: String? = nil, period: ProfileCardView.Period = .lastYear, selected: Int? = nil,
+                activity: [ActivityMonth] = PadLayoutTests.months) -> PhoneCardLayout {
         PhoneCardLayout(width: width, snapshot: ScreenshotTests.mira(), theme: .green, today: PhoneSamples.today,
                         offlineMessage: note, now: PhoneSamples.now, openSettings: {}, period: period,
-                        yearPicker: PhoneSamples.picker(selected), retryYear: {}, isPad: true)
+                        yearPicker: PhoneSamples.picker(selected), retryYear: {}, isPad: true, activity: activity)
     }
 
-    @Test func narrowWidthsGetTheIPhoneLayoutAndWideOnesTheMacCard() throws {
+    @Test func narrowWidthsAndEveryIPhoneGetTheIPhoneLayout() throws {
         // An iPhone, and an iPad app squeezed into a narrow split view.
         for narrow in [CGFloat(320), 375, 440, 507, 599] {
-            #expect(PhoneCardLayout.macCardScale(forWidth: narrow, isPad: true) == nil, "\(narrow) pt should get the iPhone layout")
+            #expect(PhoneCardLayout.padMetrics(forWidth: narrow, isPad: true) == nil, "\(narrow) pt should get the iPhone layout")
         }
         // An iPhone on its side is wide, and still gets the iPhone layout.
         for wide in [CGFloat(667), 874, 956] {
-            #expect(PhoneCardLayout.macCardScale(forWidth: wide, isPad: false) == nil, "an iPhone \(wide) pt wide should keep the iPhone layout")
+            #expect(PhoneCardLayout.padMetrics(forWidth: wide, isPad: false) == nil, "an iPhone \(wide) pt wide should keep the iPhone layout")
         }
-        // From 600 pt: the Mac card, never smaller than its design and never larger than 140%.
-        #expect(try #require(PhoneCardLayout.macCardScale(forWidth: 600, isPad: true)) > 1.05)
-        #expect(try #require(PhoneCardLayout.macCardScale(forWidth: 600, isPad: true)) < 1.15)
-        #expect(PhoneCardLayout.macCardScale(forWidth: 820, isPad: true) == 1.4)
-        #expect(PhoneCardLayout.macCardScale(forWidth: 1032, isPad: true) == 1.4)
-        for width in stride(from: CGFloat(600), through: 1400, by: 50) {
-            let scale = try #require(PhoneCardLayout.macCardScale(forWidth: width, isPad: true))
-            #expect(scale >= 1 && scale <= 1.4)
-            // The card with its margins fits the width.
-            #expect((PopoverSize.referenceWidth - 32) * scale + 2 * PhoneLayout.padding <= width + 0.5)
-        }
+        #expect(PhoneCardLayout.padMetrics(forWidth: 600, isPad: true) != nil)
+        #expect(!layout(440).showsPanel && layout(820).showsPanel)
     }
 
     /// W26: at every iPad width, in every state, the card is no wider than the screen.
@@ -262,6 +265,9 @@ struct PadLayoutTests {
             ("long note", layout(width, note: PhoneSamples.longNote)),
             ("year", layout(width, period: .year(try GraphLayoutTests.pastYear()), selected: 2025)),
             ("failed year", layout(width, period: .failedYear(2023, message: TrackerError.offline.pastYearMessage(2023)), selected: 2023)),
+            ("no activity list", layout(width, activity: [])),
+            ("quiet month", layout(width, activity: [ActivityMonth(title: "October 2026", groups: [])])),
+            ("long repository names", layout(width, activity: PadLayoutTests.longMonths)),
         ]
         for (name, view) in states {
             let size = PhoneRender.size(of: view.padding(PhoneLayout.padding), width: width)
@@ -270,12 +276,25 @@ struct PadLayoutTests {
         }
     }
 
-    @Test(arguments: [CGFloat(820), 1032], [false, true])
+    /// The panel alone, at the narrowest and widest it gets: a row is measured by itself, because a
+    /// row inside a stack that clips would hide being too wide (L140).
+    @Test(arguments: [CGFloat(320), 420, 498, 878])
+    func thePanelAndItsLongestRowFitTheirWidth(width: CGFloat) {
+        for months in [PadLayoutTests.months, PadLayoutTests.longMonths, []] {
+            let size = PhoneRender.size(of: RecentActivityPanel(months: months, theme: .green), width: width)
+            #expect(size.width <= width + 0.5, "the panel wants \(size.width) pt in \(width) pt")
+            #expect(size.height > 60)
+        }
+    }
+
+    @Test(arguments: [CGFloat(820), 1032, 1194, 1366], [false, true])
     func pictures(width: CGFloat, dark: Bool) throws {
         let states: [(String, PhoneCardLayout)] = [
             ("ipad-card", layout(width)),
             ("ipad-card-offline", layout(width, note: "Offline, showing data from 2 hr ago.")),
             ("ipad-card-year-2025", layout(width, period: .year(try GraphLayoutTests.pastYear()), selected: 2025)),
+            ("ipad-card-no-activity-list", layout(width, activity: [])),
+            ("ipad-card-long-names", layout(width, activity: PadLayoutTests.longMonths)),
         ]
         for (name, view) in states {
             let data = try PhoneRender.save(view.padding(PhoneLayout.padding), name: name, width: width, minHeight: 800, dark: dark)

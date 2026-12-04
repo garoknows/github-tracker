@@ -110,12 +110,19 @@ public struct PhoneCardPage: View {
             let now = fixedClock?.now ?? Date()
             let today = fixedClock?.today ?? CivilDate(now)
             let isCurrent = model.current == login
-            PhoneCardLayout(width: width, snapshot: snapshot, theme: model.theme, today: today,
-                            offlineMessage: model.offlineMessage(for: login, now: now), now: now,
-                            openSettings: openSettings,
-                            period: isCurrent ? period : .lastYear,
-                            yearPicker: yearPicker(selected: isCurrent ? model.selectedYear : nil),
-                            retryYear: { Task { await model.selectYear(model.selectedYear) } })
+            let layout = PhoneCardLayout(width: width, snapshot: snapshot, theme: model.theme, today: today,
+                                         offlineMessage: model.offlineMessage(for: login, now: now), now: now,
+                                         openSettings: openSettings,
+                                         period: isCurrent ? period : .lastYear,
+                                         yearPicker: yearPicker(selected: isCurrent ? model.selectedYear : nil),
+                                         retryYear: { Task { await model.selectYear(model.selectedYear) } },
+                                         activity: model.activityMonths(for: login), open: { model.open($0) })
+            layout
+                // The iPad's panel also shows the month before: one small download, only when the
+                // panel is on screen for the person being looked at.
+                .task(id: isCurrent && layout.showsPanel) {
+                    if isCurrent && layout.showsPanel { await model.loadEarlierActivity(for: login) }
+                }
         } else if model.refreshing.contains(login) || model.results[login] == nil {
             ProgressView(AppWords.loading(login))
                 .font(PhoneLayout.font("message"))
@@ -156,7 +163,7 @@ public struct PhoneCardPage: View {
 }
 
 /// Picks the layout for the room there is: the iPhone layout when narrow; on an iPad's wide screen,
-/// the Mac card itself.
+/// the card drawn as large as the room allows with the "Recent Activity" panel beside or under it.
 public struct PhoneCardLayout: View {
     let width: CGFloat
     let snapshot: ProfileSnapshot
@@ -170,12 +177,18 @@ public struct PhoneCardLayout: View {
     let retryYear: (() -> Void)?
     /// True on an iPad. An iPhone always gets the iPhone layout, on its side too.
     let isPad: Bool
+    /// The months for the iPad's panel, newest first.
+    let activity: [ActivityMonth]
+    let open: (URL) -> Void
 
     /// - Parameter isPad: nil asks the device; tests and pictures say which they mean.
     public init(width: CGFloat, snapshot: ProfileSnapshot, theme: ColorTheme, today: CivilDate = CivilDate(Date()),
                 offlineMessage: String? = nil, now: Date = Date(), openSettings: (() -> Void)? = nil,
                 period: ProfileCardView.Period = .lastYear, yearPicker: YearPickerView? = nil,
-                retryYear: (() -> Void)? = nil, isPad: Bool? = nil) {
+                retryYear: (() -> Void)? = nil, isPad: Bool? = nil, activity: [ActivityMonth] = [],
+                open: @escaping (URL) -> Void = { _ in }) {
+        self.activity = activity
+        self.open = open
         self.isPad = isPad ?? (UIDevice.current.userInterfaceIdiom == .pad)
         self.width = width
         self.snapshot = snapshot
@@ -189,25 +202,34 @@ public struct PhoneCardLayout: View {
         self.retryYear = retryYear
     }
 
-    /// How large the Mac card is drawn at this width (1 is its 520 pt design, up to 1.4), or nil for
-    /// the iPhone layout: any iPhone (upright or on its side), or an iPad app in a narrow split view.
-    public static func macCardScale(forWidth width: CGFloat, isPad: Bool) -> CGFloat? {
-        guard isPad, width >= PhoneLayout.cardLayoutMinWidth else { return nil }
-        let room = width - 2 * PhoneLayout.padding
-        return min(PopoverSize.maxScale, max(1, room / PopoverSize.referenceWidth))
+    /// The iPad sizes at this width, or nil for the iPhone layout: any iPhone (upright or on its
+    /// side), or an iPad app in a narrow split view.
+    public static func padMetrics(forWidth width: CGFloat, isPad: Bool) -> PadLayout.Metrics? {
+        isPad ? PadLayout.metrics(width: width) : nil
     }
 
+    /// True when this layout shows the "Recent Activity" panel (the iPad layout).
+    var showsPanel: Bool { Self.padMetrics(forWidth: width, isPad: isPad) != nil }
+
     public var body: some View {
-        if let scale = Self.macCardScale(forWidth: width, isPad: isPad) {
-            // iPad: the Mac card itself, centered. On the Mac it sits in a popover 520 pt wide at
-            // scale 1 with 16 pt around it, so the card is that much narrower.
-            ProfileCardView(snapshot: snapshot, theme: theme, today: today, offlineMessage: offlineMessage, now: now,
-                            openSettings: openSettings, period: period, yearPicker: yearPicker, retryYear: retryYear,
-                            layout: CardLayout(scale: scale, showsOverview: true))
-                .environment(\.uiScale, scale)
-                .frame(width: (PopoverSize.referenceWidth - 32) * scale)
-                .padding(.top, 8 * scale)
-                .frame(maxWidth: .infinity)
+        if let m = Self.padMetrics(forWidth: width, isPad: isPad) {
+            // iPad: the shared card, with six tiles, as large as the room allows.
+            let card = ProfileCardView(snapshot: snapshot, theme: theme, today: today, offlineMessage: offlineMessage, now: now,
+                                       openSettings: openSettings, period: period, yearPicker: yearPicker, retryYear: retryYear,
+                                       layout: CardLayout(scale: m.scale, showsOverview: true), sixTiles: true)
+                .environment(\.uiScale, m.scale)
+                .frame(width: m.cardWidth)
+            let panel = RecentActivityPanel(months: activity, theme: theme, open: open)
+                .frame(width: m.panelWidth)
+            Group {
+                if m.panelBeside {
+                    HStack(alignment: .top, spacing: PadLayout.gap) { card; panel }
+                } else {
+                    VStack(spacing: PadLayout.gap) { card; panel }
+                }
+            }
+            .padding(.top, 8)
+            .frame(maxWidth: .infinity)
         } else {
             PhoneCardView(snapshot: snapshot, theme: theme, today: today, offlineMessage: offlineMessage, now: now,
                           openSettings: openSettings, period: period, yearPicker: yearPicker, retryYear: retryYear)

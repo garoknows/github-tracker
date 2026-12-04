@@ -102,6 +102,16 @@ final class AppWalkTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
     }
 
+    /// Waits up to 10 seconds for the screen to turn dark (or light): a device's own switch takes
+    /// longer on some simulators than on others (1.5 s was enough on an iPhone, not on an iPad).
+    private func screenBecomes(dark: Bool) throws -> Bool {
+        for _ in 0..<20 {
+            if try Pictures.screenIsDark() == dark { return true }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return false
+    }
+
     /// A new install is dark even on a device set to light, and Settings still offers the other two.
     func testANewInstallIsDarkAndSettingsChangesIt() throws {
         XCUIDevice.shared.appearance = .light
@@ -119,12 +129,12 @@ final class AppWalkTests: XCTestCase {
         choose(appearance: "System", in: app)
         XCTAssertFalse(try Pictures.screenIsDark(), "System on a light device")
         XCUIDevice.shared.appearance = .dark
-        Thread.sleep(forTimeInterval: 1.5)
-        XCTAssertTrue(try Pictures.screenIsDark(), "System on a dark device")
+        XCTAssertTrue(try screenBecomes(dark: true), "System on a dark device")
 
         choose(appearance: "Dark", in: app)
         XCUIDevice.shared.appearance = .light
-        Thread.sleep(forTimeInterval: 1.5)
+        // Give the device's own switch time to arrive, then check the app did not follow it.
+        Thread.sleep(forTimeInterval: 4)
         XCTAssertTrue(try Pictures.screenIsDark(), "Dark was chosen in Settings")
     }
 
@@ -152,6 +162,35 @@ final class AppWalkTests: XCTestCase {
         let counts = try Pictures.colorCounts(picture.image)
         XCTAssertGreaterThan(counts.green, counts.total / 20, "the icon has no green squares: \(counts)")
         XCTAssertGreaterThan(counts.dark, counts.total / 5, "the icon has no dark tile: \(counts)")
+    }
+
+    /// iPad: the "Recent Activity" panel is on screen, under the card upright and beside it on its
+    /// side. An iPhone has no panel.
+    func testRecentActivityPanelOnIPadOnly() throws {
+        let app = launch("-sampleData")
+        XCTAssertTrue(text(app, containing: "@mira-builds").waitForExistence(timeout: 30))
+        let title = app.staticTexts["Recent Activity"]
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            XCTAssertFalse(title.exists, "the iPhone layout should have no Recent Activity panel")
+            return
+        }
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "Created 37 commits in 3 repositories").exists)
+        // The month before arrives a moment later (in the real app, from one more download).
+        XCTAssertTrue(text(app, containing: "Created 58 commits in 2 repositories").waitForExistence(timeout: 10))
+        try Pictures.save("40-recent-activity-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        try Pictures.save("41-recent-activity-landscape")
+        XCUIDevice.shared.appearance = .light
+        choose(appearance: "Light", in: app)
+        try Pictures.save("42-recent-activity-landscape-light")
+        // The third made-up person has a quiet month.
+        swipe(app, toNext: true)
+        swipe(app, toNext: true)
+        XCTAssertTrue(text(app, containing: "No public activity in").waitForExistence(timeout: 10))
+        try Pictures.save("43-recent-activity-quiet-month")
     }
 
     /// The card with three favorites: light, dark, scrolled down, and on its side.

@@ -328,10 +328,21 @@ public struct ProfileCardView: View {
         let subtitle: String
     }
 
-    /// The tiles in one row, at every size: five on the Mac, six on an iPad.
+    /// The tiles row by row: the Mac's five in one row; the iPad's six in two rows of three, so each
+    /// label keeps its full size (six in one row would squeeze "Longest Streak").
+    var tileRows: [[Tile]] {
+        guard sixTiles else { return [tileItems] }
+        let items = sixTileItems
+        return [Array(items.prefix(3)), Array(items.dropFirst(3))]
+    }
+
     private var tiles: some View {
-        HStack(spacing: 6 * ui) {
-            ForEach(sixTiles ? sixTileItems : tileItems, id: \.title) { StatTile($0.title, value: $0.value, subtitle: $0.subtitle, theme: theme) }
+        VStack(spacing: 6 * ui) {
+            ForEach(tileRows, id: \.self) { row in
+                HStack(spacing: 6 * ui) {
+                    ForEach(row, id: \.title) { StatTile($0.title, value: $0.value, subtitle: $0.subtitle, theme: theme) }
+                }
+            }
         }
     }
 
