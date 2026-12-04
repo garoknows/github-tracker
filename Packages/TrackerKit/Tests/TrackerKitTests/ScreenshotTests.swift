@@ -25,16 +25,16 @@ struct ScreenshotTests {
             fetchedAt: fetched)
     }
 
-    /// Fictional people, like the mockup's sample profiles.
+    /// Made-up profiles with no display name, like the website demo's sample profiles.
     static func mira() -> ProfileSnapshot {
-        let s = SampleData.snapshot(login: "mira-builds", name: "Mira Patel", today: today, seed: 42)
+        let s = SampleData.snapshot(login: "mira-builds", name: "mira-builds", today: today, seed: 42)
         return ProfileSnapshot(profile: s.profile, calendar: s.calendar,
                                overview: .available(ActivityOverview(commits: 62, issues: 14, pullRequests: 16, codeReview: 8), source: .publicProfile),
                                fetchedAt: fetched)
     }
 
     static func theo() -> ProfileSnapshot {
-        let s = SampleData.snapshot(login: "nightshift-dev", name: "Theo Novak", today: today, seed: 99)
+        let s = SampleData.snapshot(login: "nightshift-dev", name: "nightshift-dev", today: today, seed: 99)
         return ProfileSnapshot(profile: s.profile, calendar: s.calendar, overview: .off, fetchedAt: fetched)
     }
 

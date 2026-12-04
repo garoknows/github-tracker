@@ -68,7 +68,7 @@ nav.tabs a:hover{background:var(--surface-2)}
 nav.tabs a[aria-current="page"]{background:var(--surface-2); box-shadow:inset 0 -2px 0 #fd8c73}
 nav.tabs a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 
-section.view{padding-block:32px 64px}
+section.view{padding-block:32px 28px}
 h1,h2,h3{font-family:var(--display); text-wrap:balance; letter-spacing:-.015em; line-height:1.2}
 h1{font-size:clamp(26px,4vw,36px); margin:0 0 8px; font-weight:800}
 h2{font-size:22px; margin:40px 0 10px; font-weight:700}
@@ -272,6 +272,7 @@ svg.quad text.pct{fill:var(--m-fg); font-weight:600}
 pre{background:var(--code-bg); border:1px solid var(--border); border-radius:8px; padding:10px 12px; overflow-x:auto; font-family:var(--mono); font-size:13px; margin:8px 0}
 code{font-family:var(--mono); font-size:.92em; background:var(--code-bg); border:1px solid var(--border); border-radius:4px; padding:0 4px}
 pre code{border:0; padding:0; background:none}
+.step code, .callout code{overflow-wrap:anywhere}
 .copyrow{position:relative}
 .copybtn{position:absolute; top:6px; right:6px; font:inherit; font-size:11.5px; border:1px solid var(--border); background:var(--surface); color:var(--fg); border-radius:5px; padding:2px 8px; cursor:pointer}
 details{border:1px solid var(--border); border-radius:8px; padding:8px 12px; background:var(--surface); margin:8px 0}
@@ -302,8 +303,15 @@ summary{cursor:pointer; font-weight:600}
 }
 @media (max-width: 1000px){ .facts{grid-template-columns:1fr} }
 @media (max-width: 700px){ .news a{margin-left:0} }
+/* Phones: the name on one line, the four links on the next, never a link alone on a third. */
+@media (max-width: 560px){
+  header.top .wrap{gap:6px 16px; padding-block:10px 8px}
+  nav.tabs{margin-left:-8px; flex:1 0 100%; flex-wrap:nowrap; gap:2px}
+  nav.tabs a{padding:6px 8px; white-space:nowrap}
+  nav.tabs .wide{display:none}
+}
 @media (max-width: 860px){
-  .step{grid-template-columns:1fr}
+  .step{grid-template-columns:minmax(0,1fr)}
   .stats{grid-template-columns:repeat(3, minmax(0,1fr))}
 }
 @media (max-width: 480px){ .stats{grid-template-columns:repeat(2, minmax(0,1fr))} .menubar .left span:nth-child(n+4){display:none} }
@@ -326,9 +334,9 @@ summary{cursor:pointer; font-weight:600}
   <div class="wrap">
     <div class="brand"><span class="mark" aria-hidden="true" id="brandMark"></span>Tracker for GitHub</div>
     <nav class="tabs" aria-label="Sections">
-      <a href="#demo" data-view="demo">UI demo</a>
-      <a href="#install" data-view="install">Install guide</a>
-      <a href="https://github.com/garoknows/github-tracker">Source on GitHub</a>
+      <a href="#demo" data-view="demo">Demo</a>
+      <a href="#install" data-view="install">Install<span class="wide"> guide</span></a>
+      <a href="https://github.com/garoknows/github-tracker">Source<span class="wide"> on GitHub</span></a>
       <a href="https://github.com/sponsors/garoknows"><span aria-hidden="true" style="color:#bf3989">♥</span> Sponsor</a>
     </nav>
   </div>
@@ -395,7 +403,7 @@ summary{cursor:pointer; font-weight:600}
 
     <h2>What it does</h2>
     <div class="facts">
-      <div class="fact"><b>No login needed</b>Anyone's public squares, totals and streaks, read from their GitHub profile.</div>
+      <div class="fact"><b>No login needed</b>Public profiles load without signing in: squares, totals and streaks.</div>
       <div class="fact"><b>Activity overview</b>GitHub's four-way chart of commits, issues, pull requests and code review.</div>
       <div class="fact"><b>Past years</b>Buttons under the graph open any of the last four calendar years.</div>
       <div class="fact"><b>Desktop widgets</b>Small, Medium and Large. ◀ ▶ buttons flip favorites, as Mac widgets can't be swiped.</div>
@@ -596,7 +604,7 @@ summary{cursor:pointer; font-weight:600}
 </section>
 
 </main>
-<footer style="border-top:1px solid var(--border);margin-top:40px;padding:22px 0 40px;color:var(--muted);font-size:13px">
+<footer style="border-top:1px solid var(--border);margin-top:12px;padding:22px 0 40px;color:var(--muted);font-size:13px">
   <div class="wrap">Tracker for GitHub is free, open-source software (<a href="https://github.com/garoknows/github-tracker/blob/main/LICENSE">MIT</a>) by <a href="https://github.com/garoknows">@garoknows</a>.
   It is an independent project, not affiliated with, endorsed by, or sponsored by GitHub, Inc. "GitHub" is a trademark of GitHub, Inc.
   · <a href="https://github.com/garoknows/github-tracker/issues">Report an issue</a> · <a href="https://github.com/sponsors/garoknows">Sponsor</a> · <a href="https://github.com/garoknows/github-tracker/blob/main/SECURITY.md">Privacy &amp; security</a></div>
@@ -660,8 +668,8 @@ function computeStats(days){
 }
 var profiles = [
   makeProfile({user:"garoknows", name:null, days:garoDays(), quad:{commits:49, issues:43, prs:8, review:0}, color:"#24292f", note:"Sample shaped like your profile"}),
-  makeProfile({user:"mira-builds", name:"Mira Patel", days:steadyDays("mira-builds", .82, 14, .35), quad:{commits:62, issues:14, prs:16, review:8}, note:"Fictional sample profile"}),
-  makeProfile({user:"nightshift-dev", name:"Theo Novak", days:steadyDays("nightshift-dev", .32, 6, 2.6), quad:null, quadReason:"off", note:"Fictional sample profile"})
+  makeProfile({user:"mira-builds", name:null, days:steadyDays("mira-builds", .82, 14, .35), quad:{commits:62, issues:14, prs:16, review:8}, note:"Made-up sample profile"}),
+  makeProfile({user:"nightshift-dev", name:null, days:steadyDays("nightshift-dev", .32, 6, 2.6), quad:null, quadReason:"off", note:"Made-up sample profile"})
 ];
 var primary = 0;
 

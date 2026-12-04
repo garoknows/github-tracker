@@ -1,5 +1,5 @@
 // Draws site/og.png, the 1200x630 picture that shows when a link to the website is shared.
-// It is made from the website's own demo (sample data only), offscreen, with a fixed clock.
+// It is made from the website's own demo (its first sample card), offscreen, with a fixed clock.
 // Run again after changing the demo's look:
 //   swift tools/render-og-image.swift site/index.html site/og.png
 import AppKit
@@ -30,7 +30,6 @@ let args = CommandLine.arguments
                   document.documentElement.setAttribute('data-theme', 'dark');
                   document.querySelector('[data-ap=dark]').click();
                   var st = document.createElement('style'); st.textContent = '.track{transition:none !important}'; document.head.appendChild(st);
-                  document.querySelector('[data-act=next]').click();
                   var stage = document.createElement('div');
                   stage.className = 'mock'; stage.setAttribute('data-appearance', 'dark');
                   stage.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:630px;z-index:9999;border-radius:0;padding:0;min-width:0';
@@ -50,7 +49,7 @@ let args = CommandLine.arguments
                   holder.style.cssText = 'position:absolute;right:20px;top:50px';
                   holder.appendChild(pop); stage.appendChild(holder);
                   document.body.appendChild(stage);
-                  return pop.getBoundingClientRect().width + 'x' + pop.getBoundingClientRect().height + ' ' + pop.querySelector('.slide:nth-child(2) .name').textContent;
+                  return pop.getBoundingClientRect().width + 'x' + pop.getBoundingClientRect().height + ' ' + pop.querySelector('.slide .name').textContent + ' | ' + pop.querySelector('.slide .pill').textContent;
                 })()
                 """
                 print("composed: \(try await self.web.evaluateJavaScript(compose) ?? "nil")")
