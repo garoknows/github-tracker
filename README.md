@@ -5,7 +5,7 @@
 <h1 align="center">Tracker for GitHub</h1>
 
 <p align="center">
-  Your GitHub year, right in your menu bar. Your streak, your year and your favorite developers, one click away.<br>
+  Your GitHub Year, Right In Your Menu Bar. Your streak, your year, and your favorite developers. One click away.<br>
   Free, private, open source, no account.
 </p>
 

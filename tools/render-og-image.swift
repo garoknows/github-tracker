@@ -39,8 +39,8 @@ let args = CommandLine.arguments
                   var text = document.createElement('div');
                   text.style.cssText = 'position:absolute;left:52px;top:158px;width:580px;color:#fff';
                   text.innerHTML = '<div style="display:flex;align-items:center;gap:12px;font-family:var(--display);font-weight:700;font-size:26px;margin-bottom:26px">' + document.querySelector('.brand').innerHTML + '</div>'
-                    + '<div style="font-family:var(--display);font-weight:800;font-size:49px;line-height:1.12;letter-spacing:-.02em;white-space:nowrap">Your GitHub year,<br>right in your menu bar</div>'
-                    + '<div style="font-size:24px;line-height:1.4;margin-top:22px;color:#d7e3df">Your streak, your year and your favorite developers, one click away.</div>'
+                    + '<div style="font-family:var(--display);font-weight:800;font-size:49px;line-height:1.12;letter-spacing:-.02em;white-space:nowrap">Your GitHub Year,<br>Right In Your Menu Bar</div>'
+                    + '<div style="font-size:24px;line-height:1.4;margin-top:22px;color:#d7e3df">Your streak, your year, and your favorite developers.<br>One click away.</div>'
                     + '<div style="font-size:19px;margin-top:26px;color:#d7e3df;opacity:.85">Free Mac app · private · no account</div>';
                   stage.appendChild(text);
                   var mark = text.querySelector('.mark'); if (mark){ mark.style.transform = 'scale(1.5)'; mark.style.margin = '0 8px 0 6px'; }
