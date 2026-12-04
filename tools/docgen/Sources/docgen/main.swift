@@ -267,7 +267,7 @@ func paginate(_ blocks: [Block], docs: URL) -> [[Block]] {
 @MainActor
 func renderPDF(_ pages: [[Block]], docs: URL, to url: URL) {
     var box = CGRect(origin: .zero, size: page)
-    let info: [String: Any] = [kCGPDFContextTitle as String: "Install and use Tracker for GitHub",
+    let info: [String: Any] = [kCGPDFContextTitle as String: "Install And Use Tracker for GitHub",
                                kCGPDFContextCreator as String: "Tracker for GitHub docgen"]
     guard let ctx = CGContext(url as CFURL, mediaBox: &box, info as CFDictionary) else {
         fatalError("Can't create the PDF at \(url.lastPathComponent)")
