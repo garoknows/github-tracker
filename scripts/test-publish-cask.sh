@@ -4,6 +4,9 @@
 # release, a missing release, a missing token, a cask that is already newer and a failed push.
 # Runs in CI. Usage: scripts/test-publish-cask.sh
 set -uo pipefail
+# Never touch a real repository: ignore any git folder or settings handed down by the caller.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 SCRIPT="$ROOT/scripts/publish-cask.sh"
@@ -33,7 +36,7 @@ case "\$1 \$2" in
     for a in "\$@"; do [ "\$prev" = "--dir" ] && dir="\$a"; prev="\$a"; done
     mkdir -p "\$dir"
     published="$SHA"; [ "\$SCENARIO" = mismatch ] && published="$OTHER_SHA"
-    { echo "\$published  Tracker-for-GitHub-$VERSION.dmg"; echo "$OTHER_SHA  Tracker-for-GitHub-$VERSION.zip"; } > "\$dir/SHA256SUMS.txt"
+    { [ "\$SCENARIO" = nodmgline ] || echo "\$published  Tracker-for-GitHub-$VERSION.dmg"; echo "$OTHER_SHA  Tracker-for-GitHub-$VERSION.zip"; } > "\$dir/SHA256SUMS.txt"
     exit 0 ;;
   "auth setup-git") exit 0 ;;
 esac
@@ -60,9 +63,12 @@ case "\$sub" in
     case "\$SCENARIO" in
       current) "$ROOT/scripts/update-cask.sh" "\$dir/Casks/tracker-for-github.rb" "$VERSION" "$SHA" > /dev/null ;;
       newer)   "$ROOT/scripts/update-cask.sh" "\$dir/Casks/tracker-for-github.rb" "9.10.0" "$OTHER_SHA" > /dev/null ;;
+      wrongsha) "$ROOT/scripts/update-cask.sh" "\$dir/Casks/tracker-for-github.rb" "$VERSION" "$OTHER_SHA" > /dev/null ;;
+      betacask) "$ROOT/scripts/update-cask.sh" "\$dir/Casks/tracker-for-github.rb" "$VERSION-beta.1" "$OTHER_SHA" > /dev/null ;;
+      nocask)  mv "\$dir/Casks/tracker-for-github.rb" "\$dir/Casks/something-else.rb" ;;
     esac
     "$REAL_GIT" -C "\$dir" add -A && "$REAL_GIT" -C "\$dir" -c user.name=t -c user.email=t@example.invalid commit -q -m first
-    cp "\$dir/Casks/tracker-for-github.rb" "$OUT/cask-before.rb"
+    cp "\$dir/Casks/"*.rb "$OUT/cask-before.rb"
     exit \$? ;;
   push)
     echo "git \$* | token=\$who" >> "$OUT/calls"
@@ -154,6 +160,34 @@ run newer "$VERSION" "$SHA"
 check "cask already newer: fails" isnt "$RC" 0
 check "cask already newer: no new commit" is "$(commits)" 1
 check "cask already newer: no push" is "$(pushes)" 0
+
+# Same version but the wrong checksum in the cask (a hand edit gone wrong): repaired like a normal update.
+run wrongsha "$VERSION" "$SHA"
+check "right version, wrong sha256: succeeds" is "$RC" 0
+check "right version, wrong sha256: sha256 corrected" has "^  sha256 \"$SHA\"$" "$CASK"
+check "right version, wrong sha256: pushed once" is "$(pushes)" 1
+
+# The release's SHA256SUMS.txt has no line for the DMG: refuse.
+run nodmgline "$VERSION" "$SHA"
+check "no DMG line in SHA256SUMS.txt: fails" isnt "$RC" 0
+check "no DMG line in SHA256SUMS.txt: no push" is "$(pushes)" 0
+
+# The tap has no cask file for this app: refuse.
+run nocask "$VERSION" "$SHA"
+check "tap without the cask file: fails" isnt "$RC" 0
+check "tap without the cask file: no push" is "$(pushes)" 0
+
+# A beta or other pre-release never goes to Homebrew: nothing is called, and the job still passes.
+run normal "$VERSION-beta.1" "$SHA"
+check "pre-release: job passes" is "$RC" 0
+check "pre-release: says the cask is left alone" has "pre-release" "$OUT/log"
+check "pre-release: nothing called" is "$(wc -l < "$OUT/calls" | tr -d ' ')" 0
+
+# A cask that somehow holds a pre-release of this version is replaced by the finished version.
+run betacask "$VERSION" "$SHA"
+check "cask holds a pre-release of this version: succeeds" is "$RC" 0
+check "cask holds a pre-release of this version: now the finished version" has "^  version \"$VERSION\"$" "$CASK"
+check "cask holds a pre-release of this version: pushed once" is "$(pushes)" 1
 
 # The push itself fails: the job fails, so "Re-run failed jobs" can try again.
 run pushfails "$VERSION" "$SHA"

@@ -4,6 +4,8 @@
 # answers for a token that may write. The release workflow runs this in dry runs and in real
 # releases, so a bad token is found before a release depends on it.
 # The token is read from TAP_TOKEN and is never printed.
+# "Changes nothing" is about the tap. Meant for the release workflow: on your own computer,
+# "gh auth setup-git" below would make gh the sign-in helper in your global git settings.
 # Usage: TAP_TOKEN=... scripts/check-tap-token.sh      (tested by scripts/test-check-tap-token.sh)
 set -uo pipefail
 TAP_REPO="garoknows/homebrew-tap"

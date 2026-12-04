@@ -11,8 +11,13 @@ url="$2"
 scan="$(git config --get hooks.prepushScan || true)"
 
 if [ -z "$scan" ]; then
-  case "${url%.git}" in
-    *github.com[:/]garoknows/github-tracker)
+  # Any address whose path is the main repository's, whatever the host is written as (https, ssh,
+  # ssh with a port, an ssh host nickname), in any letter case, with or without ".git" or a slash.
+  path="$(printf '%s' "$url" | tr '[:upper:]' '[:lower:]')"
+  path="${path%/}"; path="${path%.git}"
+  case "$path" in
+    *[:/]garoknows/github-tracker)
+      [ -d "$url" ] && exit 0   # a folder on this computer, not GitHub
       echo "pre-push: pushes to the main repository need the maintainer's local check." >&2
       echo "pre-push: set it with: git config hooks.prepushScan /full/path/to/check.sh" >&2
       exit 1

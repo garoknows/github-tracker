@@ -315,7 +315,7 @@ summary{cursor:pointer; font-weight:600}
         <div class="menubar">
           <div class="left"><span class="apple"></span><span style="font-weight:600">Finder</span><span>File</span><span>Edit</span><span>View</span><span>Window</span></div>
           <div class="right">
-            <button type="button" class="mb-icon on" id="mbIcon" aria-label="Tracker for GitHub, last 7 days" aria-expanded="true" aria-haspopup="menu"></button>
+            <button type="button" class="mb-icon on" id="mbIcon" aria-label="Tracker for GitHub, last 7 days" aria-expanded="true"></button>
             <span aria-hidden="true">◐</span>
             <span id="clock">Mon 9:41 AM</span>
           </div>
@@ -723,17 +723,22 @@ function renderPopover(){
   html += '<div class="pv-foot"><button type="button" class="btn" data-act="add">＋ Add</button><button type="button" class="btn" data-act="refresh">↻ Refresh</button><button type="button" class="btn" data-act="open">Open on GitHub ↗</button><span class="spacer"></span><button type="button" class="btn ghost" data-act="settings">Settings</button>'+(sizeIsCustom() ? '<button type="button" class="btn ghost" data-act="resetSize">Reset</button>' : '')+'<button type="button" class="btn ghost" data-act="quit">Quit</button></div>';
   var pct = Math.round(state.scale*100);
   html += '<button type="button" class="grip" id="grip" role="slider" aria-label="Popover size" aria-valuemin="60" aria-valuemax="140" aria-valuenow="'+pct+'" aria-valuetext="'+pct+'%'+(state.showOverview ? '' : ', chart hidden')+'" title="Drag to resize. Drag up to hide the chart."><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M11 1 1 11M11 5 5 11M11 9 9 11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg></button>';
+  var typed = document.getElementById("addInput"); typed = typed ? typed.value : "";
   pop.innerHTML = html;
   applyScale();
-  var inp = document.getElementById("addInput"); if (inp) inp.focus();
+  var inp = document.getElementById("addInput"); if (inp){ inp.value = typed; if (!rzKeepFocus) inp.focus(); }
 }
 /* Like the app: the whole card scales together, 60% to 140%. Settings keeps its usual size. */
-var MIN_SCALE = 0.6, MAX_SCALE = 1.4;
+var MIN_SCALE = 0.6, MAX_SCALE = 1.4, rzKeepFocus = false;
 function sizeIsCustom(){ return Math.abs(state.scale - state.defaultScale) > 0.001 || !state.showOverview; }
 /* A transform, not CSS zoom: browsers hold small text at a minimum size under zoom, which would break the proportions.
    The margins give back (or take) the room the scaled card no longer (or newly) needs. */
 function applyScale(){
-  var k = state.view === "card" ? state.scale : 1;
+  if (document.getElementById("popWrap").hidden) return;   /* nothing to measure while closed */
+  pop.style.transform = ""; pop.style.marginLeft = ""; pop.style.marginBottom = "";
+  /* never wider than the room there is (phones): the grip must stay reachable */
+  var room = document.getElementById("popWrap").parentNode.clientWidth - 32, fit = pop.offsetWidth ? room / pop.offsetWidth : 1;
+  var k = state.view === "card" ? Math.min(state.scale, Math.max(MIN_SCALE, fit)) : 1;
   pop.style.transformOrigin = "top right";
   pop.style.transform = k === 1 ? "" : "scale("+k+")";
   pop.style.marginLeft = k === 1 ? "" : (-(1-k)*pop.offsetWidth)+"px";
@@ -826,7 +831,7 @@ document.addEventListener("click", function(e){
   if (!b || b.getAttribute("data-act") !== "menuQuit") closeMenu();
   if (!b) return;
   var act = b.getAttribute("data-act");
-  if (b.id === "mbIcon"){ var w = document.getElementById("popWrap"); w.hidden = !w.hidden; b.classList.toggle("on", !w.hidden); b.setAttribute("aria-expanded", !w.hidden); return; }
+  if (b.id === "mbIcon"){ var w = document.getElementById("popWrap"); w.hidden = !w.hidden; b.classList.toggle("on", !w.hidden); b.setAttribute("aria-expanded", !w.hidden); applyScale(); return; }
   if (b.hasAttribute("data-go")){ go(+b.getAttribute("data-go")); return; }
   if (b.hasAttribute("data-year")){ var yp = profiles[+b.getAttribute("data-pi")], yv = b.getAttribute("data-year"); yp.sel = yv === "" ? null : +yv; renderPopover(); return; }
   if (b.hasAttribute("data-w")){ var k = b.getAttribute("data-w"); state.widgetIdx[k] = (state.widgetIdx[k] + (+b.getAttribute("data-dir")) + profiles.length) % profiles.length; renderWidgets(); return; }
@@ -879,7 +884,10 @@ window.addEventListener("pointermove", function(e){
   var dy = e.clientY - rz.y, show = rz.shown ? dy > -95*rz.scale : dy > 30;
   if (show !== state.showOverview){ state.showOverview = show; renderPopover(); }
 });
-window.addEventListener("pointerup", function(){ if (!rz) return; rz = null; renderPopover(); });
+function endResize(){ if (!rz) return; rz = null; rzKeepFocus = true; renderPopover(); rzKeepFocus = false; }
+window.addEventListener("pointerup", endResize);
+window.addEventListener("pointercancel", endResize);
+window.addEventListener("blur", endResize);
 
 /* swipe: drag, trackpad wheel, keyboard */
 var drag = null;
@@ -894,7 +902,7 @@ pop.addEventListener("keydown", function(e){
   e.preventDefault(); e.stopImmediatePropagation();
   if (k === "ArrowLeft") setScale(state.scale - .05); if (k === "ArrowRight") setScale(state.scale + .05);
   if (k === "ArrowUp") state.showOverview = false; if (k === "ArrowDown") state.showOverview = true;
-  renderPopover(); document.getElementById("grip").focus();
+  rzKeepFocus = true; renderPopover(); rzKeepFocus = false; document.getElementById("grip").focus();
 });
 pop.addEventListener("keydown", function(e){ if (state.view !== "card" || e.target.tagName === "INPUT") return; if (e.key === "ArrowRight"){ go(state.idx+1); e.preventDefault(); } if (e.key === "ArrowLeft"){ go(state.idx-1); e.preventDefault(); } });
 
@@ -926,6 +934,7 @@ new MutationObserver(renderAll).observe(document.documentElement, {attributes:tr
 
 brandMarks(); renderAll();
 window.addEventListener("load", applyScale);
+window.addEventListener("resize", applyScale);
 try { document.fonts.ready.then(applyScale); } catch(_){}
 })();
 </script>

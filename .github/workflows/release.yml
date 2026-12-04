@@ -226,21 +226,31 @@ jobs:
           name: release-files
           path: dist
 
-      # A release that already exists is left exactly as it is, so this job can be re-run safely.
+      # A finished release that already exists is left exactly as it is, so this job can be re-run
+      # safely. A draft, or one without its DMG and checksums (an upload that was cut short), is a
+      # failure to look at by hand, never a quiet success. Versions like 1.2.3-beta.1 are marked
+      # as pre-releases, so they never become "Latest".
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            echo "::notice::Release $GITHUB_REF_NAME already exists. It was not created again or changed."
+          if STATE="$(gh release view "$GITHUB_REF_NAME" --json isDraft,assets --jq '[(.isDraft|tostring)] + [.assets[].name] | join(" ")' 2> /dev/null)"; then
+            case " $STATE " in *" true "*) echo "::error::Release $GITHUB_REF_NAME exists but is a draft. Publish or delete it by hand, then re-run."; exit 1 ;; esac
+            for f in "Tracker-for-GitHub-$VERSION.dmg" "Tracker-for-GitHub-$VERSION.zip" SHA256SUMS.txt; do
+              case " $STATE " in *" $f "*) ;; *) echo "::error::Release $GITHUB_REF_NAME exists but has no $f. Delete the release by hand, then re-run."; exit 1 ;; esac
+            done
+            echo "::notice::Release $GITHUB_REF_NAME already exists with all its files. It was not created again or changed."
           else
+            PRE=""; case "$VERSION" in *-*) PRE="--prerelease" ;; esac
             gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.zip dist/SHA256SUMS.txt \
-              --title "Tracker for GitHub $VERSION" --notes-file dist/notes.md
+              --title "Tracker for GitHub $VERSION" --notes-file dist/notes.md $PRE
           fi
 
-  # The Homebrew cask, in its own job: if it fails, fix the cause and use "Re-run failed jobs".
-  # It reads the checksum from the published release and does nothing when the cask is already
-  # current, so running it again is always safe. A missing token fails here; it is never skipped.
+  # The Homebrew cask, in its own job: if it fails, fix the cause and use "Re-run failed jobs"
+  # (not "Re-run all jobs": that builds a new DMG, which no longer matches the published one, and
+  # this job then refuses). It reads the checksum from the published release and does nothing when
+  # the cask is already current. A missing token fails here; it is never skipped. Pre-releases
+  # (1.2.3-beta.1) leave the cask alone.
   cask:
     needs: [build, publish]
     if: github.event_name == 'push' && needs.build.outputs.signed == 'true'

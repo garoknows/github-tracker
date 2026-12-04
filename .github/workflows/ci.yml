@@ -13,6 +13,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The release's tap-token, publish and cask jobs run on Linux, so their scripts are tested there
+  # too (the tools differ from the Mac's: sort, sed, grep, mktemp, bash).
+  release-scripts-on-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Cask updates only touch version and sha256
+        run: scripts/test-update-cask.sh
+      - name: Tap token check handles accepted, rejected, read-only and missing tokens
+        run: scripts/test-check-tap-token.sh
+      - name: Cask publishing can be re-run and refuses a wrong checksum or a missing token
+        run: scripts/test-publish-cask.sh
+      - name: Pre-push hook runs a clone's local check and blocks when it fails
+        run: scripts/test-pre-push-hook.sh
+
   build-and-test:
     runs-on: macos-latest
     timeout-minutes: 30

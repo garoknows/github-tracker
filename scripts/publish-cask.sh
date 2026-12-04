@@ -13,6 +13,8 @@
 #   EXPECTED_SHA  the DMG's sha256 from the build job
 #   GH_TOKEN      a token that can read this repository's releases
 #   TAP_TOKEN     the HOMEBREW_TAP_TOKEN secret (write access to the tap)
+# Meant for the release workflow. On your own computer, "gh auth setup-git" below would make gh
+# the sign-in helper in your global git settings.
 # Tested by scripts/test-publish-cask.sh.
 set -uo pipefail
 TAP_REPO="garoknows/homebrew-tap"
@@ -24,6 +26,10 @@ fail() { echo "::error::$1"; exit 1; }
 VERSION="${VERSION:-}"; EXPECTED_SHA="${EXPECTED_SHA:-}"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || fail "VERSION isn't a version like 1.2.3."
 [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{64}$ ]] || fail "EXPECTED_SHA isn't a sha256."
+# Betas and other pre-releases (1.2.3-beta.1) never go to Homebrew: the cask is for finished versions.
+case "$VERSION" in
+  *-*) echo "$VERSION is a pre-release, so the Homebrew cask is left alone."; exit 0 ;;
+esac
 if [ -z "${TAP_TOKEN:-}" ]; then
   fail "The HOMEBREW_TAP_TOKEN secret is missing or empty, so the cask was NOT updated. Add the secret, then re-run this job."
 fi
@@ -43,7 +49,7 @@ gh release download "v$VERSION" --repo "$RELEASE_REPO" --pattern SHA256SUMS.txt 
 PUBLISHED_SHA="$(awk -v f="$DMG" '$2 == f { print $1 }' "$WORK/release/SHA256SUMS.txt")"
 [ -n "$PUBLISHED_SHA" ] || fail "The release's SHA256SUMS.txt has no line for $DMG."
 if [ "$PUBLISHED_SHA" != "$EXPECTED_SHA" ]; then
-  fail "The published $DMG (sha256 $PUBLISHED_SHA) doesn't match this run's build ($EXPECTED_SHA). Cask not touched."
+  fail "The published $DMG (sha256 $PUBLISHED_SHA) doesn't match this run's build ($EXPECTED_SHA). Cask not touched. This happens after 'Re-run all jobs', which builds a new DMG: use 'Re-run failed jobs' instead, or update the cask by hand with scripts/update-cask.sh and the published checksum."
 fi
 
 # 2. The tap, with the tap token from here on.
@@ -58,8 +64,9 @@ if grep -q -x "  version \"$VERSION\"" "$CASK" && grep -q -x "  sha256 \"$PUBLIS
   echo "The cask is already at $VERSION with this sha256. Nothing to do."
   exit 0
 fi
-# Never go backwards (an old release's job re-run after a newer release).
-if [ "$CURRENT" != "$VERSION" ] && [ "$(printf '%s\n%s\n' "$CURRENT" "$VERSION" | sort -V | tail -n 1)" = "$CURRENT" ]; then
+# Never go backwards (an old release's job re-run after a newer release). Only finished versions
+# reach this line, and a cask with a pre-release in it is treated as older than anything.
+if [ "$CURRENT" != "$VERSION" ] && [ "${CURRENT#*-}" = "$CURRENT" ] && [ "$(printf '%s\n%s\n' "$CURRENT" "$VERSION" | sort -V | tail -n 1)" = "$CURRENT" ]; then
   fail "The cask is already at $CURRENT, which is newer than $VERSION. Cask not touched."
 fi
 

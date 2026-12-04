@@ -4,6 +4,9 @@
 # tap, a missing one, and that the token never shows up in the output. Runs in CI.
 # Usage: scripts/test-check-tap-token.sh
 set -uo pipefail
+# Never touch a real repository: ignore any git folder or settings handed down by the caller.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 cd "$(dirname "$0")/.."
 SCRIPT="$PWD/scripts/check-tap-token.sh"
 
@@ -51,6 +54,7 @@ case "\$sub" in
       echo "fatal: unable to access 'https://github.com/garoknows/homebrew-tap.git/': The requested URL returned error: 403" >&2
       exit 128
     fi
+    if [ "\$SCENARIO" = leakygit ]; then echo "fatal: could not use $TOKEN for 'https://github.com'" >&2; exit 128; fi
     echo "Everything up-to-date"; exit 0 ;;
 esac
 exec "$REAL_GIT" "\$@"
@@ -112,6 +116,12 @@ check "can't see the tap: not blamed on a rejected token" hasnt "rejected" "$OUT
 RC="$(run leaky "$TOKEN")"
 check "error text containing the token: fails" isnt "$RC" 0
 check "error text containing the token: token not printed" hasnt "$TOKEN" "$OUT/log"
+
+# The same for an error from git.
+RC="$(run leakygit "$TOKEN")"
+check "git error containing the token: fails" isnt "$RC" 0
+check "git error containing the token: token not printed" hasnt "$TOKEN" "$OUT/log"
+check "git error containing the token: the rest of git's answer is shown" has "could not use" "$OUT/log"
 
 # Missing or empty token: fails loudly, and nothing is called.
 RC="$(run accepted)"

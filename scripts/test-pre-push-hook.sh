@@ -4,6 +4,9 @@
 # Uses a throwaway repository; nothing is pushed anywhere. Runs in CI.
 # Usage: scripts/test-pre-push-hook.sh
 set -uo pipefail
+# Never touch a real repository: ignore any git folder or settings handed down by the caller.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 cd "$(dirname "$0")/.."
 HOOK="$PWD/scripts/hooks/pre-push"
 
@@ -57,6 +60,12 @@ check "no check, main repository: push refused" isnt "$RC" 0
 check "no check, main repository: says why" grep -q "hooks.prepushScan" "$OUT/log"
 check "no check, main repository (no .git in the address): push refused" isnt "$(run_hook "${MAIN_URL%.git}")" 0
 check "no check, main repository (ssh address): push refused" isnt "$(run_hook "git@github.com:garoknows/github-tracker.git")" 0
+check "no check, main repository (capital letters): push refused" isnt "$(run_hook "https://github.com/GaroKnows/GitHub-Tracker.git")" 0
+check "no check, main repository (trailing slash): push refused" isnt "$(run_hook "https://github.com/garoknows/github-tracker/")" 0
+check "no check, main repository (ssh address with a port): push refused" isnt "$(run_hook "ssh://git@ssh.github.com:443/garoknows/github-tracker.git")" 0
+check "no check, main repository (ssh host nickname): push refused" isnt "$(run_hook "git@gh-nickname:garoknows/github-tracker.git")" 0
+check "no check, someone else's repository of the same name: push allowed" is "$(run_hook "git@github.com:quillon-vex/github-tracker.git")" 0
+check "no check, a local folder: push allowed" is "$(run_hook "$WORK/some-folder/github-tracker.git")" 0
 check "no check, a repository whose name only starts the same: push allowed" is "$(run_hook "https://github.com/garoknows/github-tracker-fork.git")" 0
 
 # 3. A check that passes: push allowed, and the check got git's arguments and ref list.
