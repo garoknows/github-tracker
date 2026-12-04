@@ -128,6 +128,32 @@ final class AppWalkTests: XCTestCase {
         XCTAssertTrue(try Pictures.screenIsDark(), "Dark was chosen in Settings")
     }
 
+    /// The app's icon on the home screen: there is one, and it is the dark tile with green squares,
+    /// not the blank placeholder a build without an icon set gets.
+    func testTheHomeScreenShowsTheAppIcon() throws {
+        let app = launch("-sampleData")
+        XCTAssertTrue(app.buttons["toolbar-settings"].waitForExistence(timeout: 30))
+        XCUIDevice.shared.press(.home)
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let icon = home.icons["Tracker"].firstMatch
+        // Let the home screen settle, then look on each page in turn (never as far as the App Library,
+        // whose small icons can't be pictured one by one).
+        Thread.sleep(forTimeInterval: 1.5)
+        var where_ = ["start: exists \(icon.exists) frame \(icon.exists ? icon.frame : .zero)"]
+        for page in 1...3 where !(icon.exists && !icon.frame.isEmpty && icon.isHittable) {
+            home.swipeLeft()
+            Thread.sleep(forTimeInterval: 1)
+            where_.append("after swipe \(page): exists \(icon.exists) frame \(icon.exists ? icon.frame : .zero)")
+        }
+        XCTAssertTrue(icon.exists && !icon.frame.isEmpty, "no Tracker icon found on a home screen page: \(where_)")
+        try Pictures.save("30-home-screen")
+        let picture = icon.screenshot()
+        try Pictures.write(picture.pngRepresentation, name: "31-home-screen-icon")
+        let counts = try Pictures.colorCounts(picture.image)
+        XCTAssertGreaterThan(counts.green, counts.total / 20, "the icon has no green squares: \(counts)")
+        XCTAssertGreaterThan(counts.dark, counts.total / 5, "the icon has no dark tile: \(counts)")
+    }
+
     /// The card with three favorites: light, dark, scrolled down, and on its side.
     func testCardsInLightDarkAndLandscape() throws {
         let app = launch("-sampleData")
