@@ -25,10 +25,29 @@ struct TrackerApp: App {
         if Self.mode == .diagnostics {
             DiagnosticsView()
         } else {
-            PhoneRootView(model: model)
+            PhoneRootView(model: model, applyAppearance: WindowAppearance.apply)
         }
         #else
-        PhoneRootView(model: model)
+        PhoneRootView(model: model, applyAppearance: WindowAppearance.apply)
         #endif
+    }
+}
+
+/// Puts the Appearance choice on the app's windows: light, dark, or nothing set ("System"), which
+/// lets the device's own setting through.
+@MainActor
+enum WindowAppearance {
+    static func style(for appearance: Appearance) -> UIUserInterfaceStyle {
+        switch appearance {
+        case .system: .unspecified
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+
+    static func apply(_ appearance: Appearance) {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.overrideUserInterfaceStyle = style(for: appearance) }
+        }
     }
 }
