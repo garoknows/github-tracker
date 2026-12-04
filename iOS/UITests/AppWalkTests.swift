@@ -88,10 +88,52 @@ final class AppWalkTests: XCTestCase {
         XCTAssertTrue(app.buttons["toolbar-settings"].waitForExistence(timeout: 10))
     }
 
+    /// Settings, Appearance: picks System, Light or Dark and closes Settings again.
+    private func choose(appearance name: String, in app: XCUIApplication) {
+        app.buttons["toolbar-settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        let choice = app.segmentedControls.buttons[name]
+        for _ in 0..<4 where !choice.isHittable { app.swipeUp() }
+        XCTAssertTrue(choice.waitForExistence(timeout: 10), "no \(name) choice under Appearance")
+        choice.tap()
+        app.buttons["settings-done"].tap()
+        XCTAssertTrue(app.buttons["toolbar-settings"].waitForExistence(timeout: 10))
+        // The switch between light and dark takes a moment.
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    /// A new install is dark even on a device set to light, and Settings still offers the other two.
+    func testANewInstallIsDarkAndSettingsChangesIt() throws {
+        XCUIDevice.shared.appearance = .light
+        let app = launch("-sampleData")
+        XCTAssertTrue(text(app, containing: "@mira-builds").waitForExistence(timeout: 30))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(try Pictures.screenIsDark(), "a new install should start in Dark")
+        try Pictures.save("20-new-install-dark")
+
+        choose(appearance: "Light", in: app)
+        XCTAssertFalse(try Pictures.screenIsDark(), "Light was chosen in Settings")
+        try Pictures.save("21-chosen-light")
+
+        // System follows the device: light now, dark when the device turns dark.
+        choose(appearance: "System", in: app)
+        XCTAssertFalse(try Pictures.screenIsDark(), "System on a light device")
+        XCUIDevice.shared.appearance = .dark
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(try Pictures.screenIsDark(), "System on a dark device")
+
+        choose(appearance: "Dark", in: app)
+        XCUIDevice.shared.appearance = .light
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(try Pictures.screenIsDark(), "Dark was chosen in Settings")
+    }
+
     /// The card with three favorites: light, dark, scrolled down, and on its side.
     func testCardsInLightDarkAndLandscape() throws {
         let app = launch("-sampleData")
         XCTAssertTrue(text(app, containing: "@mira-builds").waitForExistence(timeout: 30))
+        // The app starts in Dark; "System" lets the device's own setting decide for these pictures.
+        choose(appearance: "System", in: app)
         try Pictures.save("10-card-light")
 
         app.swipeUp()

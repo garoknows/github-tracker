@@ -108,3 +108,12 @@ extension EnvironmentValues {
         set { self[UIScaleKey.self] = newValue }
     }
 }
+
+extension Appearance {
+    /// What a new install starts with, before anyone picks an Appearance in Settings: Dark on iPhone
+    /// and iPad (like GitHub's own dark graph), the system's light or dark on the Mac as before.
+    public static func initial(onPhone: Bool) -> Appearance { onPhone ? .dark : .system }
+
+    /// The starting choice for the device this build runs on.
+    public static var initial: Appearance { initial(onPhone: WidgetAppearance.isPhone) }
+}

@@ -144,7 +144,10 @@ struct Provider: AppIntentTimelineProvider {
 struct ContributionWidgetView: View {
     let entry: Entry
     @Environment(\.widgetFamily) private var family
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorScheme) private var systemScheme
+
+    /// Light or dark: on iPhone and iPad the app's Appearance choice, on the Mac the Mac's.
+    private var scheme: ColorScheme { WidgetAppearance.scheme(shared: AppGroup.defaults, system: systemScheme) }
 
     var body: some View {
         Group {
@@ -163,6 +166,7 @@ struct ContributionWidgetView: View {
                 #endif
             }
         }
+        .environment(\.colorScheme, scheme)
         .widgetURL(entry.snapshot.map(PlatformWords.widgetTapURL))
         .containerBackground(for: .widget) {
             scheme == .dark ? Color(hex: 0x161b22) : Color(hex: 0xf6f8fa)

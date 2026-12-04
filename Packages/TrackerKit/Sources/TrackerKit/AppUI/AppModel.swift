@@ -42,8 +42,8 @@ public struct Preferences {
         nonmutating set { defaults.set(newValue.rawValue, forKey: "theme") }
     }
     var appearance: Appearance {
-        get { defaults.string(forKey: "appearance").flatMap(Appearance.init) ?? .system }
-        nonmutating set { defaults.set(newValue.rawValue, forKey: "appearance") }
+        get { defaults.string(forKey: Self.appearanceKey).flatMap(Appearance.init) ?? .initial }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Self.appearanceKey) }
     }
     var iconStyle: MenuBarIconStyle {
         get { defaults.string(forKey: "iconStyle").flatMap(MenuBarIconStyle.init) ?? .strip }
@@ -97,7 +97,14 @@ public final class AppModel {
     public var screen: Screen = .cards
 
     public var theme: ColorTheme { didSet { prefs.theme = theme; onChange?() } }
-    public var appearance: Appearance { didSet { prefs.appearance = appearance; onChange?() } }
+    public var appearance: Appearance {
+        didSet {
+            prefs.appearance = appearance
+            onChange?()
+            // iPhone and iPad widgets draw in the app's light or dark; the Mac's follow the Mac.
+            if WidgetAppearance.isPhone { reloadWidgets() }
+        }
+    }
     public var iconStyle: MenuBarIconStyle { didSet { prefs.iconStyle = iconStyle; onChange?() } }
     public var interval: RefreshInterval { didSet { prefs.interval = interval; scheduleRefresh() } }
     public var menuBarNumber: MenuBarNumber { didSet { prefs.menuBarNumber = menuBarNumber; onChange?() } }

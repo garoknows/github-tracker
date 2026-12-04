@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// Which people a widget shows. Lives here (not in the widget target) so it can be tested.
 public enum WidgetProfiles {
@@ -30,5 +31,28 @@ public enum WidgetPage {
         guard count > 0 else { return }
         let next = ((index(for: key, count: count, defaults: defaults) + delta) % count + count) % count
         defaults.set(next, forKey: "page.\(key)")
+    }
+}
+
+/// Light or dark for a widget.
+public enum WidgetAppearance {
+    /// True in the iPhone and iPad builds.
+    public static var isPhone: Bool {
+        #if os(iOS)
+        true
+        #else
+        false
+        #endif
+    }
+
+    /// - Parameters:
+    ///   - shared: the settings the app shares with its widget (the App Group's), or nil when nothing is shared.
+    ///   - system: light or dark as the device has it right now.
+    /// On iPhone and iPad the widget follows the app's Appearance setting: Dark until something else is
+    /// chosen, and the device's own light or dark for "System". A Mac widget follows the Mac, as before.
+    public static func scheme(shared: UserDefaults?, system: ColorScheme, onPhone: Bool = isPhone) -> ColorScheme {
+        guard onPhone else { return system }
+        let chosen = shared?.string(forKey: Preferences.appearanceKey).flatMap(Appearance.init) ?? .initial(onPhone: true)
+        return chosen.colorScheme ?? system
     }
 }

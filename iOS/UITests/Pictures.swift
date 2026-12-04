@@ -11,6 +11,22 @@ enum Pictures {
     /// "iphone" or "ipad", so both devices' pictures can sit in one folder.
     static var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone" }
 
+    /// True when what is on the simulator's screen right now is mostly dark (a dark background),
+    /// read from the pixels of a screenshot.
+    static func screenIsDark() throws -> Bool {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { throw CocoaError(.fileReadCorruptFile) }
+        let w = 32, h = 32
+        var pixels = [UInt8](repeating: 0, count: w * h * 4)
+        guard let context = CGContext(data: &pixels, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var sum = 0
+        for i in stride(from: 0, to: pixels.count, by: 4) { sum += Int(pixels[i]) + Int(pixels[i + 1]) + Int(pixels[i + 2]) }
+        return Double(sum) / Double(w * h * 3) < 110
+    }
+
     /// Saves what is on the simulator's screen right now.
     static func save(_ name: String) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
