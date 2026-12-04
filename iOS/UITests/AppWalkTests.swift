@@ -1,0 +1,114 @@
+import XCTest
+
+/// Walks the real app in the simulator, filled with made-up people and no network (the app's
+/// `-sampleEmpty` and `-sampleData` launch arguments), and saves a picture of each step.
+@MainActor
+final class AppWalkTests: XCTestCase {
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        XCUIDevice.shared.appearance = .light
+    }
+
+    override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
+        XCUIDevice.shared.appearance = .light
+    }
+
+    private func launch(_ argument: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [argument]
+        app.launch()
+        return app
+    }
+
+    /// Text that contains these words, wherever it is on screen.
+    private func text(_ app: XCUIApplication, containing words: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+    }
+
+    /// Swipes sideways across the lower part of the screen, below the year graph (which scrolls sideways itself).
+    private func swipe(_ app: XCUIApplication, toNext: Bool) {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: toNext ? 0.85 : 0.15, dy: 0.72))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: toNext ? 0.15 : 0.85, dy: 0.72))
+        from.press(forDuration: 0.05, thenDragTo: to)
+    }
+
+    func testWelcomeAddCardSwipeSettings() throws {
+        let app = launch("-sampleEmpty")
+
+        // 1. Welcome.
+        XCTAssertTrue(app.staticTexts["Welcome to Tracker for GitHub"].waitForExistence(timeout: 30))
+        try Pictures.save("01-welcome")
+
+        // 2. A name nobody has: the Mac app's words under the field.
+        let field = app.textFields["add-field"]
+        field.tap()
+        field.typeText("not a name!")
+        app.buttons["add-button"].tap()
+        XCTAssertTrue(text(app, containing: "isn't a valid GitHub username").waitForExistence(timeout: 10))
+        try Pictures.save("02-welcome-error")
+
+        // 3. Add the first person: the card appears.
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "not a name!".count) + "mira-builds")
+        app.buttons["add-button"].tap()
+        XCTAssertTrue(app.buttons["toolbar-settings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "contributions in the last year").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "@mira-builds").exists)
+        try Pictures.save("03-card")
+
+        // 4. Add a second person from the top bar.
+        app.buttons["toolbar-add"].tap()
+        let sheetField = app.textFields["add-field"]
+        XCTAssertTrue(sheetField.waitForExistence(timeout: 10))
+        sheetField.tap()
+        sheetField.typeText("nightshift-dev")
+        try Pictures.save("04-add-sheet")
+        app.buttons["add-button"].tap()
+        XCTAssertTrue(text(app, containing: "@nightshift-dev").waitForExistence(timeout: 10))
+        try Pictures.save("05-second-card")
+
+        // 5. Swipe back to the first person, and forward again.
+        swipe(app, toNext: false)
+        XCTAssertTrue(text(app, containing: "@mira-builds").waitForExistence(timeout: 10))
+        try Pictures.save("06-swiped-back")
+        swipe(app, toNext: true)
+        XCTAssertTrue(text(app, containing: "@nightshift-dev").waitForExistence(timeout: 10))
+
+        // 6. Settings.
+        app.buttons["toolbar-settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        try Pictures.save("07-settings")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["toolbar-settings"].waitForExistence(timeout: 10))
+    }
+
+    /// The card with three favorites: light, dark, scrolled down, and on its side.
+    func testCardsInLightDarkAndLandscape() throws {
+        let app = launch("-sampleData")
+        XCTAssertTrue(text(app, containing: "@mira-builds").waitForExistence(timeout: 30))
+        try Pictures.save("10-card-light")
+
+        app.swipeUp()
+        try Pictures.save("11-card-scrolled-light")
+        app.swipeDown()
+
+        XCUIDevice.shared.appearance = .dark
+        XCTAssertTrue(text(app, containing: "@mira-builds").waitForExistence(timeout: 10))
+        try Pictures.save("12-card-dark")
+        app.swipeUp()
+        try Pictures.save("13-card-scrolled-dark")
+        app.swipeDown()
+
+        swipe(app, toNext: true)
+        XCTAssertTrue(text(app, containing: "@nightshift-dev").waitForExistence(timeout: 10))
+        try Pictures.save("14-second-card-dark")
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(text(app, containing: "@nightshift-dev").waitForExistence(timeout: 10))
+        try Pictures.save("15-landscape-dark")
+        XCUIDevice.shared.appearance = .light
+        try Pictures.save("16-landscape-light")
+    }
+}

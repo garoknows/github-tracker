@@ -45,3 +45,15 @@ public enum AppLink {
         return parts[0]
     }
 }
+
+/// Sentences both apps show, kept in one place so the Mac and the iPhone can't drift apart.
+public enum AppWords {
+    public static let welcomeTitle = "Welcome to Tracker for GitHub"
+    public static let welcomeBody = "Type a GitHub username to see their contribution graph and activity overview. You can add more people later."
+    public static let welcomeFootnote = "No account needed. Talks only to GitHub."
+    public static let addFieldPrompt = "Username, @handle, or github.com/name"
+    public static let tryAgain = "Try again"
+
+    public static func loading(_ login: String) -> String { "Loading @\(login)…" }
+    public static func couldNotLoad(_ login: String) -> String { "Couldn't load @\(login)." }
+}

@@ -9,13 +9,14 @@
 /* Begin PBXBuildFile section */
 		04872F37D2BE42CA97E9E582 /* TrackerKit in Frameworks */ = {isa = PBXBuildFile; productRef = A7C924302D5978F54B2035BE /* TrackerKit */; };
 		0CBE824E548274B4792DF89D /* TrackerKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A40E6D4FF5198F5E1A43246 /* TrackerKit */; };
+		1254A2F472618C6D55F2A8D5 /* AppWalkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 638E9F1C195A6EF9855EF976 /* AppWalkTests.swift */; };
 		2DE3D78B14E195B70B862379 /* TrackerKit in Frameworks */ = {isa = PBXBuildFile; productRef = F7F1F53258DC5A7058E14D19 /* TrackerKit */; };
 		492E53A0135C0932C5FF1019 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1EB489BCDE63A014DAA9C5E0 /* SwiftUI.framework */; };
 		4BF0D6468935B47C76C0DBD3 /* TrackerWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F931E49780253562F9678C0A /* TrackerWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		536B53F70CE94CFD5ACED1E7 /* TrackerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6581AEA6E271172E2D52087 /* TrackerApp.swift */; };
 		5395ADB1FC7CEB1CF31DE30F /* TrackerWidgetsiOS.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0F5A61847AEC12411E77CFD5 /* TrackerWidgetsiOS.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		548F25246BC918B56DB7CD00 /* Pictures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73DC0A20E6464A2C130FA8D7 /* Pictures.swift */; };
 		7368EC292278AF1D660FC5F4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 10D37F0972F7E29DF41DD368 /* Assets.xcassets */; };
-		8CD88BEE5A7DBEE5C60C7375 /* SimulatorProofTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F8419A5DEABC761BED84BAA /* SimulatorProofTests.swift */; };
 		AC9AD8B3564627879BF399B8 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 83F67B001D39A3FE3DA7A455 /* WidgetKit.framework */; };
 		BF97551EAC496C7CC95FCD99 /* TrackerWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0E3022AF3E916B88C9C4530 /* TrackerWidgets.swift */; };
 		D3CB26AD6F378CCACB9387D3 /* TrackerWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0E3022AF3E916B88C9C4530 /* TrackerWidgets.swift */; };
@@ -80,9 +81,10 @@
 		1EB489BCDE63A014DAA9C5E0 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		3326976B99D227B4F83BA0D5 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		3448081636844A22C6C7DE9D /* TrackerForGitHubiOSUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TrackerForGitHubiOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		638E9F1C195A6EF9855EF976 /* AppWalkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppWalkTests.swift; sourceTree = "<group>"; };
 		6B325A7895FD869F99068891 /* TrackerKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TrackerKit; path = Packages/TrackerKit; sourceTree = SOURCE_ROOT; };
+		73DC0A20E6464A2C130FA8D7 /* Pictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pictures.swift; sourceTree = "<group>"; };
 		83F67B001D39A3FE3DA7A455 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
-		8F8419A5DEABC761BED84BAA /* SimulatorProofTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatorProofTests.swift; sourceTree = "<group>"; };
 		92B7921DF489B8CC9F3910BF /* TrackerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerApp.swift; sourceTree = "<group>"; };
 		9D5F06DBA772DD9B83995A2B /* TrackerForGitHub.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TrackerForGitHub.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B0E3022AF3E916B88C9C4530 /* TrackerWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerWidgets.swift; sourceTree = "<group>"; };
@@ -230,7 +232,8 @@
 		CE928EBB7123992F05A54F4C /* UITests */ = {
 			isa = PBXGroup;
 			children = (
-				8F8419A5DEABC761BED84BAA /* SimulatorProofTests.swift */,
+				638E9F1C195A6EF9855EF976 /* AppWalkTests.swift */,
+				73DC0A20E6464A2C130FA8D7 /* Pictures.swift */,
 			);
 			path = UITests;
 			sourceTree = "<group>";
@@ -463,7 +466,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				8CD88BEE5A7DBEE5C60C7375 /* SimulatorProofTests.swift in Sources */,
+				1254A2F472618C6D55F2A8D5 /* AppWalkTests.swift in Sources */,
+				548F25246BC918B56DB7CD00 /* Pictures.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

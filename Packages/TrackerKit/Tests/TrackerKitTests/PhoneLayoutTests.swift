@@ -1,0 +1,231 @@
+#if os(iOS)
+import SwiftUI
+import Testing
+import UIKit
+@testable import TrackerKit
+
+/// Draws iPhone and iPad views offscreen in the simulator, measures them, and saves pictures to
+/// `build/ios-pictures/views` in the project folder on the Mac running the simulator.
+@MainActor
+enum PhoneRender {
+    static let outDir = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("build/ios-pictures/views", isDirectory: true)
+
+    /// The size a view wants at this width (its height, and its width if it can't get that narrow).
+    static func size(of view: some View, width: CGFloat) -> CGSize {
+        UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+    }
+
+    static func png(of view: some View, size: CGSize, dark: Bool) throws -> Data {
+        let root = view
+            .frame(width: size.width, height: size.height, alignment: .top)
+            .background(PhoneLayout.background(dark ? .dark : .light))
+            .environment(\.colorScheme, dark ? .dark : .light)
+            .ignoresSafeArea()
+        let host = UIHostingController(rootView: root)
+        host.overrideUserInterfaceStyle = dark ? .dark : .light
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.overrideUserInterfaceStyle = dark ? .dark : .light
+        window.rootViewController = host
+        window.isHidden = false
+        host.view.frame = window.bounds
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            if !host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true) {
+                host.view.layer.render(in: context.cgContext)
+            }
+        }
+        window.isHidden = true
+        return try #require(image.pngData())
+    }
+
+    /// Saves a picture of the view at this width, as tall as its content (at least `minHeight`).
+    @discardableResult
+    static func save(_ view: some View, name: String, width: CGFloat, minHeight: CGFloat = 0, dark: Bool) throws -> Data {
+        let height = max(minHeight, size(of: view, width: width).height.rounded(.up))
+        let data = try png(of: view, size: CGSize(width: width, height: height), dark: dark)
+        try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+        try data.write(to: outDir.appendingPathComponent("\(name)-\(Int(width))-\(dark ? "dark" : "light").png"))
+        return data
+    }
+
+    /// How many clearly different colors a picture has (a blank picture has one).
+    static func distinctColors(_ png: Data) throws -> Int {
+        let image = try #require(UIImage(data: png)?.cgImage)
+        let w = 64, h = 64
+        var pixels = [UInt8](repeating: 0, count: w * h * 4)
+        let context = try #require(CGContext(data: &pixels, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var seen = Set<UInt32>()
+        for i in stride(from: 0, to: pixels.count, by: 4) {
+            seen.insert(UInt32(pixels[i] >> 4) << 8 | UInt32(pixels[i + 1] >> 4) << 4 | UInt32(pixels[i + 2] >> 4))
+        }
+        return seen.count
+    }
+}
+
+/// The cards the layout tests and pictures use: made-up people at a fixed date.
+@MainActor
+enum PhoneSamples {
+    static let today = ScreenshotTests.today
+    static let now = ScreenshotTests.now
+    static let picker = { (selected: Int?) in
+        YearPickerView(current: 2026, past: [2025, 2024, 2023, 2022], selected: selected) { _ in }
+    }
+    /// The longest note the app can show.
+    static let longNote = "GitHub has no user named @mira-builds anymore. Showing saved data from 2 hr ago."
+    /// GitHub's longest username (39 characters), with no display name and no avatar.
+    static let longLogin = "zz-a-very-long-made-up-handle-for-tests"
+
+    static func longNameSnapshot() -> ProfileSnapshot {
+        let s = SampleData.snapshot(login: longLogin, name: longLogin, today: today, seed: 5)
+        return ProfileSnapshot(profile: GitHubProfile(login: longLogin, name: nil, avatarURL: nil), calendar: s.calendar,
+                               overview: .needsToken, fetchedAt: ScreenshotTests.fetched)
+    }
+
+    static func zeroSnapshot() -> ProfileSnapshot {
+        let empty = ProfileCardView.blankDays(2026).filter { $0.date <= today }
+        return ProfileSnapshot(profile: GitHubProfile(login: "octo-sample", name: nil, avatarURL: nil),
+                               calendar: ContributionCalendar(days: empty), overview: .unavailable, fetchedAt: ScreenshotTests.fetched)
+    }
+
+    /// Every state of the card, by name.
+    static func cards() throws -> [(String, PhoneCardView)] {
+        let mira = ScreenshotTests.mira()
+        func card(_ snapshot: ProfileSnapshot, theme: ColorTheme = .green, note: String? = nil, now: Date = PhoneSamples.now,
+                  period: ProfileCardView.Period = .lastYear, selected: Int? = nil, years: Bool = true,
+                  today: CivilDate = PhoneSamples.today, day: ContributionDay? = nil) -> PhoneCardView {
+            PhoneCardView(snapshot: snapshot, theme: theme, today: today, offlineMessage: note, now: now, openSettings: {},
+                          period: period, yearPicker: years ? picker(selected) : nil, retryYear: {}, selectedDay: day)
+        }
+        let evening = try #require(mira.calendar.days.last)
+        return [
+            ("card", card(mira)),
+            ("card-no-years", card(ScreenshotTests.theo(), years: false)),
+            ("card-offline", card(mira, theme: .ocean, note: "Offline, showing data from 2 hr ago.", now: now.addingTimeInterval(7200))),
+            ("card-long-note", card(mira, note: longNote, now: now.addingTimeInterval(7200))),
+            ("card-rate-limited", card(mira, theme: .halloween, note: "Paused by GitHub, showing data from 2 hr ago.", now: now.addingTimeInterval(7200))),
+            ("card-year-2025", card(mira, period: .year(try GraphLayoutTests.pastYear()), selected: 2025)),
+            ("card-year-loading", card(mira, period: .loadingYear(2024), selected: 2024)),
+            ("card-year-failed", card(mira, period: .failedYear(2023, message: TrackerError.offline.pastYearMessage(2023)), selected: 2023)),
+            ("card-long-name", card(longNameSnapshot(), theme: .mono, years: false)),
+            ("card-zero", card(zeroSnapshot(), years: false)),
+            ("card-day-tapped", card(mira, day: mira.calendar.days[mira.calendar.days.count - 12])),
+            // The evening west of UTC: GitHub's newest square is dated after the viewer's own day.
+            ("card-evening-note", card(mira, today: evening.date.adding(days: -1), day: evening)),
+        ]
+    }
+}
+
+@MainActor
+@Suite("iPhone layout", .serialized)
+struct PhoneLayoutTests {
+    /// iPhone widths: an old small phone, the smallest and largest current ones, and the narrowest
+    /// iPad split view.
+    nonisolated static let widths: [CGFloat] = [320, 375, 402, 440]
+
+    /// W26: nothing on the card may be wider than the screen it is on.
+    @Test(arguments: widths)
+    func noCardStateIsWiderThanTheScreen(width: CGFloat) throws {
+        for (name, card) in try PhoneSamples.cards() {
+            let size = PhoneRender.size(of: card.padding(PhoneLayout.padding), width: width)
+            #expect(size.width <= width + 0.5, "\(name) wants \(size.width) pt on a \(width) pt screen")
+            #expect(size.height > 500, "\(name) is only \(size.height) pt tall")
+        }
+    }
+
+    @Test(arguments: widths)
+    func welcomeAndAddFitTheScreen(width: CGFloat) {
+        let model = AppModel.sample(favorites: [])
+        let field = PhoneAddField(text: .constant("zz-a-very-long-made-up-handle-for-tests"), busy: false, submit: {})
+            .padding(PhoneLayout.padding)
+        #expect(PhoneRender.size(of: field, width: width).width <= width + 0.5)
+        let welcome = PhoneRender.size(of: PhoneWelcomeView(model: model), width: width)
+        #expect(welcome.width <= width + 0.5, "Welcome wants \(welcome.width) pt on a \(width) pt screen")
+    }
+
+    @Test func tilesAreTwoToARow() throws {
+        let items = ProfileCardView(snapshot: ScreenshotTests.mira(), theme: .green, today: PhoneSamples.today).tileItems
+        #expect(items.count == 5)
+        let rows = PhoneCardView.tileRows(items)
+        #expect(rows.map(\.count) == [2, 2, 1])
+        #expect(rows.flatMap { $0 } == items, "the same tiles in the same order as the Mac card")
+        #expect(PhoneLayout.tileColumns == 2)
+    }
+
+    @Test func theGraphKeepsFullSizeSquaresAndScrollsSideways() {
+        let days = ScreenshotTests.mira().calendar.days
+        let size = PhoneGraphView.contentSize(days: days)
+        let layout = PhoneGraphView.layout(days: days)
+        #expect(layout.cell >= 10, "squares are \(layout.cell) pt")
+        #expect(abs(layout.cell - 12) < 0.1)
+        #expect(size.width > 440, "a year of full-size squares is wider than any iPhone, so it scrolls")
+        // Its Mon/Wed/Fri and month labels: at least 11 pt.
+        #expect(max(7 * PhoneLayout.ui, layout.step * 0.72) >= PhoneLayout.minimumFont)
+    }
+
+    @Test func tappingASquareFindsItsDay() throws {
+        let days = ScreenshotTests.mira().calendar.days
+        let layout = PhoneGraphView.layout(days: days)
+        for day in [days[0], days[100], try #require(days.last)] {
+            let origin = layout.origin(of: day.date)
+            let middle = CGPoint(x: origin.x + layout.cell / 2, y: origin.y + layout.cell / 2)
+            #expect(PhoneGraphView.day(at: middle, days: days) == day)
+        }
+        // On the weekday labels, above the squares, or past the last day: no day.
+        #expect(PhoneGraphView.day(at: CGPoint(x: 4, y: layout.padTop + 20), days: days) == nil)
+        #expect(PhoneGraphView.day(at: CGPoint(x: layout.padLeft + 40, y: 2), days: days) == nil)
+        let last = layout.origin(of: try #require(days.last).date)
+        #expect(PhoneGraphView.day(at: CGPoint(x: last.x + layout.cell / 2, y: last.y + layout.step * 1.5), days: days) == nil
+                || days.last?.date.weekday == 6)
+    }
+
+    /// "Nothing under 11 pt": the sizes the iPhone views set, the shared pieces at the iPhone scale,
+    /// and no stray fixed size typed into an iPhone view.
+    @Test func noTextIsSmallerThan11Points() throws {
+        for (name, size) in PhoneLayout.fonts {
+            #expect(size >= PhoneLayout.minimumFont, "\(name) is \(size) pt")
+        }
+        #expect(PhoneLayout.minimumFont == 11)
+        #expect(PhoneLayout.smallestSharedFont >= 11)
+        #expect(11 * PhoneLayout.yearButtonScale >= 11)
+        let folder = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/TrackerKit/Phone")
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.pathExtension == "swift" }
+        #expect(files.count >= 4)
+        for file in files where file.lastPathComponent != "PhoneLayout.swift" {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            #expect(text.range(of: #"\.system\(size: [0-9]"#, options: .regularExpression) == nil,
+                    "\(file.lastPathComponent) sets a font size itself instead of using PhoneLayout.font")
+        }
+    }
+}
+
+/// The pictures of every iPhone screen, light and dark, at the three iPhone widths.
+@MainActor
+@Suite("iPhone pictures", .serialized)
+struct PhonePictureTests {
+    @Test(arguments: [CGFloat(375), 402, 440], [false, true])
+    func cards(width: CGFloat, dark: Bool) throws {
+        for (name, card) in try PhoneSamples.cards() {
+            let data = try PhoneRender.save(card.padding(PhoneLayout.padding), name: name, width: width, dark: dark)
+            #expect(try PhoneRender.distinctColors(data) > 8, "\(name) at \(width) looks blank")
+        }
+    }
+
+    @Test(arguments: [CGFloat(375), 402, 440], [false, true])
+    func welcomeAndStates(width: CGFloat, dark: Bool) throws {
+        let empty = AppModel.sample(favorites: [])
+        let welcome = try PhoneRender.save(PhoneWelcomeView(model: empty), name: "welcome", width: width, minHeight: 700, dark: dark)
+        #expect(try PhoneRender.distinctColors(welcome) > 4)
+    }
+}
+#endif

@@ -461,6 +461,41 @@ public final class AppModel {
         if let year { await loadYear(current, year) }
     }
 
+    /// How old saved data may get before the iPhone app refreshes it when it is opened.
+    /// (The Mac app refreshes on its timer instead.)
+    public static let staleAfter: TimeInterval = 15 * 60
+
+    /// True when this person has nothing loaded yet, or data fetched `staleAfter` or longer ago.
+    func isStale(_ login: String, now: Date) -> Bool {
+        guard let fetchedAt = results[login]?.snapshot?.fetchedAt else { return true }
+        return now.timeIntervalSince(fetchedAt) >= Self.staleAfter
+    }
+
+    /// Refreshes the favorites whose data is stale, one at a time. Fresh ones are left alone.
+    public func refreshIfStale(now: Date = Date()) async {
+        guard !isSample else { return }
+        for login in favorites where isStale(login, now: now) {
+            await refresh(login)
+            try? await Task.sleep(for: .milliseconds(400))
+        }
+    }
+
+    // MARK: Sample mode (UI tests and pictures)
+
+    /// Made-up people this model may add without the network. Empty in the real app.
+    @ObservationIgnored var sampleProfiles: [ProfileSnapshot] = []
+    /// True for the model UI tests run with: made-up people, no network, nothing saved for real.
+    public var isSample: Bool { !sampleProfiles.isEmpty }
+
+    /// Adds one of the made-up people, exactly as `add` does after a successful download.
+    func addSample(_ snapshot: ProfileSnapshot) {
+        favorites.append(snapshot.login)
+        saveFavorites()
+        index = favorites.count - 1
+        results[snapshot.login] = LoadResult(snapshot: snapshot, error: nil)
+        onChange?()
+    }
+
     public func start() {
         scheduleRefresh()
         Task { await refreshAll() }

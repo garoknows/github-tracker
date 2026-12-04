@@ -241,33 +241,23 @@ public struct ProfileCardView: View {
         }
     }
 
-    private var shownFetchedAt: Date? {
-        switch period {
-        case .lastYear: snapshot.fetchedAt
-        case .year(let y): y.fetchedAt
-        case .loadingYear, .failedYear: nil
-        }
-    }
+    private var shownFetchedAt: Date? { period.fetchedAt(in: snapshot) }
 
-    private var shownCalendar: ContributionCalendar? {
-        switch period {
-        case .lastYear: snapshot.calendar
-        case .year(let y): y.calendar
-        case .loadingYear, .failedYear: nil
-        }
-    }
+    private var shownCalendar: ContributionCalendar? { period.calendar(in: snapshot) }
 
     // MARK: Heading
 
-    @ViewBuilder private var heading: some View {
-        if let calendar = shownCalendar {
+    private var heading: Text { Self.headingText(calendar: shownCalendar, period: period, today: today) }
+
+    /// "93 contributions in the last year", or the plain title while a past year loads or after it failed.
+    static func headingText(calendar: ContributionCalendar?, period: Period, today: CivilDate) -> Text {
+        if let calendar {
             let n = calendar.total
             let noun = n == 1 ? "contribution" : "contributions"
             let when = period.year.map { "in \(YearPickerView.label($0))" } ?? "in the last year"
-            Text(verbatim: n.formatted()).bold() + Text(verbatim: " \(noun) \(when)")
-        } else {
-            Text(verbatim: "Contributions in \(YearPickerView.label(period.year ?? today.year))")
+            return Text(verbatim: n.formatted()).bold() + Text(verbatim: " \(noun) \(when)")
         }
+        return Text(verbatim: "Contributions in \(YearPickerView.label(period.year ?? today.year))")
     }
 
     // MARK: Graph
@@ -371,18 +361,52 @@ public struct ProfileCardView: View {
 
     // MARK: Activity overview
 
-    private var overviewState: OverviewState? {
-        switch period {
+    private var overview: some View {
+        ActivityOverviewArea(state: period.overview(in: snapshot), period: period, theme: theme, openSettings: openSettings)
+    }
+}
+
+extension ProfileCardView.Period {
+    /// When the data on screen was fetched; nil while a past year loads or after it failed.
+    func fetchedAt(in snapshot: ProfileSnapshot) -> Date? {
+        switch self {
+        case .lastYear: snapshot.fetchedAt
+        case .year(let y): y.fetchedAt
+        case .loadingYear, .failedYear: nil
+        }
+    }
+
+    func calendar(in snapshot: ProfileSnapshot) -> ContributionCalendar? {
+        switch self {
+        case .lastYear: snapshot.calendar
+        case .year(let y): y.calendar
+        case .loadingYear, .failedYear: nil
+        }
+    }
+
+    func overview(in snapshot: ProfileSnapshot) -> OverviewState? {
+        switch self {
         case .lastYear: snapshot.overview
         case .year(let y): y.overview
         case .loadingYear, .failedYear: nil
         }
     }
+}
+
+/// The Activity overview part of a card: the chart, or the calm box that says why there is none.
+/// The Mac card and the iPhone card both show exactly this.
+struct ActivityOverviewArea: View {
+    let state: OverviewState?
+    let period: ProfileCardView.Period
+    let theme: ColorTheme
+    let openSettings: (() -> Void)?
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.uiScale) private var ui
 
     /// The chart on its own, centered and large. Its four axes are labelled, so no description is needed;
     /// only a chart computed from the API (not GitHub's own numbers) gets a one-line note.
-    @ViewBuilder private var overview: some View {
-        if let state = overviewState, let o = state.overview {
+    @ViewBuilder var body: some View {
+        if let state, let o = state.overview {
             VStack(spacing: 2 * ui) {
                 QuadrantView(overview: o, theme: theme, radiusScale: 0.3)
                 if case .available(_, .graphQL) = state {
@@ -391,7 +415,7 @@ public struct ProfileCardView: View {
                         .foregroundStyle(Palette(scheme).muted)
                 }
             }
-        } else if let state = overviewState {
+        } else if let state {
             QuadrantPlaceholder(state: state, message: placeholderMessage(for: state),
                                 openSettings: period == .lastYear ? openSettings : nil)
                 .frame(maxWidth: 340 * ui, maxHeight: 150 * ui)
