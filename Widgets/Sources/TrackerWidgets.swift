@@ -16,7 +16,7 @@ struct ContributionWidget: Widget {
             ContributionWidgetView(entry: entry)
         }
         .configurationDisplayName("GitHub contributions")
-        .description("A GitHub contribution graph. Right-click and choose Edit Widget to pick up to 5 people.")
+        .description(PlatformWords.widgetGalleryDescription)
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
@@ -165,7 +165,7 @@ struct ContributionWidgetView: View {
                 }
             }
         }
-        .widgetURL(entry.snapshot?.profileURL)
+        .widgetURL(entry.snapshot.map(PlatformWords.widgetTapURL))
         .containerBackground(for: .widget) {
             scheme == .dark ? Color(hex: 0x161b22) : Color(hex: 0xf6f8fa)
         }

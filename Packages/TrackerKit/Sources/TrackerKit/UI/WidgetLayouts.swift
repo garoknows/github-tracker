@@ -36,7 +36,7 @@ public struct WidgetCardView<Navigation: View>: View {
         } else {
             VStack(spacing: 6) {
                 Image(systemName: "square.grid.3x3.fill").font(.title2).foregroundStyle(theme.accent(scheme))
-                Text("Right-click and choose Edit Widget to add a GitHub username.")
+                Text(PlatformWords.widgetEmptyState)
                     .font(.system(size: 12))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Palette(scheme).muted)

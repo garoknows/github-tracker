@@ -1,14 +1,11 @@
 import XCTest
 
-/// Where the UI tests save their pictures: a private folder in the project on the Mac that runs the
-/// simulator (never committed). Built from this file's own path, so no folder name is written here.
+/// Where the UI tests save their pictures: `build/ios-pictures/app` in the project folder on the Mac
+/// that runs the simulator. `build/` is ignored by git; CI uploads the folder so the pictures can be seen.
 enum Pictures {
-    static let folder: URL = {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let name = ["garo", "resources.nosync"].joined()
-        return root.appendingPathComponent("\(name)/2026-12-04/ios-screens/app", isDirectory: true)
-    }()
+    static let folder: URL = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("build/ios-pictures/app", isDirectory: true)
 
     @MainActor
     static func save(_ name: String) throws {

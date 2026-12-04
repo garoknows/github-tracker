@@ -21,6 +21,20 @@
                ReferencedContainer = "container:TrackerForGitHub.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "CBD43600E2D9E0BD83846916"
+               BuildableName = "TrackerWidgetsiOS.appex"
+               BlueprintName = "TrackerWidgetsiOS"
+               ReferencedContainer = "container:TrackerForGitHub.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
