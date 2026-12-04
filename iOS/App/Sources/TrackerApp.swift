@@ -21,10 +21,14 @@ struct TrackerApp: App {
     }
 
     @ViewBuilder private var content: some View {
+        #if DEBUG
         if Self.mode == .diagnostics {
             DiagnosticsView()
         } else {
             PhoneRootView(model: model)
         }
+        #else
+        PhoneRootView(model: model)
+        #endif
     }
 }

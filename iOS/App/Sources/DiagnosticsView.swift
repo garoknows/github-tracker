@@ -1,3 +1,5 @@
+// Test builds only: a Release build has no self-check screen.
+#if DEBUG
 import SwiftUI
 import TrackerKit
 import WidgetKit
@@ -21,3 +23,4 @@ struct DiagnosticsView: View {
         }
     }
 }
+#endif

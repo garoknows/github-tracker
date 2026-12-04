@@ -97,7 +97,31 @@ public enum LaunchMode: Equatable, Sendable {
     /// `-diagnostics`: the storage self-check screen.
     case diagnostics
 
+    /// True in Debug and test builds, where the switches below work. A Release build (what goes to
+    /// the App Store) has no code that reads them: it always starts the real app.
+    public static var testSwitchesCompiledIn: Bool {
+        #if DEBUG
+        true
+        #else
+        false
+        #endif
+    }
+
     public init(arguments: [String]) {
+        #if DEBUG
+        self.init(arguments: arguments, testSwitches: true)
+        #else
+        self = .real
+        #endif
+    }
+
+    #if DEBUG
+    /// - Parameter testSwitches: false reads the arguments the way a Release build does: not at all.
+    init(arguments: [String], testSwitches: Bool) {
+        guard testSwitches else {
+            self = .real
+            return
+        }
         if arguments.contains("-diagnostics") {
             self = .diagnostics
         } else if arguments.contains("-sampleData") {
@@ -108,6 +132,7 @@ public enum LaunchMode: Equatable, Sendable {
             self = .real
         }
     }
+    #endif
 
     /// Only a plain start works with the user's own favorites, token and GitHub.
     public var usesRealData: Bool { self == .real }

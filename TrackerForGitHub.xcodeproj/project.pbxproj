@@ -12,6 +12,7 @@
 		1254A2F472618C6D55F2A8D5 /* AppWalkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 638E9F1C195A6EF9855EF976 /* AppWalkTests.swift */; };
 		2ACF3DA22F3A0C6959DCCC92 /* DiagnosticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F8C087673D0EF3758D8041C /* DiagnosticsView.swift */; };
 		2DE3D78B14E195B70B862379 /* TrackerKit in Frameworks */ = {isa = PBXBuildFile; productRef = F7F1F53258DC5A7058E14D19 /* TrackerKit */; };
+		329F70F26F2A0D2538CD0498 /* ReleaseSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EE4FA7C25D30E8232952B23 /* ReleaseSwitchTests.swift */; };
 		492E53A0135C0932C5FF1019 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1EB489BCDE63A014DAA9C5E0 /* SwiftUI.framework */; };
 		4BF0D6468935B47C76C0DBD3 /* TrackerWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F931E49780253562F9678C0A /* TrackerWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		536B53F70CE94CFD5ACED1E7 /* TrackerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6581AEA6E271172E2D52087 /* TrackerApp.swift */; };
@@ -89,6 +90,7 @@
 		638E9F1C195A6EF9855EF976 /* AppWalkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppWalkTests.swift; sourceTree = "<group>"; };
 		6B325A7895FD869F99068891 /* TrackerKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TrackerKit; path = Packages/TrackerKit; sourceTree = SOURCE_ROOT; };
 		73DC0A20E6464A2C130FA8D7 /* Pictures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pictures.swift; sourceTree = "<group>"; };
+		7EE4FA7C25D30E8232952B23 /* ReleaseSwitchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseSwitchTests.swift; sourceTree = "<group>"; };
 		83F67B001D39A3FE3DA7A455 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		92B7921DF489B8CC9F3910BF /* TrackerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerApp.swift; sourceTree = "<group>"; };
 		9D5F06DBA772DD9B83995A2B /* TrackerForGitHub.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TrackerForGitHub.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -241,6 +243,7 @@
 			children = (
 				638E9F1C195A6EF9855EF976 /* AppWalkTests.swift */,
 				73DC0A20E6464A2C130FA8D7 /* Pictures.swift */,
+				7EE4FA7C25D30E8232952B23 /* ReleaseSwitchTests.swift */,
 				3E87141C6A4A436D03E29152 /* StorageTests.swift */,
 			);
 			path = UITests;
@@ -495,6 +498,7 @@
 			files = (
 				1254A2F472618C6D55F2A8D5 /* AppWalkTests.swift in Sources */,
 				548F25246BC918B56DB7CD00 /* Pictures.swift in Sources */,
+				329F70F26F2A0D2538CD0498 /* ReleaseSwitchTests.swift in Sources */,
 				805986F7B1A5D42CEE2CAC82 /* StorageTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

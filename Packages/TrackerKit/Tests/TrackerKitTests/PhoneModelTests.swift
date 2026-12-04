@@ -201,4 +201,26 @@ struct PhoneModelTests {
         #expect(!m.showCard(for: "zz-nobody-9"))
         #expect(m.current == "octo-sample")
     }
+
+    // MARK: Test switches
+
+    /// The launch switches are read in Debug and test builds. (That a Release build ignores them is
+    /// proved by running one: `ReleaseSwitchTests` in the UI tests, scheme TrackerForGitHubiOSRelease.)
+    @Test func theTestSwitchesAreReadInATestBuild() {
+        #expect(LaunchMode.testSwitchesCompiledIn, "package tests are always a Debug build")
+        #expect(LaunchMode(arguments: ["Tracker", "-sampleData"]) == .sampleData(realKeychain: false))
+        #expect(LaunchMode(arguments: ["Tracker", "-sampleData", "-sampleKeychain"]) == .sampleData(realKeychain: true))
+        #expect(LaunchMode(arguments: ["Tracker", "-sampleEmpty"]) == .sampleEmpty)
+        #expect(LaunchMode(arguments: ["Tracker", "-diagnostics"]) == .diagnostics)
+        #expect(LaunchMode(arguments: ["Tracker"]) == .real)
+    }
+
+    /// Read the way a Release build reads them (not at all), every switch starts the real app.
+    @Test func withoutTheSwitchesEveryLaunchIsTheRealApp() {
+        for arguments in [["-sampleData"], ["-sampleData", "-sampleKeychain"], ["-sampleEmpty"], ["-diagnostics"], ["-sampleKeychain"], []] {
+            let mode = LaunchMode(arguments: ["Tracker"] + arguments, testSwitches: false)
+            #expect(mode == .real, "\(arguments) gave \(mode)")
+            #expect(mode.usesRealData)
+        }
+    }
 }

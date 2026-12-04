@@ -199,3 +199,18 @@ schemes:
       targets:
         - package: TrackerKit/TrackerKitTests
         - TrackerForGitHubiOSUITests
+
+  # The same app and UI test bundle built in Release, to prove a Release build ignores the test-only
+  # launch switches (iOS/UITests/ReleaseSwitchTests.swift). Run with -only-testing for that class.
+  TrackerForGitHubiOSRelease:
+    build:
+      config: Release
+      targets:
+        TrackerForGitHubiOS: all
+        TrackerWidgetsiOS: all
+    run:
+      config: Release
+    test:
+      config: Release
+      targets:
+        - TrackerForGitHubiOSUITests
