@@ -25,21 +25,26 @@ struct ScreenshotTests {
             fetchedAt: fetched)
     }
 
-    /// Fictional people, like the mockup's sample profiles.
+    /// Made-up profiles with no display name, like the website demo's sample profiles.
     static func mira() -> ProfileSnapshot {
-        let s = SampleData.snapshot(login: "mira-builds", name: "Mira Patel", today: today, seed: 42)
+        let s = SampleData.snapshot(login: "mira-builds", name: "mira-builds", today: today, seed: 42)
         return ProfileSnapshot(profile: s.profile, calendar: s.calendar,
                                overview: .available(ActivityOverview(commits: 62, issues: 14, pullRequests: 16, codeReview: 8), source: .publicProfile),
                                fetchedAt: fetched)
     }
 
     static func theo() -> ProfileSnapshot {
-        let s = SampleData.snapshot(login: "nightshift-dev", name: "Theo Novak", today: today, seed: 99)
+        let s = SampleData.snapshot(login: "nightshift-dev", name: "nightshift-dev", today: today, seed: 99)
         return ProfileSnapshot(profile: s.profile, calendar: s.calendar, overview: .off, fetchedAt: fetched)
     }
 
     static func render<V: View>(_ view: V, name: String, dark: Bool, size: CGSize? = nil) throws {
         try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+        try png(of: view, dark: dark, size: size).write(to: outDir.appendingPathComponent("\(name)-\(dark ? "dark" : "light").png"))
+    }
+
+    /// Draws a view offscreen and returns the picture.
+    static func png<V: View>(of view: V, dark: Bool, size: CGSize? = nil) throws -> Data {
         let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)!
         let root = view.environment(\.colorScheme, dark ? .dark : .light)
         let host = NSHostingView(rootView: root)
@@ -53,8 +58,7 @@ struct ScreenshotTests {
         RunLoop.main.run(until: Date().addingTimeInterval(0.2))
         let rep = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
         host.cacheDisplay(in: host.bounds, to: rep)
-        let png = try #require(rep.representation(using: .png, properties: [:]))
-        try png.write(to: outDir.appendingPathComponent("\(name)-\(dark ? "dark" : "light").png"))
+        return try #require(rep.representation(using: .png, properties: [:]))
     }
 
     static func popoverBackground(_ dark: Bool) -> Color { dark ? Color(hex: 0x161b22) : Color(hex: 0xffffff) }
@@ -137,12 +141,29 @@ struct ScreenshotTests {
     @Test(arguments: [false, true])
     func popoverAndSettings(dark: Bool) throws {
         let m = try model(favorites: ["garoknows", "mira-builds", "nightshift-dev"])
-        try Self.render(PopoverView(model: m).background(Self.popoverBackground(dark)), name: "popover-full", dark: dark)
+        let clock = (today: Self.today, now: Self.now)
+        try Self.render(PopoverView(model: m, fixedClock: clock).background(Self.popoverBackground(dark)), name: "popover-full", dark: dark)
         m.screen = .settings
         m.menuBarNumber = .lastSevenDays // show the new setting with a choice made
         try Self.render(PopoverView(model: m).background(Self.popoverBackground(dark)), name: "settings", dark: dark)
         let empty = try model(favorites: [])
         try Self.render(PopoverView(model: empty).background(Self.popoverBackground(dark)), name: "welcome", dark: dark)
+    }
+
+    /// The README's popover picture must not depend on the day it is drawn (it once said
+    /// "Updated 36 days ago"): the popover draws its card with the clock it is given.
+    @Test func popoverPictureUsesTheClockItIsGiven() throws {
+        let m = try model(favorites: ["garoknows"])
+        func picture(minutesAfterFetch: Double) throws -> Data {
+            let now = Self.fetched.addingTimeInterval(minutesAfterFetch * 60)
+            return try Self.png(of: PopoverView(model: m, fixedClock: (today: Self.today, now: now)).background(Self.popoverBackground(false)), dark: false)
+        }
+        let fourMinutes = try picture(minutesAfterFetch: 4)
+        #expect(try picture(minutesAfterFetch: 4) == fourMinutes, "the same clock should give the same picture")
+        #expect(try picture(minutesAfterFetch: 36 * 24 * 60) != fourMinutes, "a clock 36 days later should change the \"Updated\" text")
+        // And it is the card's own text, not something else: the card drawn alone changes the same way.
+        let card = { (now: Date) in ProfileCardView(snapshot: try Self.garo(), theme: .green, today: Self.today, now: now).padding(16).frame(width: 520) }
+        #expect(try Self.png(of: card(Self.now), dark: false) != Self.png(of: card(Self.fetched.addingTimeInterval(36 * 86400)), dark: false))
     }
 
     @Test(arguments: [false, true])

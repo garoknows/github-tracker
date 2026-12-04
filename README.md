@@ -5,8 +5,8 @@
 <h1 align="center">Tracker for GitHub</h1>
 
 <p align="center">
-  See anyone's GitHub contribution graph and activity overview in your Mac menu bar and widgets.<br>
-  Free, open source, no account, no tracking.
+  Your GitHub year, right in your menu bar. Your streak, your year and your favorite developers, one click away.<br>
+  Free, private, open source, no account.
 </p>
 
 <p align="center">

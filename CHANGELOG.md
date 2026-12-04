@@ -2,7 +2,7 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-04
 
 ### Added
 - **Past years.** Buttons under the graph, next to the color legend, switch to any of the last four calendar years GitHub has for that person: that year's graph, total, best day, average per day, **active days**, longest streak and its own Activity overview. The first button, labelled with the current year, is the usual last 12 months, like GitHub's own year list. Each year downloads once, when you first click it (Refresh reloads the year shown). Opening the popover or switching to another person goes back to the last 12 months.
@@ -14,6 +14,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - **The evening square says why it's dated tomorrow.** GitHub's public graph starts a new day at midnight UTC (4 or 5 pm in the western US), so in the evening its newest square already has tomorrow's date. The app keeps GitHub's dates, so it always matches github.com, and that square's hover text (and VoiceOver) now adds "GitHub's date, in UTC. It's Dec 1 here."
 - Hover text for very busy days ("1,234 contributions on Sep 30, 2026") is no longer cut off at the graph's right edge.
 - **The Activity overview chart is bigger** and sits centered under the stats. The paragraph explaining it is gone, since its four axes are already labelled. A chart computed from GitHub's API with your token keeps a one-line note saying so.
+- The website has a new headline, a shorter page (each thing said once), the version, size and Homebrew command under Download, a "What's new" strip, three questions and answers, a Sponsor link, and a preview picture when its link is shared. Its demo shows the popover at full size with the widgets beside it, the resize grip, the size setting and the right-click menu, and its stat tiles no longer cut off their labels. Printing the install guide from the website now includes the pictures' colors.
+- The install guide and its printable version (PDF) show 1.3.0.
+- For contributors: the release dry run now checks that the Homebrew tap token works, and the Homebrew cask updates in its own job that can be run again by itself. The website is deployed when a release is published (or by hand), no longer on every push to main, and every action in the workflows is pinned to an exact commit. `scripts/hooks/pre-push` runs a check of your own before each push if you set one up (see CONTRIBUTING.md).
 
 ## [1.2.0] - 2026-11-13
 
@@ -85,6 +88,7 @@ First release.
 - Color themes (GitHub Green, Halloween, Ocean, Mono), System/Light/Dark appearance, Launch at login, Check for updates.
 - VoiceOver labels for every graph day and the quadrant chart.
 
+[1.3.0]: https://github.com/garoknows/github-tracker/releases/tag/v1.3.0
 [1.2.0]: https://github.com/garoknows/github-tracker/releases/tag/v1.2.0
 [1.1.1]: https://github.com/garoknows/github-tracker/releases/tag/v1.1.1
 [1.1.0]: https://github.com/garoknows/github-tracker/releases/tag/v1.1.0

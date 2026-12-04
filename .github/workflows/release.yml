@@ -15,6 +15,30 @@ permissions:
   contents: read
 
 jobs:
+  # Proves the Homebrew tap token works before anything depends on it. Runs in dry runs too, so a
+  # mistyped, expired or read-only token is found days before a release, not in the middle of one.
+  tap-token:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Only signed and notarized builds go to Homebrew (same rule as the build job's "signed" output).
+      SIGNED_RELEASE: ${{ secrets.MACOS_CERTIFICATE_P12 != '' && secrets.APPLE_TEAM_ID != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER_ID != '' && secrets.APPLE_API_KEY_P8 != '' }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      # Reads the tap, then asks for a push that sends nothing. A missing token fails here.
+      - name: Check HOMEBREW_TAP_TOKEN can read and push to the tap (changes nothing)
+        if: env.SIGNED_RELEASE == 'true'
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: scripts/check-tap-token.sh
+
+      - name: Not checked (no signing secrets, so this build is not for Homebrew)
+        if: env.SIGNED_RELEASE != 'true'
+        run: echo "::notice::Signing secrets are not set. Unsigned builds are not published to Homebrew, so the tap token was not checked."
+
   build:
     runs-on: macos-latest
     # Apple's notary service sometimes takes most of an hour per submission.
@@ -30,7 +54,7 @@ jobs:
       HAS_SIGNING: ${{ secrets.MACOS_CERTIFICATE_P12 != '' && secrets.APPLE_TEAM_ID != '' }}
       HAS_NOTARY: ${{ secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER_ID != '' && secrets.APPLE_API_KEY_P8 != '' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
 
@@ -166,7 +190,7 @@ jobs:
 
       # Kept for dry runs too, so a signed build can be tried on a Mac before anything is published.
       - name: Keep the release files for the publish job
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-files
           path: |
@@ -184,7 +208,7 @@ jobs:
           rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/notarize-app.zip" Config/Signing.xcconfig
 
   publish:
-    needs: build
+    needs: [build, tap-token]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -192,38 +216,73 @@ jobs:
       contents: write
     env:
       VERSION: ${{ needs.build.outputs.version }}
-      SHA: ${{ needs.build.outputs.dmg_sha }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release-files
           path: dist
 
+      # A finished release that already exists is left exactly as it is, so this job can be re-run
+      # safely. A draft, or one without its DMG and checksums (an upload that was cut short), is a
+      # failure to look at by hand, never a quiet success. Versions like 1.2.3-beta.1 are marked
+      # as pre-releases, so they never become "Latest".
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.zip dist/SHA256SUMS.txt \
-            --title "Tracker for GitHub $VERSION" --notes-file dist/notes.md
+          if STATE="$(gh release view "$GITHUB_REF_NAME" --json isDraft,assets --jq '[(.isDraft|tostring)] + [.assets[].name] | join(" ")' 2> /dev/null)"; then
+            case " $STATE " in *" true "*) echo "::error::Release $GITHUB_REF_NAME exists but is a draft. Publish or delete it by hand, then re-run."; exit 1 ;; esac
+            for f in "Tracker-for-GitHub-$VERSION.dmg" "Tracker-for-GitHub-$VERSION.zip" SHA256SUMS.txt; do
+              case " $STATE " in *" $f "*) ;; *) echo "::error::Release $GITHUB_REF_NAME exists but has no $f. Delete the release by hand, then re-run."; exit 1 ;; esac
+            done
+            echo "::notice::Release $GITHUB_REF_NAME already exists with all its files. It was not created again or changed."
+          else
+            PRE=""; case "$VERSION" in *-*) PRE="--prerelease" ;; esac
+            gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.zip dist/SHA256SUMS.txt \
+              --title "Tracker for GitHub $VERSION" --notes-file dist/notes.md $PRE
+          fi
 
-      # The token is handed to git through gh's credential helper, so it is never written into a
-      # clone URL or a .git/config file. update-cask.sh changes only the version and sha256 lines.
-      - name: Update the Homebrew cask (skipped without HOMEBREW_TAP_TOKEN)
-        if: needs.build.outputs.signed == 'true'
+  # The Homebrew cask, in its own job: if it fails, fix the cause and use "Re-run failed jobs"
+  # (not "Re-run all jobs": that builds a new DMG, which no longer matches the published one, and
+  # this job then refuses). It reads the checksum from the published release and does nothing when
+  # the cask is already current. A missing token fails here; it is never skipped. Pre-releases
+  # (1.2.3-beta.1) leave the cask alone.
+  cask:
+    needs: [build, publish]
+    if: github.event_name == 'push' && needs.build.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Update the Homebrew cask from the published release
         env:
-          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-        run: |
-          if [ -z "$GH_TOKEN" ]; then echo "No HOMEBREW_TAP_TOKEN secret; update the tap with scripts/update-cask.sh."; exit 0; fi
-          gh auth setup-git
-          gh repo clone garoknows/homebrew-tap tap
-          scripts/update-cask.sh tap/Casks/tracker-for-github.rb "$VERSION" "$SHA"
-          cd tap
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "tracker-for-github $VERSION"
-          git push
-          ! grep -rq "x-access-token" .git/config
+          VERSION: ${{ needs.build.outputs.version }}
+          EXPECTED_SHA: ${{ needs.build.outputs.dmg_sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: scripts/publish-cask.sh
+
+  # The website, once the release is out: it names the current version, so it is deployed here and
+  # not on pushes to main. This starts the Pages workflow on main (the only branch allowed to
+  # deploy) and tells it to publish this tag's site folder. Pre-releases leave the website alone.
+  # If this job fails, "Re-run failed jobs", or start the Pages workflow by hand.
+  site:
+    needs: [build, publish]
+    if: github.event_name == 'push' && !contains(needs.build.outputs.version, '-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the website deploy for this release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run pages.yml --ref main -f ref="$GITHUB_REF_NAME"
