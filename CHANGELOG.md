@@ -15,7 +15,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Hover text for very busy days ("1,234 contributions on Sep 30, 2026") is no longer cut off at the graph's right edge.
 - **The Activity overview chart is bigger** and sits centered under the stats. The paragraph explaining it is gone, since its four axes are already labelled. A chart computed from GitHub's API with your token keeps a one-line note saying so.
 - The website demo, the install guide and its printable version (PDF) show 1.3.0, the resize grip, the size setting and the right-click menu.
-- For contributors: the release dry run now checks that the Homebrew tap token works, and the Homebrew cask updates in its own job that can be run again by itself. `scripts/hooks/pre-push` runs a check of your own before each push if you set one up (see CONTRIBUTING.md).
+- For contributors: the release dry run now checks that the Homebrew tap token works, and the Homebrew cask updates in its own job that can be run again by itself. The website is deployed when a release is published (or by hand), no longer on every push to main, and every action in the workflows is pinned to an exact commit. `scripts/hooks/pre-push` runs a check of your own before each push if you set one up (see CONTRIBUTING.md).
 
 ## [1.2.0] - 2026-11-13
 

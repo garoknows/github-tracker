@@ -23,7 +23,7 @@ open TrackerForGitHub.xcodeproj                # or: ./scripts/install.sh
 | `Widgets/` | The WidgetKit extension: Edit Widget configuration and ◀ ▶ App Intents |
 | `project.yml` | XcodeGen spec. After changing it, run `xcodegen generate` with XcodeGen 2.46.0 (the version CI checks with, set in `.github/workflows/ci.yml`) and commit the updated `TrackerForGitHub.xcodeproj` |
 | `docs/` | Install guide, data-source notes, screenshots |
-| `site/` | The GitHub Pages site |
+| `site/` | The GitHub Pages site. It goes live when a release is published (or when the Pages workflow is started by hand), not on a push |
 
 ## Guidelines
 

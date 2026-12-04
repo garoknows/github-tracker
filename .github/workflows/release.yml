@@ -268,3 +268,21 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: scripts/publish-cask.sh
+
+  # The website, once the release is out: it names the current version, so it is deployed here and
+  # not on pushes to main. This starts the Pages workflow on main (the only branch allowed to
+  # deploy) and tells it to publish this tag's site folder. Pre-releases leave the website alone.
+  # If this job fails, "Re-run failed jobs", or start the Pages workflow by hand.
+  site:
+    needs: [build, publish]
+    if: github.event_name == 'push' && !contains(needs.build.outputs.version, '-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the website deploy for this release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run pages.yml --ref main -f ref="$GITHUB_REF_NAME"

@@ -30,6 +30,8 @@ jobs:
         run: scripts/test-publish-cask.sh
       - name: Pre-push hook runs a clone's local check and blocks when it fails
         run: scripts/test-pre-push-hook.sh
+      - name: Actions are pinned to commits, and the website deploys only with a release
+        run: scripts/test-workflows.sh
 
   build-and-test:
     runs-on: macos-latest
@@ -83,6 +85,9 @@ jobs:
 
       - name: Pre-push hook runs a clone's local check and blocks when it fails
         run: scripts/test-pre-push-hook.sh
+
+      - name: Actions are pinned to commits, and the website deploys only with a release
+        run: scripts/test-workflows.sh
 
       # scripts/testdata/tracker-for-github.rb is a copy of the tap's cask. Lint it with Homebrew's own
       # tools, inside the real tap so audit sees it the way users get it.
