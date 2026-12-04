@@ -21,6 +21,15 @@ public enum PlatformWords {
         #endif
     }
 
+    /// Under the token field in Settings, before anything was saved or tested.
+    public static var tokenExplanation: String {
+        #if os(macOS)
+        "Only needed when a profile's quadrant chart doesn't load publicly. Stored in your Mac's Keychain, sent only to GitHub."
+        #else
+        "Only needed when a profile's activity overview doesn't load publicly. Stored in this device's Keychain, sent only to GitHub."
+        #endif
+    }
+
     /// Where a tap on the widget goes: github.com on the Mac, the person's card in the app on iPhone.
     public static func widgetTapURL(for snapshot: ProfileSnapshot) -> URL {
         #if os(macOS)
@@ -53,6 +62,12 @@ public enum AppWords {
     public static let welcomeFootnote = "No account needed. Talks only to GitHub."
     public static let addFieldPrompt = "Username, @handle, or github.com/name"
     public static let tryAgain = "Try again"
+    public static let tokenPermissions = "Needs no permissions: a fine-grained token with only public access, or a classic token with no scopes."
+    public static let createTokenURL = URL(string: "https://github.com/settings/personal-access-tokens/new")!
+    /// The iPhone app's About line.
+    public static let notAffiliated = "Not affiliated with GitHub, Inc."
+    /// The Privacy section of the project's page.
+    public static let privacyURL = URL(string: "https://github.com/garoknows/github-tracker#privacy")!
 
     public static func loading(_ login: String) -> String { "Loading @\(login)…" }
     public static func couldNotLoad(_ login: String) -> String { "Couldn't load @\(login)." }

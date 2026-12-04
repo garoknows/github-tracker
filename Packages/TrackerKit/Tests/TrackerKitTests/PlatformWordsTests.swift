@@ -39,6 +39,55 @@ struct PlatformWordsTests {
         #expect(AppLink.login(from: URL(string: "trackerforgithub://card/-bad-")!) == nil)
     }
 
+    @Test func theTokenNoteNamesTheRightDevice() {
+        #if os(macOS)
+        #expect(PlatformWords.tokenExplanation
+                == "Only needed when a profile's quadrant chart doesn't load publicly. Stored in your Mac's Keychain, sent only to GitHub.")
+        #else
+        #expect(!PlatformWords.tokenExplanation.contains("Mac"))
+        #expect(PlatformWords.tokenExplanation.contains("this device's Keychain"))
+        #endif
+    }
+
+    /// The App Store's rules: the iPhone app and its widgets never mention GitHub Sponsors (or any
+    /// other way to pay outside the App Store), and have no "Check for updates". This reads every
+    /// source file that goes into the iPhone app: the app and UI test folders, the widgets, and the
+    /// shared code minus the parts compiled only for the Mac.
+    static func forbiddenWords(in root: URL) throws -> [String] {
+        var hits: [String] = []
+        var files = 0
+        for folder in ["iOS", "Widgets/Sources", "Packages/TrackerKit/Sources/TrackerKit"] {
+            guard let walker = FileManager.default.enumerator(at: root.appendingPathComponent(folder), includingPropertiesForKeys: nil) else { continue }
+            for case let file as URL in walker where ["swift", "plist", "entitlements", "strings"].contains(file.pathExtension) {
+                files += 1
+                var text = try String(contentsOf: file, encoding: .utf8)
+                // Leave out what only the Mac compiles.
+                while let start = text.range(of: "#if os(macOS)"), let end = text.range(of: "#endif", range: start.upperBound..<text.endIndex) {
+                    // A block with an #else keeps its iPhone half.
+                    if let other = text.range(of: "#else", range: start.upperBound..<end.lowerBound) {
+                        text.removeSubrange(start.lowerBound..<other.upperBound)
+                    } else {
+                        text.removeSubrange(start.lowerBound..<end.upperBound)
+                    }
+                }
+                let lower = text.lowercased()
+                for word in ["sponsor", "check for updates"] where lower.contains(word) {
+                    hits.append("\(file.lastPathComponent): \(word)")
+                }
+            }
+        }
+        if files < 20 { hits.append("only \(files) files read: the search is looking in the wrong place") }
+        return hits
+    }
+
+    static let repoRoot = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+
+    @Test func nothingInTheIPhoneAppMentionsSponsorsOrCheckForUpdates() throws {
+        #expect(try Self.forbiddenWords(in: Self.repoRoot) == [])
+    }
+
     /// The widget views take these sentences from here, not from their own copies.
     @Test func widgetSourcesUseTheSharedSentences() throws {
         let root = URL(fileURLWithPath: #filePath)

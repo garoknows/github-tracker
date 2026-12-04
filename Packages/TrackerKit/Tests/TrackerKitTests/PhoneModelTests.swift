@@ -89,6 +89,62 @@ struct PhoneModelTests {
         #expect(m.favorites == ["garoknows"])
     }
 
+    // MARK: Token (privacy)
+
+    /// A made-up token: no real token looks like this.
+    static let madeUpToken = "zz-unit-test-5527-not-a-real-token"
+
+    /// A token store whose Keychain refuses everything.
+    final class RefusingStore: TokenStore, @unchecked Sendable {
+        func lookup() -> TokenLookup { .none }
+        func save(_ token: String) throws { throw KeychainTokenStore.KeychainError(status: -34018) }
+        func delete() {}
+    }
+
+    /// Every byte the app wrote to its settings and its cache folder, as text.
+    func everythingSaved(defaults: UserDefaults, cache: DiskCache) throws -> String {
+        var text = String(describing: defaults.dictionaryRepresentation())
+        let files = (try? FileManager.default.contentsOfDirectory(at: cache.directory, includingPropertiesForKeys: nil)) ?? []
+        for file in files { text += String(decoding: try Data(contentsOf: file), as: UTF8.self) }
+        return text
+    }
+
+    @Test func aSavedTokenIsNeitherInTheSettingsNorInTheCacheFiles() async throws {
+        let t = FakeTransport()
+        try stubbedGaro(t)
+        t.on("api.github.com/graphql", .init(body: #"{"data":{"viewer":{"login":"octo-sample"}}}"#))
+        let defaults = scratchDefaults()
+        Preferences(defaults: defaults).favorites = ["garoknows"]
+        let cache = tempCache()
+        let tokens = MemoryTokenStore()
+        let m = AppModel(loader: ProfileLoader(client: GitHubClient(transport: t), cache: cache, tokens: tokens),
+                         prefs: Preferences(defaults: defaults), reloadWidgets: {})
+        await m.saveAndTestToken(Self.madeUpToken)
+        #expect(m.hasToken)
+        #expect(m.tokenStatus == "Works. Signed in as @octo-sample. Saved in your Keychain.")
+        #expect(tokens.read() == Self.madeUpToken, "the token is in the token store")
+        // The save refreshed the favorite, so there is a cache file to look in.
+        #expect(cache.snapshot(for: "garoknows") != nil)
+        let saved = try everythingSaved(defaults: defaults, cache: cache)
+        #expect(saved.contains("garoknows"), "the search looked at the settings and the cache")
+        #expect(!saved.contains(Self.madeUpToken), "the token's text is in the settings or the cache files")
+        #expect(m.tokenStatus?.contains(Self.madeUpToken) == false)
+    }
+
+    /// Fail closed: when the Keychain refuses, the token is saved nowhere else and the app says so.
+    @Test func whenTheKeychainRefusesTheTokenIsSavedNowhereAndTheAppSaysSo() async throws {
+        let t = FakeTransport()
+        t.on("api.github.com/graphql", .init(body: #"{"data":{"viewer":{"login":"octo-sample"}}}"#))
+        let defaults = scratchDefaults()
+        let cache = tempCache()
+        let m = AppModel(loader: ProfileLoader(client: GitHubClient(transport: t), cache: cache, tokens: RefusingStore()),
+                         prefs: Preferences(defaults: defaults), reloadWidgets: {})
+        await m.saveAndTestToken(Self.madeUpToken)
+        #expect(!m.hasToken)
+        #expect(m.tokenStatus == "Couldn't save the token in your Keychain (error -34018). Try again, or restart the app.")
+        #expect(!(try everythingSaved(defaults: defaults, cache: cache)).contains(Self.madeUpToken))
+    }
+
     // MARK: Widget links
 
     @Test func aWidgetLinkShowsThatPersonsCard() {

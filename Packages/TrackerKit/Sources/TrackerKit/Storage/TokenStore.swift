@@ -42,6 +42,18 @@ public struct KeychainTokenStore: TokenStore {
     let accessGroup: String?
     let canPrompt: Bool
     let backend: KeychainBackend
+    /// True on the Mac, which has two keychains: the older login keychain and the data protection
+    /// keychain. An iPhone or iPad has only one, where a search that names no access group looks in
+    /// every group the app may use, the shared one included.
+    let separateLegacyKeychain: Bool
+
+    static var platformHasSeparateLegacyKeychain: Bool {
+        #if os(macOS)
+        true
+        #else
+        false
+        #endif
+    }
 
     /// - Parameters:
     ///   - accessGroup: the shared keychain access group; nil means the login keychain only.
@@ -53,7 +65,9 @@ public struct KeychainTokenStore: TokenStore {
     }
 
     init(service: String = KeychainTokenStore.service, account: String = "github-token",
-         accessGroup: String?, canPrompt: Bool, backend: KeychainBackend) {
+         accessGroup: String?, canPrompt: Bool, backend: KeychainBackend,
+         separateLegacyKeychain: Bool = KeychainTokenStore.platformHasSeparateLegacyKeychain) {
+        self.separateLegacyKeychain = separateLegacyKeychain
         self.service = service
         self.account = account
         self.accessGroup = accessGroup
@@ -85,6 +99,7 @@ public struct KeychainTokenStore: TokenStore {
     }
 
     public func lookup() -> TokenLookup {
+        guard separateLegacyKeychain else { return lookupInTheOneKeychain() }
         if let shared = sharedQuery {
             let (status, token) = readSecret(shared)
             switch status {
@@ -106,7 +121,31 @@ public struct KeychainTokenStore: TokenStore {
         return legacyExists() ? .unreadable : .none
     }
 
+    /// iPhone and iPad: the shared group first, so the widget reads the same token; otherwise whatever
+    /// this app may read (a token saved while the group was refused sits in the app's own group).
+    /// Nothing is moved or deleted here.
+    private func lookupInTheOneKeychain() -> TokenLookup {
+        if let shared = sharedQuery, let token = readSecret(shared).1 { return .found(token) }
+        return readSecret(legacyQuery).1.map(TokenLookup.found) ?? .none
+    }
+
+    /// iPhone and iPad: clear every copy this app may reach, then keep exactly one, in the shared
+    /// group when that is allowed and in the app's own group when it is refused. (Deleting "the old
+    /// keychain's copy" after saving, as the Mac does, would delete the token just saved: there is
+    /// only one keychain.)
+    private func saveInTheOneKeychain(_ token: String) throws {
+        _ = backend.delete(legacyQuery)
+        if let shared = sharedQuery {
+            let status = upsert(token, shared)
+            if status == errSecSuccess { return }
+            guard status == errSecMissingEntitlement else { throw KeychainError(status: status) }
+        }
+        let status = upsert(token, legacyQuery)
+        guard status == errSecSuccess else { throw KeychainError(status: status) }
+    }
+
     public func save(_ token: String) throws {
+        guard separateLegacyKeychain else { return try saveInTheOneKeychain(token) }
         if let shared = sharedQuery {
             let status = upsert(token, shared)
             if status == errSecSuccess {

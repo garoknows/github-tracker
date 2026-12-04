@@ -51,10 +51,10 @@ public struct SettingsView: View {
                     .disabled(token.isEmpty)
                     if model.hasToken { Button("Remove") { model.removeToken() } }
                 }
-                note(model.tokenStatus ?? "Only needed when a profile's quadrant chart doesn't load publicly. Stored in your Mac's Keychain, sent only to GitHub.")
+                note(model.tokenStatus ?? PlatformWords.tokenExplanation)
                 HStack(spacing: 4) {
-                    note("Needs no permissions: a fine-grained token with only public access, or a classic token with no scopes.")
-                    Link("Create one", destination: URL(string: "https://github.com/settings/personal-access-tokens/new")!)
+                    note(AppWords.tokenPermissions)
+                    Link("Create one", destination: AppWords.createTokenURL)
                         .font(.system(size: 12))
                 }
 

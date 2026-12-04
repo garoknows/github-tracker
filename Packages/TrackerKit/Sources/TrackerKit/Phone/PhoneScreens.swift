@@ -318,22 +318,4 @@ public struct PhoneAddSheet: View {
         }
     }
 }
-
-/// Settings: built in the Settings slice. For now only Done, so the top bar's button has somewhere to go.
-public struct PhoneSettingsView: View {
-    @Bindable var model: AppModel
-    @Environment(\.dismiss) private var dismiss
-
-    public init(model: AppModel) { self.model = model }
-
-    public var body: some View {
-        NavigationStack {
-            List {}
-                .navigationTitle("Settings")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }
-        .preferredColorScheme(model.appearance.colorScheme)
-    }
-}
 #endif

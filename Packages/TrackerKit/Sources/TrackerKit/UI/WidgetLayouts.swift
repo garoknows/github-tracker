@@ -98,7 +98,8 @@ public struct WidgetCardView<Navigation: View>: View {
                     navigation
                 }
                 ContributionGraphView(days: snap.calendar.lastWeeks(26), theme: theme, showLabels: true, interactive: false, maxHeight: graphCap)
-                HStack(spacing: 14) {
+                // A narrower iPhone widget keeps the three numbers closer together, so their labels stay whole.
+                HStack(spacing: contentHeight == nil ? 14 : 8) {
                     stat("\(s.total.formatted())", Self.totalLabel)
                     stat("\(s.currentStreak.length)", Self.streakLabel(s.currentStreak))
                     stat("\(s.longestStreak.length)", "longest")

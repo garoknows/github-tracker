@@ -151,6 +151,13 @@ struct PhoneLayoutTests {
         #expect(welcome.width <= width + 0.5, "Welcome wants \(welcome.width) pt on a \(width) pt screen")
     }
 
+    @Test(arguments: widths)
+    func settingsFitTheScreen(width: CGFloat) {
+        let model = AppModel.sample()
+        let size = PhoneRender.size(of: PhoneSettingsView(model: model), width: width)
+        #expect(size.width <= width + 0.5, "Settings wants \(size.width) pt on a \(width) pt screen")
+    }
+
     @Test func tilesAreTwoToARow() throws {
         let items = ProfileCardView(snapshot: ScreenshotTests.mira(), theme: .green, today: PhoneSamples.today).tileItems
         #expect(items.count == 5)
@@ -307,6 +314,29 @@ struct PhonePictureTests {
         let empty = AppModel.sample(favorites: [])
         let welcome = try PhoneRender.save(PhoneWelcomeView(model: empty), name: "welcome", width: width, minHeight: 700, dark: dark)
         #expect(try PhoneRender.distinctColors(welcome) > 4)
+
+        // Loading, and failed with nothing saved (the reason and Try again), as whole pages.
+        let model = AppModel.sample(favorites: ["mira-builds", "zz-not-loaded-yet", "zz-nobody-9"])
+        model.setResult(LoadResult(snapshot: nil, error: .userNotFound("zz-nobody-9")), for: "zz-nobody-9")
+        try PhoneRender.save(PhoneCardPage(model: model, login: "zz-not-loaded-yet"), name: "page-loading", width: width, minHeight: 500, dark: dark)
+        try PhoneRender.save(PhoneCardPage(model: model, login: "zz-nobody-9"), name: "page-failed", width: width, minHeight: 500, dark: dark)
+        model.setResult(LoadResult(snapshot: nil, error: .offline), for: "zz-nobody-9")
+        try PhoneRender.save(PhoneCardPage(model: model, login: "zz-nobody-9"), name: "page-failed-offline", width: width, minHeight: 500, dark: dark)
+        model.setResult(LoadResult(snapshot: nil, error: .rateLimited(until: Date().addingTimeInterval(1500))), for: "zz-nobody-9")
+        try PhoneRender.save(PhoneCardPage(model: model, login: "zz-nobody-9"), name: "page-failed-rate-limited", width: width, minHeight: 500, dark: dark)
+    }
+
+    @Test(arguments: [CGFloat(375), 402, 440], [false, true])
+    func settings(width: CGFloat, dark: Bool) throws {
+        let model = AppModel.sample()
+        let data = try PhoneRender.save(PhoneSettingsView(model: model), name: "settings", width: width, minHeight: 1250, dark: dark)
+        #expect(try PhoneRender.distinctColors(data) > 4)
+        let ten = AppModel.sample(favorites: [])
+        for i in 1...10 { ten.addSample(SampleData.snapshot(login: "zz-made-up-\(i)", name: "zz-made-up-\(i)", today: PhoneSamples.today, seed: UInt64(i))) }
+        try PhoneRender.save(PhoneSettingsView(model: ten), name: "settings-ten", width: width, minHeight: 1500, dark: dark)
+        // Ten favorites: the page dots still fit the screen.
+        let dots = PhoneRender.size(of: PageDots(count: 10, index: 3, size: 8), width: width)
+        #expect(dots.width <= width - 2 * PhoneLayout.padding, "ten page dots are \(dots.width) pt wide")
     }
 }
 #endif
