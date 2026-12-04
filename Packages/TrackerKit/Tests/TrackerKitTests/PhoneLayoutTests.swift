@@ -162,11 +162,11 @@ struct PhoneLayoutTests {
     }
 
     @Test func tilesAreTwoToARow() throws {
-        let items = ProfileCardView(snapshot: ScreenshotTests.mira(), theme: .green, today: PhoneSamples.today).tileItems
-        #expect(items.count == 5)
+        let items = ProfileCardView(snapshot: ScreenshotTests.mira(), theme: .green, today: PhoneSamples.today).sixTileItems
+        #expect(items.count == 6)
         let rows = PhoneCardView.tileRows(items)
-        #expect(rows.map(\.count) == [2, 2, 1])
-        #expect(rows.flatMap { $0 } == items, "the same tiles in the same order as the Mac card")
+        #expect(rows.map(\.count) == [2, 2, 2], "an even 2 by 3 grid, no tile alone on a row")
+        #expect(rows.flatMap { $0 } == items)
         #expect(PhoneLayout.tileColumns == 2)
     }
 
@@ -328,7 +328,8 @@ enum WidgetSizes {
 struct PhoneWidgetTests {
     func card(_ size: WidgetSize, in frame: CGSize, snapshot: ProfileSnapshot?, count: Int = 3) -> some View {
         WidgetCardView(snapshot: snapshot, size: size, theme: .green, index: 0, count: count, today: PhoneSamples.today,
-                       contentHeight: frame.height - 2 * WidgetSizes.margin) { NavCircles() }
+                       contentHeight: frame.height - 2 * WidgetSizes.margin,
+                       contentWidth: frame.width - 2 * WidgetSizes.margin) { NavCircles() }
     }
 
     /// W26: at every iPhone widget size, the widget's rows fit inside it. The Mac's layouts were made

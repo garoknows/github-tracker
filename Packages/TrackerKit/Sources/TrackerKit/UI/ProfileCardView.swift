@@ -53,13 +53,19 @@ public struct ProfileHeader: View {
     let profile: GitHubProfile
     let avatarData: Data?
     let avatarSize: CGFloat
+    /// iPhone and iPad widgets ask for 11 pt at least; elsewhere the size follows the avatar.
+    let minimumLoginSize: CGFloat
     @Environment(\.colorScheme) private var scheme
 
-    public init(profile: GitHubProfile, avatarData: Data? = nil, avatarSize: CGFloat = 40) {
+    public init(profile: GitHubProfile, avatarData: Data? = nil, avatarSize: CGFloat = 40, minimumLoginSize: CGFloat = 0) {
+        self.minimumLoginSize = minimumLoginSize
         self.profile = profile
         self.avatarData = avatarData
         self.avatarSize = avatarSize
     }
+
+    /// The @username's size: a third of the avatar's, but never under `minimum`.
+    static func loginSize(avatarSize: CGFloat, minimum: CGFloat) -> CGFloat { max(minimum, avatarSize * 0.33) }
 
     public var body: some View {
         HStack(spacing: 10) {
@@ -69,7 +75,7 @@ public struct ProfileHeader: View {
                     .font(.system(size: avatarSize * 0.4, weight: .semibold))
                     .foregroundStyle(Palette(scheme).fg)
                 Text("@\(profile.login)")
-                    .font(.system(size: avatarSize * 0.33))
+                    .font(.system(size: Self.loginSize(avatarSize: avatarSize, minimum: minimumLoginSize)))
                     .foregroundStyle(Palette(scheme).muted)
             }
             .lineLimit(1)
@@ -168,13 +174,16 @@ public struct ProfileCardView: View {
     let yearPicker: YearPickerView?
     let retryYear: (() -> Void)?
     let layout: CardLayout
+    /// Six tiles in the row instead of five (the iPad's card). The Mac's card has five.
+    let sixTiles: Bool
     @Environment(\.colorScheme) private var scheme
     @Environment(\.uiScale) private var ui
 
     public init(snapshot: ProfileSnapshot, theme: ColorTheme, today: CivilDate = CivilDate(Date()),
                 offlineMessage: String? = nil, now: Date = Date(), openSettings: (() -> Void)? = nil,
                 period: Period = .lastYear, yearPicker: YearPickerView? = nil, retryYear: (() -> Void)? = nil,
-                layout: CardLayout = .standard) {
+                layout: CardLayout = .standard, sixTiles: Bool = false) {
+        self.sixTiles = sixTiles
         self.snapshot = snapshot
         self.theme = theme
         self.today = today
@@ -319,10 +328,10 @@ public struct ProfileCardView: View {
         let subtitle: String
     }
 
-    /// The five tiles in one row, at every size.
+    /// The tiles in one row, at every size: five on the Mac, six on an iPad.
     private var tiles: some View {
         HStack(spacing: 6 * ui) {
-            ForEach(tileItems, id: \.title) { StatTile($0.title, value: $0.value, subtitle: $0.subtitle, theme: theme) }
+            ForEach(sixTiles ? sixTileItems : tileItems, id: \.title) { StatTile($0.title, value: $0.value, subtitle: $0.subtitle, theme: theme) }
         }
     }
 
@@ -346,6 +355,37 @@ public struct ProfileCardView: View {
             Tile(title: Labels.currentStreak, value: Format.days(s.currentStreak.length), subtitle: s.currentStreakSubtitle),
             longestStreakTile(s),
         ]
+    }
+
+    /// The iPhone and iPad cards' six tiles: the five above with one more after Total, so they pair
+    /// up two to a row. For the last 12 months that is "Last 7 Days" (the Mac's menu bar number; never
+    /// "Today", which GitHub's UTC days would turn to 0 every evening west of UTC). A past year has no
+    /// last 7 days, so it shows that year's best month.
+    var sixTileItems: [Tile] {
+        var items = tileItems
+        items.insert(period.year == nil ? lastSevenDaysTile : bestMonthTile, at: 1)
+        return items
+    }
+
+    private var lastSevenDaysTile: Tile {
+        let days = MenuBarIcon.stripDays(snapshot.calendar, today: today)
+        let range = days.first.map { first in "\(Format.short(first.date)) – \(Format.short(days[days.count - 1].date))" } ?? "–"
+        return Tile(title: Labels.lastSevenDays, value: days.reduce(0) { $0 + $1.count }.formatted(), subtitle: range)
+    }
+
+    private var bestMonthTile: Tile {
+        let best = shownCalendar.flatMap(Self.bestMonth)
+        return Tile(title: Labels.bestMonth, value: best.map { $0.total.formatted() } ?? "–",
+                    subtitle: best.map { Format.monthName($0.month) } ?? "–")
+    }
+
+    /// The month with the most contributions (the earlier one when two tie), or nil for no days.
+    static func bestMonth(in calendar: ContributionCalendar) -> (month: Int, total: Int)? {
+        var totals = [Int: Int]()
+        for day in calendar.days { totals[day.date.month, default: 0] += day.count }
+        return totals.sorted { $0.key < $1.key }.reduce(nil) { best, entry in
+            entry.value > (best?.total ?? -1) ? (month: entry.key, total: entry.value) : best
+        }
     }
 
     private func bestDayTile(_ s: ContributionStats?) -> Tile {

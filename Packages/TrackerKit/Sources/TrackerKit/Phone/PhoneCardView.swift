@@ -194,7 +194,7 @@ public struct PhoneCardView: View {
 
     // MARK: Stats
 
-    /// The Mac card's five tiles, two to a row.
+    /// The six tiles, two to a row.
     static func tileRows(_ items: [ProfileCardView.Tile]) -> [[ProfileCardView.Tile]] {
         stride(from: 0, to: items.count, by: PhoneLayout.tileColumns).map {
             Array(items[$0..<min($0 + PhoneLayout.tileColumns, items.count)])
@@ -202,7 +202,7 @@ public struct PhoneCardView: View {
     }
 
     private var tiles: some View {
-        let items = ProfileCardView(snapshot: snapshot, theme: theme, today: today, period: period).tileItems
+        let items = ProfileCardView(snapshot: snapshot, theme: theme, today: today, period: period).sixTileItems
         return VStack(spacing: 8) {
             ForEach(Self.tileRows(items), id: \.self) { row in
                 HStack(spacing: 8) {

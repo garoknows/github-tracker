@@ -158,11 +158,11 @@ struct ContributionWidgetView: View {
                     .foregroundStyle(Palette(scheme).muted)
             } else {
                 #if os(macOS)
-                card(contentHeight: nil)
+                card(content: nil)
                 #else
                 // iPhone and iPad widgets come in several sizes, some smaller than the Mac's:
                 // tell the card how much room it really has.
-                GeometryReader { proxy in card(contentHeight: proxy.size.height) }
+                GeometryReader { proxy in card(content: proxy.size) }
                 #endif
             }
         }
@@ -173,9 +173,10 @@ struct ContributionWidgetView: View {
         }
     }
 
-    private func card(contentHeight: CGFloat?) -> some View {
+    private func card(content: CGSize?) -> some View {
         WidgetCardView(snapshot: entry.snapshot, size: size, theme: entry.theme, index: entry.index,
-                       count: entry.count, avatarData: entry.avatar, contentHeight: contentHeight) {
+                       count: entry.count, avatarData: entry.avatar, contentHeight: content?.height,
+                       contentWidth: content?.width) {
             if entry.count > 1 {
                 HStack(spacing: 6) {
                     navButton("arrowtriangle.left.fill", "Previous profile", delta: -1)

@@ -17,13 +17,17 @@ public struct WidgetCardView<Navigation: View>: View {
     /// The height the widget really has for its content. Nil on the Mac, whose widgets always have
     /// room for the design; an iPhone's are smaller, so the graph there takes what is left.
     let contentHeight: CGFloat?
+    /// The width the widget really has for its content; nil on the Mac. The medium widget uses it to
+    /// pick how many weeks fill the row.
+    let contentWidth: CGFloat?
     let navigation: Navigation
     @Environment(\.colorScheme) private var scheme
 
     public init(snapshot: ProfileSnapshot?, size: WidgetSize, theme: ColorTheme, index: Int = 0, count: Int = 1,
                 today: CivilDate = CivilDate(Date()), avatarData: Data? = nil, contentHeight: CGFloat? = nil,
-                @ViewBuilder navigation: () -> Navigation) {
+                contentWidth: CGFloat? = nil, @ViewBuilder navigation: () -> Navigation) {
         self.contentHeight = contentHeight
+        self.contentWidth = contentWidth
         self.snapshot = snapshot
         self.size = size
         self.theme = theme
@@ -55,7 +59,7 @@ public struct WidgetCardView<Navigation: View>: View {
         switch size {
         case .small:
             VStack(alignment: .leading, spacing: 8) {
-                ProfileHeader(profile: snap.profile, avatarData: avatarData, avatarSize: 30)
+                ProfileHeader(profile: snap.profile, avatarData: avatarData, avatarSize: 30, minimumLoginSize: loginFloor)
                 ContributionGraphView(days: snap.calendar.lastWeeks(12), theme: theme, showLabels: false, interactive: false, maxHeight: graphCap)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer(minLength: 0)
@@ -69,11 +73,12 @@ public struct WidgetCardView<Navigation: View>: View {
         case .medium:
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top) {
-                    ProfileHeader(profile: snap.profile, avatarData: avatarData, avatarSize: 30)
+                    ProfileHeader(profile: snap.profile, avatarData: avatarData, avatarSize: 30, minimumLoginSize: loginFloor)
                     Spacer()
                     navigation
                 }
-                ContributionGraphView(days: snap.calendar.lastWeeks(20), theme: theme, showLabels: false, interactive: false, maxHeight: graphCap)
+                ContributionGraphView(days: snap.calendar.lastWeeks(Self.mediumWeeks(width: contentWidth, cap: graphCap)), theme: theme,
+                                      showLabels: false, interactive: false, maxHeight: graphCap)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer(minLength: 0)
                 HStack(spacing: 14) {
@@ -87,13 +92,13 @@ public struct WidgetCardView<Navigation: View>: View {
                 }
                 .font(.system(size: 12))
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(Self.statsScaleFloor(onPhone: onPhone))
                 if count > 1 { PageDots(count: count, index: index, size: 5).frame(maxWidth: .infinity) }
             }
         case .large:
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top) {
-                    ProfileHeader(profile: snap.profile, avatarData: avatarData, avatarSize: 30)
+                    ProfileHeader(profile: snap.profile, avatarData: avatarData, avatarSize: 30, minimumLoginSize: loginFloor)
                     Spacer()
                     navigation
                 }
@@ -107,7 +112,7 @@ public struct WidgetCardView<Navigation: View>: View {
                 }
                 .font(.system(size: 12))
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(Self.statsScaleFloor(onPhone: onPhone))
                 Group {
                     if let o = snap.overview.overview {
                         QuadrantView(overview: o, theme: theme)
@@ -139,7 +144,8 @@ public struct WidgetCardView<Navigation: View>: View {
             fixed = 86
         case .medium:
             design = 60
-            fixed = 66 + (hasDots ? 13 : 0)
+            // 68, not the 66 first measured: the @username is 11 pt in iPhone widgets now, which makes the header 1.3 pt taller.
+            fixed = 68 + (hasDots ? 13 : 0)
         case .large:
             design = 92
             fixed = 76 + (hasChart ? 120 : 150) + (hasDots ? 15 : 0)
@@ -147,6 +153,28 @@ public struct WidgetCardView<Navigation: View>: View {
         guard let contentHeight else { return design }
         return max(24, min(design, (contentHeight - fixed).rounded(.down)))
     }
+
+    /// How many weeks the medium widget's graph shows. The graph keeps its shape, so at a fixed
+    /// height more weeks make it wider: this is the fewest weeks (the largest squares) whose graph
+    /// spans `width` without growing taller than `cap`. Never fewer than the design's 20 weeks, never
+    /// more than a year. The Mac gives no width and keeps 20.
+    static func mediumWeeks(width: CGFloat?, cap: CGFloat) -> Int {
+        guard let width, cap > 0 else { return 20 }
+        // A graph of n weeks without labels is (13n - 3) wide and 88 tall, in the design's units.
+        let step = ContributionGraphView.Layout.nominalStep
+        let gap = step - ContributionGraphView.Layout.nominalCell
+        let rows = 7 * step - gap
+        let weeks = ((rows * width / cap + gap) / step).rounded(.up)
+        return max(20, min(53, Int(weeks)))
+    }
+
+    /// The smallest the numbers row may shrink to, as a share of its 12 pt: 11 pt on iPhone and iPad,
+    /// 9.6 pt on the Mac as before.
+    static func statsScaleFloor(onPhone: Bool) -> CGFloat { onPhone ? 11.0 / 12.0 : 0.8 }
+
+    /// True when this card is drawn for an iPhone or iPad widget (which says how much room it has).
+    private var onPhone: Bool { contentHeight != nil }
+    private var loginFloor: CGFloat { onPhone ? 11 : 0 }
 
     /// Label next to the widget's total. The total covers the last 12 months (like "in the last year"
     /// in the popover), not the calendar year.
@@ -169,9 +197,10 @@ public struct WidgetCardView<Navigation: View>: View {
 
 extension WidgetCardView where Navigation == EmptyView {
     public init(snapshot: ProfileSnapshot?, size: WidgetSize, theme: ColorTheme, index: Int = 0, count: Int = 1,
-                today: CivilDate = CivilDate(Date()), avatarData: Data? = nil, contentHeight: CGFloat? = nil) {
+                today: CivilDate = CivilDate(Date()), avatarData: Data? = nil, contentHeight: CGFloat? = nil,
+                contentWidth: CGFloat? = nil) {
         self.init(snapshot: snapshot, size: size, theme: theme, index: index, count: count, today: today,
-                  avatarData: avatarData, contentHeight: contentHeight) { EmptyView() }
+                  avatarData: avatarData, contentHeight: contentHeight, contentWidth: contentWidth) { EmptyView() }
     }
 }
 
