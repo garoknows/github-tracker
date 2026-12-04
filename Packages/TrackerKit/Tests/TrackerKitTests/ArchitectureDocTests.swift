@@ -35,7 +35,12 @@ struct ArchitectureDocTests {
         #expect(try value("Past years offered besides the current one") == "\(AppModel.pastYearCount)")
         #expect(try value("iPhone: saved data counts as old after") == "\(Int(AppModel.staleAfter / 60)) minutes")
         #expect(try value("Name and avatar are kept for") == "\(Int(DiskCache.profileLifetime / 3600)) hours")
-        #expect(try value("iPad shows the Mac card from a width of") == "\(Int(PhoneLayout.cardLayoutMinWidth)) pt")
+        #expect(try value("iPad layout from a width of") == "\(Int(PhoneLayout.cardLayoutMinWidth)) pt")
+        #expect(try value("iPad: panel beside the card from a width of") == "\(Int(PadLayout.besideMinWidth)) pt")
+        #expect(try value("iPad: the card is drawn at most at") == "\(Int(PadLayout.maxScale * 100))%")
+        #expect(try value("Activity groups read per month") == "\(ActivityParser.maxGroups)")
+        #expect(try value("Repositories read per activity group") == "\(ActivityParser.maxRows)")
+        #expect(try value("Longest activity sentence kept") == "\(ActivityParser.maxSummaryLength) characters")
         #expect(try value("Smallest text on iPhone") == "\(Int(PhoneLayout.minimumFont)) pt")
         // These live in code a test can't call; check the number is written where the page says.
         let sources = Self.root.appendingPathComponent("Packages/TrackerKit/Sources/TrackerKit")
@@ -47,6 +52,8 @@ struct ArchitectureDocTests {
         #expect(try value("Widget avatar download timeout") == "10 seconds" && widget.contains("timeoutInterval: 10)"))
         #expect(try value("Widget asks for a new timeline after") == "30 minutes" && widget.contains("addingTimeInterval(30 * 60)"))
         #expect(try value("Usernames typed into one widget") == "5" && widget.contains("var user5") && !widget.contains("var user6"))
+        #expect(try value("iPhone widget reuses a saved snapshot younger than") == "\(Int(AppModel.staleAfter / 60)) minutes"
+                && widget.contains("reuseYoungerThan: WidgetAppearance.isPhone ? AppModel.staleAfter : 0"))
     }
 
     @Test func everyTestNamedInAppendixCExists() throws {

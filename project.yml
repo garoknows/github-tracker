@@ -140,6 +140,8 @@ targets:
     sources:
       - path: Widgets/Sources
         excludes: ["**/.claude"]
+      - path: iOS/Widgets/Resources
+        excludes: ["**/.claude"]
     dependencies:
       - package: TrackerKit
       - sdk: WidgetKit.framework

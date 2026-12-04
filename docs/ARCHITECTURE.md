@@ -45,7 +45,7 @@ What is shared and what is not:
 
 - **Shared as is:** data types, parsers, the network client, the loader, the disk cache, the token store, the drawing views and the widget layouts.
 - **Mac only** (inside `#if os(macOS)`): the menu bar icon and number, the popover with its grip and footer, the Mac Settings panel, launch at login, opening links through `NSWorkspace`.
-- **iPhone and iPad only** (`TrackerKit/Phone/`, inside `#if os(iOS)`): the iPhone card layout, the pager, Welcome, the Add sheet and Settings. An iPad shows the Mac card itself, centered, and switches to the iPhone layout when its window is narrow.
+- **iPhone and iPad only** (`TrackerKit/Phone/`, inside `#if os(iOS)`): the iPhone card layout, the pager, Welcome, the Add sheet and Settings. An iPad shows the shared card as large as its window allows, with a Recent Activity panel beside or under it, and switches to the iPhone layout when its window is narrow.
 - **Words that differ by platform** live in one place, `PlatformWords`; words both apps show live in `AppWords`.
 
 ## 2. Core flows
@@ -57,6 +57,7 @@ flowchart LR
   W1["5. Widget timeline"] --> A2
   T1["6. Save token"] --> T2["7. Keychain"] --> R1
   L1["8. Widget tap (iPhone)"] --> L2["9. Open that card"]
+  P1["10. Recent Activity (iPad)"] --> P2["11. The month before"]
 ```
 
 1. **Add a person.** The typed text becomes a username (`Username.normalize`). A name already in the list, an eleventh name or an impossible name is refused with a message. Otherwise one load both checks the person exists and fills the card.
@@ -68,13 +69,18 @@ flowchart LR
 7. **Keychain.** The token lives only in the Keychain, in the group the app shares with its widget when that is allowed, otherwise in the app's own. If the Keychain refuses, the token is saved nowhere and the app says so.
 8. **Widget tap (iPhone).** The widget's link is `trackerforgithub://card/<username>`. On the Mac a tap opens the person's page on github.com instead.
 9. **Open that card.** The app accepts only that exact link shape with a valid username, and shows the card if the person is a favorite.
+10. **Recent Activity (iPad).** The public profile page loaded in step 2 also lists the current month's public activity: what the person did, in which repositories, and how much. `ActivityParser` reads it as plain text (tags removed, repository names checked, sizes limited) and it is saved with the snapshot. No extra request.
+11. **The month before.** When the iPad's panel is on screen, the month before the current one is loaded with one small request per person (`github.com/<name>?tab=overview&from=…&to=…`), kept in memory for the session and never saved. If it fails, the panel shows the months it has.
+
+On iPhone and iPad, step 5 first looks at the snapshot the app saved (steps 3 and 4 write into the folder the widget reads): when it is younger than 15 minutes the widget shows it without downloading. A Release build has none of the test-only launch switches (`LaunchMode`); they exist in Debug and test builds only.
 
 ## Appendix A: where each thing lives
 
 | Thing | Where | Why | Who can read it |
 | --- | --- | --- | --- |
-| Favorites, color theme, appearance | The App Group's settings when the build has one, otherwise the app's own settings | The widget follows the app's favorites | The app and its widget |
-| Last good snapshot per person | JSON files in Application Support, inside the app's (or the widget's) own container | Cards still show when offline | Only the process that wrote them |
+| Favorites, color theme, appearance | The App Group's settings when the build has one, otherwise the app's own settings | The widget follows the app's favorites, and on iPhone and iPad its light or dark | The app and its widget |
+| Last good snapshot per person (with the current month's activity) | JSON files in Application Support. iPhone and iPad with an App Group: inside the group's folder. Otherwise, and on the Mac: inside the app's (or the widget's) own container | Cards still show when offline; on iPhone the widget shows what the app already has | iPhone and iPad: the app and its widget. Mac: only the process that wrote them |
+| The month before the current one (iPad panel) | Memory only | A finished month doesn't change; one request per session is enough | The running app |
 | Past years | Memory only | They hardly change and are cheap to load again | The running app |
 | GitHub token | The Keychain only | It is a secret | The app, and its widget through the shared group |
 | Which person a widget shows | The widget's own settings | Each widget pages on its own | The widget |
@@ -95,7 +101,13 @@ Each device keeps its own favorites. Nothing syncs between devices.
 | Pause between two people in a refresh | 400 ms | `AppModel.refreshAll` |
 | Request timeout | 20 seconds | `GitHubClient` |
 | Widget avatar download timeout | 10 seconds | `Provider.avatarData` |
-| iPad shows the Mac card from a width of | 600 pt | `PhoneLayout.cardLayoutMinWidth` |
+| iPad layout from a width of | 600 pt | `PhoneLayout.cardLayoutMinWidth` |
+| iPad: panel beside the card from a width of | 1100 pt | `PadLayout.besideMinWidth` |
+| iPad: the card is drawn at most at | 180% | `PadLayout.maxScale` |
+| iPhone widget reuses a saved snapshot younger than | 15 minutes | `AppModel.staleAfter` in `Provider.entry` |
+| Activity groups read per month | 12 | `ActivityParser.maxGroups` |
+| Repositories read per activity group | 25 | `ActivityParser.maxRows` |
+| Longest activity sentence kept | 160 characters | `ActivityParser.maxSummaryLength` |
 | Smallest text on iPhone | 11 pt | `PhoneLayout.minimumFont` |
 
 Change a value when users hit it: for example more favorites if people ask, or a longer staleness limit if GitHub starts refusing requests.
@@ -119,3 +131,10 @@ Change a value when users hit it: for example more favorites if people ask, or a
 | 7 | iPhone: a saved token must still be there | It is found again after saving | `aSavedTokenIsStillThereAfterSaving` |
 | 7 | The token leaking into settings or cache files | Never | `aSavedTokenIsNeitherInTheSettingsNorInTheCacheFiles` |
 | 9 | A link that is not a card link | Ignored | `cardLinksCarryOneValidUsername` |
+| 5 | iPhone widget: the shared snapshot is old or missing | The widget downloads, and saves for the app too | `aWidgetDownloadsWhenTheSharedSnapshotIsOldOrMissing` |
+| 5 | iPhone widget: old snapshot and no network | The old snapshot stays | `aWidgetKeepsTheOldSnapshotWhenTheDownloadFails` |
+| 10 | GitHub's page has no activity list | The card loads as usual; the panel says the list wasn't included | `aPageWithoutTheListStillLoadsTheCard` |
+| 10 | The page can't be fetched | The saved list is kept | `aFailedRefreshKeepsTheSavedActivity` |
+| 10 | Odd or hostile markup in the list | Plain, limited text; odd repository names dropped | `hostileOrOddMarkupIsReducedToPlainLimitedText` |
+| 11 | The month before can't be loaded or read | Only the months it has; the card is not marked failed | `aFailedEarlierMonthShowsNothingAndCanBeTriedAgain` |
+| App start | A Release build started with a test switch | The real app | `withoutTheSwitchesEveryLaunchIsTheRealApp` |

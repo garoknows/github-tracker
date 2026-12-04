@@ -120,7 +120,9 @@ struct Provider: AppIntentTimelineProvider {
         guard logins.indices.contains(index) else {
             return Entry(date: Date(), snapshot: nil, avatar: nil, theme: configuration.theme.theme, index: 0, count: 0, key: key, message: nil)
         }
-        let result = await loader.load(logins[index])
+        // iPhone and iPad: what the app saved in the last 15 minutes is shown as it is, with no
+        // download. The Mac's widget shares no folder with the app and downloads as before.
+        let result = await loader.loadForWidget(logins[index], reuseYoungerThan: WidgetAppearance.isPhone ? AppModel.staleAfter : 0)
         let avatar = await avatarData(result.snapshot?.profile.avatarURL)
         let message = result.snapshot == nil ? result.error?.errorDescription : nil
         return Entry(date: Date(), snapshot: result.snapshot, avatar: avatar, theme: configuration.theme.theme,

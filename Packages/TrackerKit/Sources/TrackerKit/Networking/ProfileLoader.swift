@@ -75,6 +75,18 @@ public struct ProfileLoader: Sendable {
         return ActivityParser.parse(html)
     }
 
+    /// What a widget shows: the saved snapshot when it is younger than `maxAge` (on iPhone and iPad
+    /// the app saves into the folder the widget reads, so this is usually what the app just loaded),
+    /// otherwise a fresh download, which is saved for the app too. With `maxAge` 0 it always downloads.
+    public func loadForWidget(_ login: String, reuseYoungerThan maxAge: TimeInterval) async -> LoadResult {
+        if maxAge > 0, let saved = cache.snapshot(for: login) {
+            let age = now().timeIntervalSince(saved.fetchedAt)
+            // A snapshot dated in the future (a wrong clock) is not trusted as fresh.
+            if age >= 0, age < maxAge { return LoadResult(snapshot: saved, error: nil) }
+        }
+        return await load(login)
+    }
+
     public func load(_ login: String) async -> LoadResult {
         do {
             let (snapshot, overviewError, estimated) = try await fetch(login)
