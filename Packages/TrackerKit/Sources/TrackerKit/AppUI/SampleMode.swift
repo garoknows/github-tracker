@@ -28,13 +28,59 @@ public enum SampleProfiles {
         let mira = SampleData.snapshot(login: "mira-builds", name: "mira-builds", today: today, seed: 42)
         let night = SampleData.snapshot(login: "nightshift-dev", name: "nightshift-dev", today: today, seed: 99)
         let octo = SampleData.snapshot(login: "octo-sample", name: "octo-sample", today: today, seed: 7)
+        let (this, _) = monthTitles(today: today)
         return [
             ProfileSnapshot(profile: mira.profile, calendar: mira.calendar,
                             overview: .available(ActivityOverview(commits: 62, issues: 14, pullRequests: 16, codeReview: 8), source: .publicProfile),
-                            fetchedAt: fetchedAt, years: years),
-            ProfileSnapshot(profile: night.profile, calendar: night.calendar, overview: .off, fetchedAt: fetchedAt, years: nil),
-            ProfileSnapshot(profile: octo.profile, calendar: octo.calendar, overview: octo.overview, fetchedAt: fetchedAt, years: nil),
+                            fetchedAt: fetchedAt, years: years, activity: busyMonth(title: this, owner: "mira-builds")),
+            ProfileSnapshot(profile: night.profile, calendar: night.calendar, overview: .off, fetchedAt: fetchedAt, years: nil,
+                            activity: ActivityMonth(title: this, groups: [
+                                .init(kind: .commits, summary: "Created 4 commits in 1 repository",
+                                      rows: [.init(repository: "nightshift-dev/zz-moth-lamp", count: 4)]),
+                            ])),
+            // A quiet month, so that state is seen too.
+            ProfileSnapshot(profile: octo.profile, calendar: octo.calendar, overview: octo.overview, fetchedAt: fetchedAt, years: nil,
+                            activity: ActivityMonth(title: this, groups: [])),
         ]
+    }
+
+    /// "December 2026" and "November 2026" for a day in December 2026.
+    static func monthTitles(today: CivilDate) -> (this: String, before: String) {
+        let names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+        let before = ActivityMonth.monthBefore(today).from
+        return ("\(names[today.month - 1]) \(today.year)", "\(names[before.month - 1]) \(before.year)")
+    }
+
+    /// A made-up month with every kind of line GitHub writes. The repository names are invented.
+    static func busyMonth(title: String, owner: String) -> ActivityMonth {
+        ActivityMonth(title: title, groups: [
+            .init(kind: .commits, summary: "Created 37 commits in 3 repositories", rows: [
+                .init(repository: "\(owner)/zz-lantern-kit", count: 23),
+                .init(repository: "zz-made-up-org/zz-quill-and-ink", count: 13),
+                .init(repository: "\(owner)/zz-paper-boat", count: 1),
+            ]),
+            .init(kind: .createdRepositories, summary: "Created 1 repository", rows: [.init(repository: "\(owner)/zz-tin-whistle", count: nil)]),
+            .init(kind: .pullRequests, summary: "Opened 14 pull requests in 2 repositories", rows: [
+                .init(repository: "zz-made-up-org/zz-quill-and-ink", count: 12),
+                .init(repository: "\(owner)/zz-paper-boat", count: 2),
+            ]),
+            .init(kind: .reviews, summary: "Reviewed 9 pull requests in 1 repository",
+                  rows: [.init(repository: "zz-made-up-org/zz-quill-and-ink", count: 9)]),
+            .init(kind: .issues, summary: "Opened 1 issue in 1 repository", rows: [.init(repository: "\(owner)/zz-tin-whistle", count: 1)]),
+        ])
+    }
+
+    /// The made-up month before the current one, for sample mode (the real app downloads it).
+    static func earlierActivity(for login: String, today: CivilDate = CivilDate(Date())) -> ActivityMonth {
+        let (_, before) = monthTitles(today: today)
+        guard login != "octo-sample" else { return ActivityMonth(title: before, groups: []) }
+        return ActivityMonth(title: before, groups: [
+            .init(kind: .commits, summary: "Created 58 commits in 2 repositories", rows: [
+                .init(repository: "\(login)/zz-lantern-kit", count: 41),
+                .init(repository: "\(login)/zz-paper-boat", count: 17),
+            ], notShown: 3),
+            .init(kind: .privateContributions, summary: "5 contributions in private repositories", rows: []),
+        ])
     }
 }
 

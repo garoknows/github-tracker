@@ -68,6 +68,13 @@ public struct ProfileLoader: Sendable {
                                      overview: OverviewParser.parse(html), fetchedAt: now()))
     }
 
+    /// One earlier month of someone's public activity, or nil when it couldn't be loaded or read.
+    /// Nothing is saved to disk and no error is kept: the panel just shows the months it has.
+    public func loadActivity(_ login: String, from: CivilDate, to: CivilDate) async -> ActivityMonth? {
+        guard let html = try? await client.activityHTML(for: login, from: from, to: to) else { return nil }
+        return ActivityParser.parse(html)
+    }
+
     public func load(_ login: String) async -> LoadResult {
         do {
             let (snapshot, overviewError, estimated) = try await fetch(login)
@@ -115,9 +122,12 @@ public struct ProfileLoader: Sendable {
         var overview: OverviewState
         var overviewError: TrackerError?
         var years: [Int]?
+        // The same page lists this month's public activity (the iPad's panel); nil when it has no list.
+        var activity: ActivityMonth?
         do {
             let fragment = try await client.overviewHTML(for: login)
             overview = OverviewParser.parse(fragment)
+            activity = ActivityParser.parse(fragment)
             let listed = YearParser.years(in: fragment)
             years = listed.isEmpty ? nil : listed
         } catch TrackerError.userNotFound(let l) {
@@ -145,6 +155,8 @@ public struct ProfileLoader: Sendable {
         }
         if overviewError != nil {
             overview = cache.snapshot(for: login)?.overview.keptAfterError ?? .unavailable
+            // The page couldn't be fetched, so the list is unknown: keep the last one read.
+            activity = cache.snapshot(for: login)?.activity
         }
         // The year list hardly ever changes, so a missing one keeps the last saved list.
         if years == nil { years = cache.snapshot(for: login)?.years }
@@ -166,7 +178,7 @@ public struct ProfileLoader: Sendable {
             }
         }
 
-        let snapshot = ProfileSnapshot(profile: profile, calendar: calendar, overview: overview, fetchedAt: now(), years: years)
+        let snapshot = ProfileSnapshot(profile: profile, calendar: calendar, overview: overview, fetchedAt: now(), years: years, activity: activity)
         if !estimated { cache.save(snapshot, profileFetchedAt: profileFetchedAt) }
         return (snapshot, overviewError, estimated)
     }

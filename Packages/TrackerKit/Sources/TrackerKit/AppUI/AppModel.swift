@@ -371,6 +371,7 @@ public final class AppModel {
         saveFavorites()
         results[login] = nil
         yearLoads = yearLoads.filter { $0.key.login != login }
+        earlierActivity[login] = nil
         selectedYear = nil
         loader.cache.remove(login)
         index = min(index, max(0, favorites.count - 1))
@@ -485,6 +486,39 @@ public final class AppModel {
             await refresh(login)
             try? await Task.sleep(for: .milliseconds(400))
         }
+    }
+
+    // MARK: Recent activity (the iPad's panel)
+
+    /// The month before the current one, per person, once it has been loaded this session.
+    /// A finished month doesn't change, so it is downloaded once and never saved to disk.
+    public private(set) var earlierActivity: [String: ActivityMonth] = [:]
+    @ObservationIgnored private var earlierActivityInFlight: Set<String> = []
+
+    /// The months to show for this person, newest first: the current month (from the page every
+    /// refresh downloads) and, once loaded, the month before. Empty when GitHub's page had no list.
+    public func activityMonths(for login: String) -> [ActivityMonth] {
+        guard let current = results[login]?.snapshot?.activity else { return [] }
+        return [current] + (earlierActivity[login].map { [$0] } ?? [])
+    }
+
+    /// Loads the month before the current one for this person: one small request, made when the
+    /// iPad's panel is on screen, and only until it has succeeded once. A failure shows nothing and
+    /// leaves the card alone; the next time the panel appears it is tried again.
+    public func loadEarlierActivity(for login: String) async {
+        guard favorites.contains(login), earlierActivity[login] == nil, !earlierActivityInFlight.contains(login) else { return }
+        if isSample {
+            earlierActivity[login] = SampleProfiles.earlierActivity(for: login)
+            return
+        }
+        // GitHub's own newest day says which month is the current one (it uses UTC days).
+        guard let newest = results[login]?.snapshot?.calendar.days.last?.date else { return }
+        let month = ActivityMonth.monthBefore(newest)
+        earlierActivityInFlight.insert(login)
+        defer { earlierActivityInFlight.remove(login) }
+        let loaded = await loader.loadActivity(login, from: month.from, to: month.to)
+        guard favorites.contains(login) else { return }
+        if let loaded { earlierActivity[login] = loaded }
     }
 
     // MARK: Sample mode (UI tests and pictures)

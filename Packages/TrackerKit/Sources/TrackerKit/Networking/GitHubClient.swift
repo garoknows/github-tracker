@@ -122,6 +122,21 @@ public actor GitHubClient {
         return try await text(c.url!, headers: ["X-Requested-With": "XMLHttpRequest"], notFound: login)
     }
 
+    /// GitHub's "Contribution activity" list for a span of days inside one month, as a small page
+    /// fragment. Public, no login and no token; the same header as the profile fragment above.
+    public func activityHTML(for login: String, from: CivilDate, to: CivilDate) async throws -> String {
+        guard var c = URLComponents(url: try url("https://github.com/\(login)"), resolvingAgainstBaseURL: false) else {
+            throw TrackerError.blockedHost(login)
+        }
+        c.queryItems = [
+            .init(name: "tab", value: "overview"),
+            .init(name: "from", value: from.description),
+            .init(name: "to", value: to.description),
+            .init(name: "include_header", value: "no")
+        ]
+        return try await text(c.url!, headers: ["X-Requested-With": "XMLHttpRequest"], notFound: login)
+    }
+
     // MARK: REST
 
     public func profile(for login: String, token: String?) async throws -> GitHubProfile {
