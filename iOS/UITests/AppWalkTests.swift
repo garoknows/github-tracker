@@ -122,12 +122,14 @@ final class AppWalkTests: XCTestCase {
         try Pictures.save("20-new-install-dark")
 
         choose(appearance: "Light", in: app)
-        XCTAssertFalse(try Pictures.screenIsDark(), "Light was chosen in Settings")
+        XCTAssertTrue(try screenBecomes(dark: false), "Light was chosen in Settings")
         try Pictures.save("21-chosen-light")
 
         // System follows the device: light now, dark when the device turns dark.
         choose(appearance: "System", in: app)
-        XCTAssertFalse(try Pictures.screenIsDark(), "System on a light device")
+        // It was light already; give a wrong switch to dark time to show before checking it stayed light.
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(try screenBecomes(dark: false), "System on a light device")
         XCUIDevice.shared.appearance = .dark
         XCTAssertTrue(try screenBecomes(dark: true), "System on a dark device")
 
@@ -180,8 +182,9 @@ final class AppWalkTests: XCTestCase {
         XCTAssertTrue(text(app, containing: "Created 58 commits in 2 repositories").waitForExistence(timeout: 10))
         try Pictures.save("40-recent-activity-portrait")
         XCUIDevice.shared.orientation = .landscapeLeft
-        Thread.sleep(forTimeInterval: 1.5)
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        XCTAssertTrue(title.waitForExistence(timeout: 15))
+        // The turn is animated; the picture waits for it, the checks above do not depend on it.
+        Thread.sleep(forTimeInterval: 2)
         try Pictures.save("41-recent-activity-landscape")
         XCUIDevice.shared.appearance = .light
         choose(appearance: "Light", in: app)

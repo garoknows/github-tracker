@@ -73,4 +73,18 @@ struct PadLayoutMetricsTests {
         let mac = ProfileCardView(snapshot: ScreenshotTests.mira(), theme: .green, today: ScreenshotTests.today).tileRows
         #expect(mac.map(\.count) == [5], "the Mac card keeps its one row of five")
     }
+
+    /// Review finding: the box for a tapped square belongs to the days it was tapped in. Another
+    /// year or a refresh brings other days, and the box must go.
+    @Test func aTappedDayIsDroppedWhenTheDaysChange() {
+        let days = ScreenshotTests.mira().calendar.days
+        let tapped = days[days.count - 30]
+        typealias G = ContributionGraphView
+        #expect(G.kept(tapped, in: days) == tapped)
+        #expect(G.kept(tapped, in: ProfileCardView.blankDays(2024)) == nil, "another year: no such day")
+        // After a refresh the day is still there but its count changed: the box shows the count as it is now.
+        let refreshed = days.map { $0.date == tapped.date ? ContributionDay(date: $0.date, count: $0.count + 4, level: 4) : $0 }
+        #expect(G.kept(tapped, in: refreshed)?.count == tapped.count + 4)
+        #expect(G.kept(nil, in: days) == nil)
+    }
 }

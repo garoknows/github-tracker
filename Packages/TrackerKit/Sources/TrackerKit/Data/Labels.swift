@@ -1,7 +1,8 @@
 import Foundation
 
-/// Every short label both apps and the widgets show: tile titles and the line under them, chart
-/// axes, widget numbers, section titles and buttons. They are written in Title Case, and a test
+/// The short labels of the shared card, chart and widgets, and of the iPhone and iPad screens: tile
+/// titles and the line under them, chart axes, widget numbers, section titles and buttons. (The
+/// Mac's own Settings panel and menu still type theirs in place, as in 1.3.0.) They are written in Title Case, and a test
 /// checks each one. Whole sentences (notes, explanations, error messages) are not labels and live
 /// in `AppWords`, `PlatformWords` and the error types.
 public enum Labels {

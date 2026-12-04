@@ -6,6 +6,12 @@ import XCTest
 ///   just because the switches are broken or misspelled here);
 /// - in the Release test run (scheme TrackerForGitHubiOSRelease) it proves the very same launches
 ///   are ignored and the real app starts.
+///
+/// What a Release run can and can't tell apart on screen: `-diagnostics` and `-sampleData` show
+/// something the real app never shows, so ignoring them is proved outright. `-sampleEmpty` shows
+/// Welcome, which the real app also shows when nothing is saved, and `-sampleKeychain` only changes
+/// where a test token would go; for those two the Release run proves only that the app starts.
+/// All four are read by one piece of code that a Release build does not contain (`LaunchMode`).
 @MainActor
 final class ReleaseSwitchTests: XCTestCase {
     override func setUp() async throws {

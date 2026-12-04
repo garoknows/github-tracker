@@ -33,14 +33,14 @@ public struct DiskCache: Sendable {
     static func location(groupContainer: URL?, own: URL, shareWithWidget: Bool) -> DiskCache {
         guard shareWithWidget, let groupContainer else { return DiskCache(directory: own) }
         let shared = DiskCache(directory: groupContainer.appendingPathComponent("Library/Application Support/TrackerForGitHub/Cache", isDirectory: true))
-        // Snapshots an earlier build saved in the app's own folder are copied over, once each: only
-        // where the shared folder has no file for that person yet. The originals stay where they are.
+        // Snapshots an earlier build saved in the app's own folder are copied over once: at the moment
+        // the shared folder is first made. Never again after that, or a person removed in the app would
+        // come back from the old folder at the next start. The originals stay where they are.
         let files = FileManager.default
+        guard !files.fileExists(atPath: shared.directory.path),
+              (try? files.createDirectory(at: shared.directory, withIntermediateDirectories: true)) != nil else { return shared }
         for file in (try? files.contentsOfDirectory(at: own, includingPropertiesForKeys: nil)) ?? [] where file.pathExtension == "json" {
-            let target = shared.directory.appendingPathComponent(file.lastPathComponent)
-            guard !files.fileExists(atPath: target.path) else { continue }
-            try? files.createDirectory(at: shared.directory, withIntermediateDirectories: true)
-            try? files.copyItem(at: file, to: target)
+            try? files.copyItem(at: file, to: shared.directory.appendingPathComponent(file.lastPathComponent))
         }
         return shared
     }

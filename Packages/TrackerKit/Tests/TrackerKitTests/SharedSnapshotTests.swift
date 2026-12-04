@@ -121,4 +121,22 @@ struct SharedSnapshotTests {
         _ = await loader(t, cache: cache, now: now).loadForWidget("garoknows", reuseYoungerThan: 15 * 60)
         #expect(t.count("/users/garoknows/contributions") == 1)
     }
+
+    /// Review finding: the carry-over ran on every start, so a person removed in the app came back
+    /// from the earlier build's folder. It runs once: when the shared folder is first made.
+    @Test func aRemovedPersonDoesNotComeBackFromTheEarlierBuildsFolder() throws {
+        let group = try scratch("group"), own = try scratch("own")
+        let old = Date(timeIntervalSince1970: 1_800_000_000)
+        DiskCache(directory: own).save(snapshot("mira-builds", fetchedAt: old), profileFetchedAt: old)
+        DiskCache(directory: own).save(snapshot("octo-sample", fetchedAt: old), profileFetchedAt: old)
+        let shared = DiskCache.location(groupContainer: group, own: own, shareWithWidget: true)
+        #expect(shared.snapshot(for: "mira-builds") != nil)
+        shared.remove("mira-builds")
+        // The next launch, and every widget reload, asks for the location again.
+        for _ in 0..<3 {
+            let again = DiskCache.location(groupContainer: group, own: own, shareWithWidget: true)
+            #expect(again.snapshot(for: "mira-builds") == nil, "a removed person's old snapshot was copied back")
+            #expect(again.snapshot(for: "octo-sample") != nil)
+        }
+    }
 }

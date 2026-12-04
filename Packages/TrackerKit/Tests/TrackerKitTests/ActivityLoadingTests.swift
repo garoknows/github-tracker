@@ -139,4 +139,42 @@ struct ActivityLoadingTests {
         // One sample person has a quiet month, so that state is in the pictures too.
         #expect(m.activityMonths(for: "octo-sample").first?.groups.isEmpty == true)
     }
+
+    // MARK: Review findings
+
+    /// The app is left running over a month change: the "month before" must follow, not stay the
+    /// month it was when first loaded.
+    @Test func theMonthBeforeFollowsWhenTheMonthChanges() async throws {
+        let t = FakeTransport()
+        try stubbed(t)
+        t.on("tab=overview", .init(body: try fixture("activity_empty").replacingOccurrences(of: "December 2026", with: "September 2026")))
+        let m = model(t)
+        await m.refresh("garoknows")
+        await m.loadEarlierActivity(for: "garoknows")
+        #expect(m.earlierActivity["garoknows"]?.title == "September 2026")
+        // A later refresh brings a graph whose newest day is in the next month.
+        let snapshot = try #require(m.results["garoknows"]?.snapshot)
+        let last = try #require(snapshot.calendar.days.last)
+        let next = ContributionDay(date: CivilDate(year: last.date.year, month: last.date.month, day: 1).adding(days: 32), count: 1, level: 1)
+        m.setResult(LoadResult(snapshot: ProfileSnapshot(profile: snapshot.profile, calendar: ContributionCalendar(days: snapshot.calendar.days + [next]),
+                                                         overview: snapshot.overview, fetchedAt: snapshot.fetchedAt, years: snapshot.years,
+                                                         activity: ActivityMonth(title: "November 2026", groups: [])), error: nil), for: "garoknows")
+        t.on("tab=overview", .init(body: try fixture("activity_empty").replacingOccurrences(of: "December 2026", with: "October 2026")))
+        await m.loadEarlierActivity(for: "garoknows")
+        #expect(t.urls.last?.contains("from=2026-10-01&to=2026-10-31") == true)
+        #expect(m.activityMonths(for: "garoknows").map(\.title) == ["November 2026", "October 2026"])
+    }
+
+    /// The same month never shows twice (the kept list and the "month before" can coincide when a
+    /// refresh fails around a month change).
+    @Test func theSameMonthIsNeverListedTwice() async throws {
+        let t = FakeTransport()
+        try stubbed(t)
+        t.on("tab=overview", .init(body: try fixture("activity_month")))
+        let m = model(t)
+        await m.refresh("garoknows")
+        await m.loadEarlierActivity(for: "garoknows")
+        #expect(m.earlierActivity["garoknows"]?.title == "November 2026")
+        #expect(m.activityMonths(for: "garoknows").map(\.title) == ["November 2026"])
+    }
 }

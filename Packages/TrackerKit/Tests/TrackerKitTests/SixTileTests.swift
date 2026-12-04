@@ -80,4 +80,13 @@ struct SixTileTests {
             #expect(TitleCase.isTitleCase(tile.title), "\(tile.title)")
         }
     }
+
+    /// Review finding: a past year with nothing in it has no best month ("–"), like its Best Day.
+    @Test func aPastYearWithNothingInItHasNoBestMonth() {
+        let empty = YearSnapshot(year: 2024, calendar: ContributionCalendar(days: ProfileCardView.blankDays(2024)), overview: .off, fetchedAt: mira.fetchedAt)
+        let tile = card(mira, today: today, period: .year(empty)).sixTileItems[1]
+        #expect(tile.title == "Best Month")
+        #expect(tile.value == "–" && tile.subtitle == "–", "shows \(tile.value) / \(tile.subtitle)")
+        #expect(ProfileCardView.bestMonth(in: ContributionCalendar(days: [])) == nil)
+    }
 }

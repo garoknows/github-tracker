@@ -71,8 +71,11 @@ public enum ActivityParser {
         // The month heading is how the list is recognised; without it, nothing is read (no guessing).
         guard let heading = firstGroup(#"<h3 class="h6[^"]*"[^>]*>(.*?)</h3>"#, in: html).map(plainText),
               heading.range(of: #"^[A-Z][a-z]+ \d{4}$"#, options: .regularExpression) != nil else { return nil }
+        // The list ends where GitHub's "Show more activity" form begins; nothing after it is read.
+        let end = [#"ajax-pagination-form"#, #"js-show-more-timeline-form"#].compactMap { html.range(of: $0)?.lowerBound }.min()
+        let list = end.map { String(html[..<$0]) } ?? html
         // Each thing GitHub lists is one "TimelineItem"; the badge's icon says which kind it is.
-        let items = html.components(separatedBy: #"class="TimelineItem">"#).dropFirst()
+        let items = list.components(separatedBy: #"class="TimelineItem">"#).dropFirst()
         var groups: [ActivityMonth.Group] = []
         for item in items {
             guard groups.count < maxGroups else { break }

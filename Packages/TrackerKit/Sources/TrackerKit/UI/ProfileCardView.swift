@@ -390,12 +390,12 @@ public struct ProfileCardView: View {
                     subtitle: best.map { Format.monthName($0.month) } ?? "–")
     }
 
-    /// The month with the most contributions (the earlier one when two tie), or nil for no days.
+    /// The month with the most contributions (the earlier one when two tie), or nil when there were none.
     static func bestMonth(in calendar: ContributionCalendar) -> (month: Int, total: Int)? {
         var totals = [Int: Int]()
         for day in calendar.days { totals[day.date.month, default: 0] += day.count }
         return totals.sorted { $0.key < $1.key }.reduce(nil) { best, entry in
-            entry.value > (best?.total ?? -1) ? (month: entry.key, total: entry.value) : best
+            entry.value > (best?.total ?? 0) ? (month: entry.key, total: entry.value) : best
         }
     }
 

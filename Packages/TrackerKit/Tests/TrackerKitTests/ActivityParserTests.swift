@@ -106,4 +106,22 @@ struct ActivityParserTests {
         #expect(old.activity == nil)
         #expect(old.calendar == sample.calendar)
     }
+
+    /// Review finding: the last item must end where GitHub's list ends, so nothing after the list
+    /// (the "Show more activity" form, anything GitHub adds below) is counted as part of it.
+    @Test func nothingAfterTheListBelongsToItsLastItem() throws {
+        let page = try fixture("activity_month").replacingOccurrences(
+            of: #"<form class="ajax-pagination-form"#,
+            with: #"<form class="ajax-pagination-form" data-after="x"><a data-hovercard-type="repository" data-hovercard-url="/zz-after/zz-the-list/hovercard">x</a> 7 repositories not shown "#)
+        #expect(page.contains("zz-after/zz-the-list"), "the test page was not changed")
+        let month = try #require(ActivityParser.parse(page))
+        let last = try #require(month.groups.last)
+        #expect(last.kind == .privateContributions && last.rows.isEmpty && last.notShown == 0)
+        #expect(!month.groups.flatMap(\.rows).contains { $0.repository == "zz-after/zz-the-list" })
+        // And with a kind that does have rows as the last item.
+        let commitsLast = #"<h3 class="h6"><span>May 2031</span></h3><div class="TimelineItem"><svg class="octicon octicon-repo-push"></svg><summary class="x"><span>Created 2 commits in 1 repository</span></summary><a data-hovercard-type="repository" data-hovercard-url="/zz-ok/zz-one/hovercard">x</a><a>2 commits</a></div><form class="ajax-pagination-form js-show-more-timeline-form"><a data-hovercard-type="repository" data-hovercard-url="/zz-after/zz-the-list/hovercard">x</a><a>9 commits</a> 4 repositories not shown</form>"#
+        let group = try #require(ActivityParser.parse(commitsLast)?.groups.first)
+        #expect(group.rows == [Row(repository: "zz-ok/zz-one", count: 2)])
+        #expect(group.notShown == 0)
+    }
 }

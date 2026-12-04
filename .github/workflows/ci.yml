@@ -212,6 +212,8 @@ jobs:
       # A text search of the built app can't show that (Swift keeps short strings inside the code),
       # so the same UI tests that prove the switches work in Debug are run against a Release build,
       # where they must find the real app instead.
+      # (-diagnostics and -sampleData are proved outright; for -sampleEmpty and -sampleKeychain the run
+      # shows only that the app starts: see the note in ReleaseSwitchTests.swift.)
       - name: A Release build ignores the test-only launch switches
         run: |
           xcodebuild test -project TrackerForGitHub.xcodeproj -scheme TrackerForGitHubiOSRelease \
@@ -223,6 +225,10 @@ jobs:
       - name: Release switch test counts
         if: always()
         run: |
+          if [ ! -d build/ios-release-switch-tests.xcresult ]; then
+            echo "The Release switch tests did not run (an earlier step failed first)."
+            exit 0
+          fi
           xcrun xcresulttool get test-results summary --path build/ios-release-switch-tests.xcresult > "$RUNNER_TEMP/release-summary.json"
           python3 - "$RUNNER_TEMP/release-summary.json" <<'PY'
           import json, sys

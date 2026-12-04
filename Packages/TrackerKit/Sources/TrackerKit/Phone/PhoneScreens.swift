@@ -120,7 +120,8 @@ public struct PhoneCardPage: View {
             layout
                 // The iPad's panel also shows the month before: one small download, only when the
                 // panel is on screen for the person being looked at.
-                .task(id: isCurrent && layout.showsPanel) {
+                // Asked again after each refresh (a new "fetched at"): it does nothing once the month is loaded.
+                .task(id: "\(isCurrent && layout.showsPanel) \(snapshot.fetchedAt.timeIntervalSince1970)") {
                     if isCurrent && layout.showsPanel { await model.loadEarlierActivity(for: login) }
                 }
         } else if model.refreshing.contains(login) || model.results[login] == nil {
