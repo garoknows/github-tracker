@@ -34,8 +34,8 @@ struct TrackerApp: App {
     static func makeModel() -> AppModel {
         let arguments = ProcessInfo.processInfo.arguments
         // `-sampleKeychain` with it: tokens go to the real Keychain, under a name only tests use.
-        if arguments.contains("-sampleData") { return .sample(realKeychain: arguments.contains("-sampleKeychain")) }
-        if arguments.contains("-sampleEmpty") { return .sample(favorites: []) }
+        if arguments.contains("-sampleData") { return .sample(realKeychain: arguments.contains("-sampleKeychain"), reusedStore: true) }
+        if arguments.contains("-sampleEmpty") { return .sample(favorites: [], reusedStore: true) }
         return AppModel()
     }
 }

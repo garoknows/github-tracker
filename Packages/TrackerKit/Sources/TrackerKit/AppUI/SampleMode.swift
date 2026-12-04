@@ -44,12 +44,22 @@ extension AppModel {
     /// pictures never depend on GitHub.
     /// - Parameter realKeychain: keep the token in the real Keychain (under a name only tests use)
     ///   instead of in memory, and accept any token as belonging to a made-up person.
+    ///   - reusedStore: the app passes true, so every launch reuses one throwaway settings file and one
+    ///     cache folder (emptied first) instead of leaving a new one behind each time. Tests leave it
+    ///     false and each get their own, so they can run side by side.
     public static func sample(favorites: [String] = SampleProfiles.logins, today: CivilDate = CivilDate(Date()),
-                              fetchedAt: Date = Date().addingTimeInterval(-240), realKeychain: Bool = false) -> AppModel {
-        let suite = "TrackerSampleMode-\(UUID().uuidString)"
-        let prefs = Preferences(defaults: UserDefaults(suiteName: suite) ?? .standard)
+                              fetchedAt: Date = Date().addingTimeInterval(-240), realKeychain: Bool = false,
+                              reusedStore: Bool = false) -> AppModel {
+        let suite = reusedStore ? sampleStoreName : "\(sampleStoreName)-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        if reusedStore {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let prefs = Preferences(defaults: defaults)
         prefs.favorites = favorites
-        let cache = DiskCache(directory: FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true))
+        let cache = DiskCache(directory: folder)
         let samples = SampleProfiles.all(today: today, fetchedAt: fetchedAt)
         // Saved copies too, so a refresh that finds no network keeps showing the made-up people.
         for snapshot in samples { cache.save(snapshot, profileFetchedAt: fetchedAt) }
@@ -63,6 +73,8 @@ extension AppModel {
         }
         return model
     }
+
+    static let sampleStoreName = "TrackerSampleMode"
 
     /// The Keychain name the token test uses, so it can never touch a real saved token.
     static let sampleKeychainService = "io.github.garoknows.tracker.uitest"

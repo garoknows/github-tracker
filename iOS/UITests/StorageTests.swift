@@ -49,6 +49,21 @@ final class StorageTests: XCTestCase {
     }
     static var lastScanCount = 0
 
+    /// Removes the per-launch settings files that earlier builds' sample mode left in app containers.
+    /// Only files with that exact naming; returns how many.
+    static func removeLeftoverSampleSettings() -> Int {
+        let apps = deviceData.appendingPathComponent("Containers/Data/Application")
+        var removed = 0
+        for app in (try? FileManager.default.contentsOfDirectory(at: apps, includingPropertiesForKeys: nil)) ?? [] {
+            let prefs = app.appendingPathComponent("Library/Preferences")
+            for file in (try? FileManager.default.contentsOfDirectory(at: prefs, includingPropertiesForKeys: nil)) ?? []
+            where file.lastPathComponent.hasPrefix("TrackerSampleMode-") && file.pathExtension == "plist" {
+                if (try? FileManager.default.removeItem(at: file)) != nil { removed += 1 }
+            }
+        }
+        return removed
+    }
+
     private func write(_ lines: [String], to name: String) throws {
         let folder = Pictures.folder.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -84,6 +99,11 @@ final class StorageTests: XCTestCase {
         XCTAssertGreaterThan(Self.lastScanCount, 20, "the file search looked at almost nothing")
         try FileManager.default.removeItem(at: canaryFile)
 
+        // Earlier builds of the app left one throwaway settings file per test launch behind
+        // ("TrackerSampleMode-<id>.plist"); one of them holds the token from a deliberately broken run.
+        // Clear those leftovers, so the search only sees what this run writes.
+        let cleared = Self.removeLeftoverSampleSettings()
+
         let app = XCUIApplication()
         app.launchArguments = ["-sampleData", "-sampleKeychain"]
         app.launch()
@@ -106,7 +126,8 @@ final class StorageTests: XCTestCase {
         // Settings files are written a moment later; give them time before searching.
         Thread.sleep(forTimeInterval: 4)
         let found = Self.files(containing: token)
-        try write(["files searched: \(Self.lastScanCount)", "files holding the token text: \(found.count)"] + found,
+        try write(["leftover settings files from earlier test builds removed first: \(cleared)",
+                   "files searched: \(Self.lastScanCount)", "files holding the token text: \(found.count)"] + found,
                   to: "token-search-\(Pictures.device).txt")
         XCTAssertEqual(found, [], "the token's text is in files outside the Keychain")
 

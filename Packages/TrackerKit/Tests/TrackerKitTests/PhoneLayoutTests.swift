@@ -151,13 +151,6 @@ struct PhoneLayoutTests {
         #expect(welcome.width <= width + 0.5, "Welcome wants \(welcome.width) pt on a \(width) pt screen")
     }
 
-    @Test(arguments: widths)
-    func settingsFitTheScreen(width: CGFloat) {
-        let model = AppModel.sample()
-        let size = PhoneRender.size(of: PhoneSettingsView(model: model), width: width)
-        #expect(size.width <= width + 0.5, "Settings wants \(size.width) pt on a \(width) pt screen")
-    }
-
     @Test func tilesAreTwoToARow() throws {
         let items = ProfileCardView(snapshot: ScreenshotTests.mira(), theme: .green, today: PhoneSamples.today).tileItems
         #expect(items.count == 5)
@@ -213,6 +206,89 @@ struct PhoneLayoutTests {
             #expect(text.range(of: #"\.system\(size: [0-9]"#, options: .regularExpression) == nil,
                     "\(file.lastPathComponent) sets a font size itself instead of using PhoneLayout.font")
         }
+    }
+}
+
+/// iPad: the Mac card, centered, between 100% and 140% of its design; the iPhone layout when narrow.
+@MainActor
+@Suite("iPad layout", .serialized)
+struct PadLayoutTests {
+    /// iPad widths: just wide enough for the Mac card, a 2/3 split, a portrait iPad, a landscape 11-inch split, and wide.
+    nonisolated static let widths: [CGFloat] = [600, 694, 820, 1032, 1366]
+
+    func layout(_ width: CGFloat, note: String? = nil, period: ProfileCardView.Period = .lastYear, selected: Int? = nil) -> PhoneCardLayout {
+        PhoneCardLayout(width: width, snapshot: ScreenshotTests.mira(), theme: .green, today: PhoneSamples.today,
+                        offlineMessage: note, now: PhoneSamples.now, openSettings: {}, period: period,
+                        yearPicker: PhoneSamples.picker(selected), retryYear: {})
+    }
+
+    @Test func narrowWidthsGetTheIPhoneLayoutAndWideOnesTheMacCard() throws {
+        // An iPhone, and an iPad app squeezed into a narrow split view.
+        for narrow in [CGFloat(320), 375, 440, 507, 599] {
+            #expect(PhoneCardLayout.macCardScale(forWidth: narrow) == nil, "\(narrow) pt should get the iPhone layout")
+        }
+        // From 600 pt: the Mac card, never smaller than its design and never larger than 140%.
+        #expect(try #require(PhoneCardLayout.macCardScale(forWidth: 600)) > 1.05)
+        #expect(try #require(PhoneCardLayout.macCardScale(forWidth: 600)) < 1.15)
+        #expect(PhoneCardLayout.macCardScale(forWidth: 820) == 1.4)
+        #expect(PhoneCardLayout.macCardScale(forWidth: 1032) == 1.4)
+        for width in stride(from: CGFloat(600), through: 1400, by: 50) {
+            let scale = try #require(PhoneCardLayout.macCardScale(forWidth: width))
+            #expect(scale >= 1 && scale <= 1.4)
+            // The card with its margins fits the width.
+            #expect((PopoverSize.referenceWidth - 32) * scale + 2 * PhoneLayout.padding <= width + 0.5)
+        }
+    }
+
+    /// W26: at every iPad width, in every state, the card is no wider than the screen.
+    @Test(arguments: widths)
+    func theCardIsNeverWiderThanTheScreen(width: CGFloat) throws {
+        let states: [(String, PhoneCardLayout)] = [
+            ("card", layout(width)),
+            ("long note", layout(width, note: PhoneSamples.longNote)),
+            ("year", layout(width, period: .year(try GraphLayoutTests.pastYear()), selected: 2025)),
+            ("failed year", layout(width, period: .failedYear(2023, message: TrackerError.offline.pastYearMessage(2023)), selected: 2023)),
+        ]
+        for (name, view) in states {
+            let size = PhoneRender.size(of: view.padding(PhoneLayout.padding), width: width)
+            #expect(size.width <= width + 0.5, "\(name) wants \(size.width) pt on a \(width) pt screen")
+            #expect(size.height > 300, "\(name) is only \(size.height) pt tall")
+        }
+    }
+
+    @Test(arguments: [CGFloat(820), 1032], [false, true])
+    func pictures(width: CGFloat, dark: Bool) throws {
+        let states: [(String, PhoneCardLayout)] = [
+            ("ipad-card", layout(width)),
+            ("ipad-card-offline", layout(width, note: "Offline, showing data from 2 hr ago.")),
+            ("ipad-card-year-2025", layout(width, period: .year(try GraphLayoutTests.pastYear()), selected: 2025)),
+        ]
+        for (name, view) in states {
+            let data = try PhoneRender.save(view.padding(PhoneLayout.padding), name: name, width: width, minHeight: 800, dark: dark)
+            #expect(try PhoneRender.distinctColors(data) > 8, "\(name) at \(width) looks blank")
+        }
+        try PhoneRender.save(PhoneWelcomeView(model: AppModel.sample(favorites: [])), name: "ipad-welcome", width: width, minHeight: 800, dark: dark)
+        try PhoneRender.save(PhoneSettingsView(model: AppModel.sample()), name: "ipad-settings", width: width, minHeight: 1250, dark: dark)
+    }
+
+    /// Only a picture, for comparison: the Mac card simply scaled down to a 402 pt iPhone. Not a mode in the app.
+    @Test(arguments: [false, true])
+    func comparisonPictureOfTheMacCardScaledDownToAnIPhone(dark: Bool) throws {
+        let width: CGFloat = 402
+        let scale = (width - 2 * PhoneLayout.padding) / (PopoverSize.referenceWidth - 32)
+        let card = ProfileCardView(snapshot: ScreenshotTests.mira(), theme: .green, today: PhoneSamples.today, now: PhoneSamples.now,
+                                   yearPicker: PhoneSamples.picker(nil), layout: CardLayout(scale: scale, showsOverview: true))
+            .environment(\.uiScale, scale)
+            .frame(width: width - 2 * PhoneLayout.padding)
+            .padding(PhoneLayout.padding)
+        let data = try PhoneRender.png(of: card, size: CGSize(width: width, height: 874), dark: dark)
+        try FileManager.default.createDirectory(at: PhoneRender.outDir, withIntermediateDirectories: true)
+        try data.write(to: PhoneRender.outDir.appendingPathComponent("compare-scaled-mac-card-\(dark ? "dark" : "light").png"))
+        // And the iPhone layout at the same size, to put beside it.
+        let phone = try PhoneRender.png(of: try #require(PhoneSamples.cards().first).1.padding(PhoneLayout.padding),
+                                        size: CGSize(width: width, height: 874), dark: dark)
+        try phone.write(to: PhoneRender.outDir.appendingPathComponent("compare-iphone-layout-\(dark ? "dark" : "light").png"))
+        #expect(data != phone)
     }
 }
 

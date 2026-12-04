@@ -185,9 +185,29 @@ public struct PhoneCardLayout: View {
         self.retryYear = retryYear
     }
 
+    /// How large the Mac card is drawn at this width (1 is its 520 pt design, up to 1.4), or nil when
+    /// the width calls for the iPhone layout: an iPhone, or an iPad app in a narrow split view.
+    public static func macCardScale(forWidth width: CGFloat) -> CGFloat? {
+        guard width >= PhoneLayout.cardLayoutMinWidth else { return nil }
+        let room = width - 2 * PhoneLayout.padding
+        return min(PopoverSize.maxScale, max(1, room / PopoverSize.referenceWidth))
+    }
+
     public var body: some View {
-        PhoneCardView(snapshot: snapshot, theme: theme, today: today, offlineMessage: offlineMessage, now: now,
-                      openSettings: openSettings, period: period, yearPicker: yearPicker, retryYear: retryYear)
+        if let scale = Self.macCardScale(forWidth: width) {
+            // iPad: the Mac card itself, centered. On the Mac it sits in a popover 520 pt wide at
+            // scale 1 with 16 pt around it, so the card is that much narrower.
+            ProfileCardView(snapshot: snapshot, theme: theme, today: today, offlineMessage: offlineMessage, now: now,
+                            openSettings: openSettings, period: period, yearPicker: yearPicker, retryYear: retryYear,
+                            layout: CardLayout(scale: scale, showsOverview: true))
+                .environment(\.uiScale, scale)
+                .frame(width: (PopoverSize.referenceWidth - 32) * scale)
+                .padding(.top, 8 * scale)
+                .frame(maxWidth: .infinity)
+        } else {
+            PhoneCardView(snapshot: snapshot, theme: theme, today: today, offlineMessage: offlineMessage, now: now,
+                          openSettings: openSettings, period: period, yearPicker: yearPicker, retryYear: retryYear)
+        }
     }
 }
 
