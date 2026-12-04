@@ -2,3 +2,5 @@
 # app's code. Without this, the one large HTML file in site/ outweighs the Swift code.
 site/** linguist-documentation
 docs/** linguist-documentation
+# Saved copies of GitHub's own pages, used as test data: GitHub's markup, not this project's code.
+Packages/TrackerKit/Tests/TrackerKitTests/Fixtures/*.html linguist-vendored
