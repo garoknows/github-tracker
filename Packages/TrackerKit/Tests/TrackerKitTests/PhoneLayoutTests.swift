@@ -329,7 +329,8 @@ struct PadLayoutTests {
 /// by screen: 375x667, 375x812, 390x844 and 393x852, 430x932. The guidelines list no sizes for 402
 /// and 440 pt wide screens; the nearest rows are used.
 enum WidgetSizes {
-    static let small: [CGFloat] = [148, 155, 158, 170]
+    /// 120 to 141 are iPad home screen sizes for the small widget.
+    static let small: [CGFloat] = [120, 136, 141, 148, 155, 158, 170]
     static let medium: [CGSize] = [CGSize(width: 321, height: 148), CGSize(width: 329, height: 155),
                                    CGSize(width: 338, height: 158), CGSize(width: 364, height: 170)]
     static let large: [CGSize] = [CGSize(width: 321, height: 324), CGSize(width: 329, height: 345),

@@ -63,4 +63,29 @@ struct WidgetWidthTests {
         #expect(abs(ProfileHeader.loginSize(avatarSize: 30, minimum: 0) - 9.9) < 0.01)
         #expect(ProfileHeader.loginSize(avatarSize: 48, minimum: 11) > 15)
     }
+
+    // MARK: Small widget
+
+    /// Small widget sizes: iPhone (148 to 170, Apple's table) and iPad (120 to 170).
+    nonisolated static let smalls: [CGFloat] = [120, 136, 141, 148, 155, 158, 170]
+
+    /// The small widget's graph spans the widget under the name, instead of a block at the top left
+    /// (12 weeks at a capped height were 70 of 126 pt wide on an iPhone 17).
+    @Test(arguments: smalls)
+    func theSmallWidgetsGraphFillsTheWidth(side: CGFloat) {
+        let room = side - 2 * Self.margin
+        let cap = W.graphCap(.small, contentHeight: room, hasDots: false)
+        let weeks = W.smallWeeks(width: room, cap: cap)
+        let size = graphSize(weeks: weeks, width: room, cap: cap)
+        #expect(size.height <= cap + 0.5)
+        #expect(weeks >= 12 && weeks < 53, "\(weeks) weeks")
+        #expect(size.width >= room - 1, "the graph is \(size.width) pt wide in \(room) pt (\(weeks) weeks, \(cap) pt high)")
+        // Squares a finger-width widget can still show: at least 3 pt each.
+        #expect(size.width / (CGFloat(weeks) * 13 - 3) * 10 >= 3)
+    }
+
+    /// The Mac's small widget is as in 1.3.0: 12 weeks.
+    @Test func theMacsSmallWidgetKeepsTwelveWeeks() {
+        #expect(W.smallWeeks(width: nil, cap: 58) == 12)
+    }
 }

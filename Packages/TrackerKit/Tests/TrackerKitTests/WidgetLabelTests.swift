@@ -17,8 +17,8 @@ struct WidgetLabelTests {
             .appendingPathComponent("Sources/TrackerKit/UI/WidgetLayouts.swift")
         let code = try String(contentsOf: source, encoding: .utf8)
         #expect(!code.contains("this year"))
-        // Small, medium and large each show the total with the shared label.
-        #expect(code.components(separatedBy: "Self.totalLabel").count - 1 == 3)
+        // Small (in each of its two layouts), medium and large show the total with the shared label.
+        #expect(code.components(separatedBy: "Self.totalLabel").count - 1 == 4)
     }
 
     @Test func streakSaysThroughGitHubsDate() {

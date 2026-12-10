@@ -58,18 +58,37 @@ public struct WidgetCardView<Navigation: View>: View {
         let palette = Palette(scheme)
         switch size {
         case .small:
-            VStack(alignment: .leading, spacing: 8) {
-                ProfileHeader(profile: snap.profile, avatarData: avatarData, avatarSize: 30, minimumLoginSize: loginFloor)
-                ContributionGraphView(days: snap.calendar.lastWeeks(12), theme: theme, showLabels: false, interactive: false, maxHeight: graphCap)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Spacer(minLength: 0)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(s.total.formatted()).font(.system(size: 26, weight: .bold)).foregroundStyle(palette.fg)
-                    Text(Self.totalLabel).font(.system(size: 12)).foregroundStyle(palette.muted)
+            let weeks = Self.smallWeeks(width: contentWidth, cap: graphCap)
+            let graph = ContributionGraphView(days: snap.calendar.lastWeeks(weeks), theme: theme, showLabels: false, interactive: false, maxHeight: graphCap)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if Self.smallIsCompact(contentHeight: contentHeight) {
+                // The smaller iPads: name and number on one line, the graph under them.
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(snap.profile.displayName).font(.system(size: 12, weight: .semibold)).foregroundStyle(palette.fg)
+                        Spacer(minLength: 2)
+                        Text(s.total.formatted()).font(.system(size: 15, weight: .bold)).foregroundStyle(palette.fg).layoutPriority(1)
+                    }
+                    .lineLimit(1)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("\(snap.profile.displayName), \(s.total.formatted()) \(Self.totalLabel)")
+                    graph
+                    Spacer(minLength: 0)
                 }
-                .accessibilityElement(children: .combine)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    ProfileHeader(profile: snap.profile, avatarData: avatarData, avatarSize: 30, minimumLoginSize: loginFloor)
+                    graph
+                    Spacer(minLength: 0)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(s.total.formatted()).font(.system(size: onPhone ? 24 : 26, weight: .bold)).foregroundStyle(palette.fg)
+                        Text(Self.totalLabel).font(.system(size: 12)).foregroundStyle(palette.muted)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         case .medium:
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top) {
@@ -141,7 +160,9 @@ public struct WidgetCardView<Navigation: View>: View {
         switch size {
         case .small:
             design = 58
-            fixed = 86
+            // Compact (the smaller iPads): one line of name and number (about 18 pt) and its gap.
+
+            fixed = smallIsCompact(contentHeight: contentHeight) ? 28 : 84
         case .medium:
             design = 60
             // 68, not the 66 first measured: the @username is 11 pt in iPhone widgets now, which makes the header 1.3 pt taller.
@@ -154,19 +175,31 @@ public struct WidgetCardView<Navigation: View>: View {
         return max(24, min(design, (contentHeight - fixed).rounded(.down)))
     }
 
-    /// How many weeks the medium widget's graph shows. The graph keeps its shape, so at a fixed
-    /// height more weeks make it wider: this is the fewest weeks (the largest squares) whose graph
-    /// spans `width` without growing taller than `cap`. Never fewer than the design's 20 weeks, never
-    /// more than a year. The Mac gives no width and keeps 20.
-    static func mediumWeeks(width: CGFloat?, cap: CGFloat) -> Int {
-        guard let width, cap > 0 else { return 20 }
+    /// How many weeks the small widget's graph shows: as many as span the widget's width at the
+    /// height there is, never fewer than the design's 12. The Mac gives no width and keeps 12.
+    static func smallWeeks(width: CGFloat?, cap: CGFloat) -> Int { weeksToFill(width: width, cap: cap, atLeast: 12) }
+
+    /// How many weeks the medium widget's graph shows, by the same rule, never fewer than the
+    /// design's 20. The Mac gives no width and keeps 20.
+    static func mediumWeeks(width: CGFloat?, cap: CGFloat) -> Int { weeksToFill(width: width, cap: cap, atLeast: 20) }
+
+    /// The graph keeps its shape, so at a fixed height more weeks make it wider: this is the fewest
+    /// weeks (the largest squares) whose graph spans `width` without growing taller than `cap`.
+    /// Never fewer than `atLeast`, never more than a year.
+    static func weeksToFill(width: CGFloat?, cap: CGFloat, atLeast: Int) -> Int {
+        guard let width, cap > 0 else { return atLeast }
         // A graph of n weeks without labels is (13n - 3) wide and 88 tall, in the design's units.
         let step = ContributionGraphView.Layout.nominalStep
         let gap = step - ContributionGraphView.Layout.nominalCell
         let rows = 7 * step - gap
         let weeks = ((rows * width / cap + gap) / step).rounded(.up)
-        return max(20, min(53, Int(weeks)))
+        return max(atLeast, min(53, Int(weeks)))
     }
+
+    /// A small widget with less than this much height (the smaller iPads) has no room for three rows:
+    /// its number moves up beside the name and the graph takes everything under them.
+    static var smallCompactBelow: CGFloat { 112 }
+    static func smallIsCompact(contentHeight: CGFloat?) -> Bool { (contentHeight ?? .infinity) < smallCompactBelow }
 
     /// The smallest the numbers row may shrink to, as a share of its 12 pt: 11 pt on iPhone and iPad,
     /// 9.6 pt on the Mac as before.
