@@ -139,4 +139,32 @@ struct TipJarTests {
         #expect(Set(offers.map(\.id)) == Set(TipJar.productIDs))
         #expect(offers.allSatisfy { !$0.price.hasSuffix(".99") && !$0.price.hasSuffix(".00") })
     }
+
+    // MARK: Review findings
+
+    /// The sentences say only what the app knows. It does not know whether money moved when a
+    /// payment fails or a receipt doesn't check out, so it must not say "you were not charged"; and
+    /// a tip that is only waiting for approval is not thanked yet.
+    @Test func theWordsClaimNothingTheAppCannotKnow() {
+        #expect(!AppWords.tipFailed.lowercased().contains("not charged"))
+        #expect(!AppWords.tipPending.lowercased().contains("thank"))
+    }
+
+    /// Opening Settings again asks the store again when there were no tips (it was offline, say),
+    /// and an old thank-you is gone.
+    @Test func openingSettingsAgainRetriesAndForgetsTheOldMessage() async {
+        let store = FakeTipStore()
+        store.offersResult = .failure(URLError(.notConnectedToInternet))
+        let jar = jar(store)
+        await jar.settingsOpened()
+        #expect(jar.state == .unavailable)
+        store.offersResult = .success(Self.three)
+        await jar.settingsOpened()
+        guard case .ready(let offers) = jar.state else { Issue.record("still \(jar.state)"); return }
+        await jar.tip(offers[0])
+        #expect(jar.message == AppWords.tipThanks)
+        await jar.settingsOpened()
+        #expect(jar.message == nil)
+        #expect(jar.state == .ready(offers), "tips that are loaded stay as they are")
+    }
 }

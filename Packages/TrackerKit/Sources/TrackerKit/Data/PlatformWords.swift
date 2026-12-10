@@ -103,8 +103,9 @@ public enum AppWords {
     // The tip jar (iPhone and iPad)
     public static let tipExplanation = "Tracker is free. A tip is a thank-you: it unlocks nothing."
     public static let tipThanks = "Thank you! That means a lot."
-    public static let tipPending = "Your tip is waiting for approval. Thank you!"
-    public static let tipFailed = "The tip didn't go through, and you were not charged. You can try again."
+    public static let tipPending = "Your tip is waiting for approval."
+    /// Says only what the app knows: it can't tell whether money moved.
+    public static let tipFailed = "The tip didn't go through. You can try again."
     public static let tipsUnavailable = "Tips aren't available right now."
 
     public static func loading(_ login: String) -> String { "Loading @\(login)…" }

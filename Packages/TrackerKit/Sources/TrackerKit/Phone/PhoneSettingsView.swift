@@ -183,7 +183,7 @@ public struct PhoneSettingsView: View {
                 }
             }
         }
-        .task { if tips.state == .loading { await tips.load() } }
+        .task { await tips.settingsOpened() }
     }
 
     // MARK: About

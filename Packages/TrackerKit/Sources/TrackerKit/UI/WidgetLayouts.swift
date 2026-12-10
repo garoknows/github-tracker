@@ -47,7 +47,7 @@ public struct WidgetCardView<Navigation: View>: View {
             // Full color on the usual home screen. In the tinted and clear styles iOS draws the widget
             // in one tint, so there the graph shows "more" by brightness.
             content(snapshot)
-                .environment(\.graphShading, rendering == .fullColor ? askedShading : .brightness)
+                .environment(\.graphShading, Self.shading(fullColor: rendering == .fullColor, asked: askedShading, onPhone: WidgetAppearance.isPhone))
         } else {
             VStack(spacing: 6) {
                 Image(systemName: "square.grid.3x3.fill").font(.title2).foregroundStyle(theme.accent(scheme))
@@ -180,6 +180,13 @@ public struct WidgetCardView<Navigation: View>: View {
         }
         guard let contentHeight else { return design }
         return max(24, min(design, (contentHeight - fixed).rounded(.down)))
+    }
+
+    /// How the graph shows "more" in a widget. On iPhone and iPad: by brightness wherever iOS draws
+    /// the widget in one tint (anything but full color). On the Mac: always as asked, which is the
+    /// theme's colors, exactly as in 1.3.0, whatever macOS does with the widget.
+    static func shading(fullColor: Bool, asked: GraphShading, onPhone: Bool) -> GraphShading {
+        onPhone && !fullColor ? .brightness : asked
     }
 
     /// How many weeks the small widget's graph shows: as many as span the widget's width at the

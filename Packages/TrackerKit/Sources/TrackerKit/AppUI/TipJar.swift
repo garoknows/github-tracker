@@ -69,6 +69,14 @@ public final class TipJar {
         }
     }
 
+    /// Settings came on screen: an old message is forgotten, and the store is asked again unless the
+    /// tips are already there (so "not available" after being offline doesn't stick).
+    public func settingsOpened() async {
+        if buying == nil { message = nil }
+        if case .ready = state { return }
+        await load()
+    }
+
     /// Pays one tip. Thanks are said only when the store confirms the payment.
     public func tip(_ offer: TipOffer) async {
         guard buying == nil else { return }

@@ -25,8 +25,6 @@ public enum PhoneLayout {
         "panelTitle": 20, "panelMonth": 14, "panelSummary": 16, "panelRow": 15, "panelCount": 14, "panelNote": 13,
     ]
 
-    public static func font(_ name: String) -> Font { .system(size: fonts[name] ?? 15) }
-    public static func font(_ name: String, weight: Font.Weight) -> Font { .system(size: fonts[name] ?? 15, weight: weight) }
 
     /// The smallest text in the shared pieces at the iPhone scale: tile subtitles, 10.5 pt in the design.
     public static var smallestSharedFont: CGFloat { 10.5 * ui }

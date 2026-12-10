@@ -41,6 +41,13 @@ final class TipJarUITests: XCTestCase {
         XCTAssertTrue(thanks.waitForExistence(timeout: 10))
         XCTAssertEqual(thanks.label, "Thank you! That means a lot.")
         try Pictures.save("71-tip-thanked")
+        // Closed and opened again, Settings no longer shows the old thank-you.
+        app.buttons["settings-done"].tap()
+        app.buttons["toolbar-settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        reveal(app.buttons["tip-small"], in: app)
+        XCTAssertTrue(app.buttons["tip-small"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["tip-message"].exists, "an old thank-you is still shown")
     }
 
     /// The real purchase code (Apple's StoreKit) against the local test file: the three tips load

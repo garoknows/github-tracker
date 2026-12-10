@@ -133,7 +133,10 @@ jobs:
   # device), then the shared TrackerKit tests and the app's UI tests run on an iPhone simulator.
   ios-build-and-test:
     runs-on: macos-latest
-    timeout-minutes: 40
+    # The UI tests grew with the app (walks, the accessibility audit, the tip jar, the Release run):
+    # the job took 25 minutes on Dec 9, 2026, before the last of them were added. 60 leaves room
+    # without letting a hang run for long.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:

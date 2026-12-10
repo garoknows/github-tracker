@@ -45,4 +45,16 @@ struct LockWidgetTests {
         #expect(before.components(separatedBy: "#if os(iOS)").count > before.components(separatedBy: "#endif").count, "the Lock Screen widget must be inside #if os(iOS)")
         #expect(code[lock.lowerBound...].contains("intent: ProfilesIntent.self, provider: Provider()"))
     }
+
+    /// Review finding: the Mac's widgets must draw exactly as in 1.3.0, also when macOS shows them
+    /// faded or tinted. Brightness shading is for iPhone and iPad only.
+    @Test func theMacsWidgetsKeepTheirColorsInEveryRenderingMode() {
+        typealias W = WidgetCardView<EmptyView>
+        #expect(W.shading(fullColor: false, asked: .theme, onPhone: false) == .theme)
+        #expect(W.shading(fullColor: true, asked: .theme, onPhone: false) == .theme)
+        #expect(W.shading(fullColor: false, asked: .theme, onPhone: true) == .brightness)
+        #expect(W.shading(fullColor: true, asked: .theme, onPhone: true) == .theme)
+        // Pictures and tests may ask for brightness outright.
+        #expect(W.shading(fullColor: true, asked: .brightness, onPhone: true) == .brightness)
+    }
 }
