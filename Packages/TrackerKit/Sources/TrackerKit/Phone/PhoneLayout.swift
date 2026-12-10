@@ -140,3 +140,39 @@ public enum PhoneCardFit {
         return min(0.3, max(0.05, (chartHeight / 2 - labels) / chartHeight))
     }
 }
+
+extension PhoneLayout {
+    /// How much larger the iPhone and iPad screens draw their text for the text size chosen in iOS
+    /// Settings. The default size and the smaller ones keep the design (nothing goes under 11 pt);
+    /// each larger step adds a tenth, up to 140%. Beyond that the card's fixed pieces (graph squares,
+    /// tiles two to a row) would no longer fit an iPhone's width.
+    public static func textScale(_ size: DynamicTypeSize) -> CGFloat {
+        switch size {
+        case .xSmall, .small, .medium, .large: 1
+        case .xLarge: 1.1
+        case .xxLarge: 1.2
+        case .xxxLarge: 1.3
+        default: largestTextScale
+        }
+    }
+
+    /// The largest factor `textScale` gives.
+    public static let largestTextScale: CGFloat = 1.4
+}
+
+/// One of the iPhone layout's named fonts, enlarged with the text size chosen in iOS Settings.
+struct PhoneFont: ViewModifier {
+    let name: String
+    let weight: Font.Weight
+    @Environment(\.dynamicTypeSize) private var size
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: (PhoneLayout.fonts[name] ?? 15) * PhoneLayout.textScale(size), weight: weight))
+    }
+}
+
+extension View {
+    func phoneFont(_ name: String, weight: Font.Weight = .regular) -> some View {
+        modifier(PhoneFont(name: name, weight: weight))
+    }
+}

@@ -19,7 +19,7 @@ public struct RecentActivityPanel: View {
         let palette = Palette(scheme)
         VStack(alignment: .leading, spacing: 16) {
             Text(Labels.recentActivity)
-                .font(PhoneLayout.font("panelTitle", weight: .semibold))
+                .phoneFont("panelTitle", weight: .semibold)
                 .foregroundStyle(palette.fg)
                 .accessibilityAddTraits(.isHeader)
             if months.isEmpty {
@@ -30,7 +30,7 @@ public struct RecentActivityPanel: View {
             }
             if !months.isEmpty {
                 Text(AppWords.activitySource)
-                    .font(PhoneLayout.font("panelNote"))
+                    .phoneFont("panelNote")
                     .foregroundStyle(palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -44,7 +44,7 @@ public struct RecentActivityPanel: View {
 
     private func note(_ text: String) -> some View {
         Text(text)
-            .font(PhoneLayout.font("panelRow"))
+            .phoneFont("panelRow")
             .foregroundStyle(Palette(scheme).muted)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -54,7 +54,7 @@ public struct RecentActivityPanel: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Text(month.title)
-                    .font(PhoneLayout.font("panelMonth", weight: .semibold))
+                    .phoneFont("panelMonth", weight: .semibold)
                     .foregroundStyle(palette.muted)
                     .accessibilityAddTraits(.isHeader)
                 Rectangle().fill(palette.border).frame(height: 1)
@@ -74,12 +74,12 @@ public struct RecentActivityPanel: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: Self.symbol(for: group.kind))
-                    .font(PhoneLayout.font("panelCount"))
+                    .phoneFont("panelCount")
                     .foregroundStyle(theme.accent(scheme))
                     .frame(width: 20)
                     .accessibilityHidden(true)
                 Text(group.summary)
-                    .font(PhoneLayout.font("panelSummary", weight: .medium))
+                    .phoneFont("panelSummary", weight: .medium)
                     .foregroundStyle(palette.fg)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -88,7 +88,7 @@ public struct RecentActivityPanel: View {
             }
             if group.notShown > 0 {
                 Text(AppWords.repositoriesNotShown(group.notShown))
-                    .font(PhoneLayout.font("panelNote"))
+                    .phoneFont("panelNote")
                     .foregroundStyle(palette.muted)
                     .padding(.leading, 28)
             }
@@ -105,14 +105,14 @@ public struct RecentActivityPanel: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(row.repository)
-                        .font(PhoneLayout.font("panelRow"))
+                        .phoneFont("panelRow")
                         .foregroundStyle(palette.fg)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Spacer(minLength: 4)
                     if let count = row.count {
                         Text(AppWords.activityCount(count, kind: kind))
-                            .font(PhoneLayout.font("panelCount"))
+                            .phoneFont("panelCount")
                             .foregroundStyle(palette.muted)
                             .lineLimit(1)
                             .layoutPriority(1)

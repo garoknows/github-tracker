@@ -204,6 +204,38 @@ final class AppWalkTests: XCTestCase {
         try Pictures.save("51-second-card-first-screen")
     }
 
+    /// Larger text from iOS Settings, on the running app: started with one of the accessibility text
+    /// sizes, the card's text is really larger than at the default size, and the screen still works.
+    func testLargerTextFromSettingsEnlargesTheCard() throws {
+        func hintHeight(_ arguments: [String]) throws -> CGFloat {
+            let app = XCUIApplication()
+            app.launchArguments = arguments
+            app.launch()
+            XCTAssertTrue(text(app, containing: "@mira-builds").waitForExistence(timeout: 30))
+            let heading = text(app, containing: "contributions in the last year")
+            XCTAssertTrue(heading.waitForExistence(timeout: 10))
+            let height = heading.frame.height
+            if arguments.count > 1 { try Pictures.save("60-larger-text-card") }
+            app.terminate()
+            return height
+        }
+        let usual = try hintHeight(["-sampleData"])
+        let larger = try hintHeight(["-sampleData", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        XCTAssertGreaterThan(usual, 10)
+        XCTAssertGreaterThan(larger, usual * 1.25, "the heading is \(larger) pt tall at a large text size and \(usual) pt at the default: it did not grow")
+
+        // And the app is usable at that size: Settings opens, its rows are there.
+        let app = XCUIApplication()
+        app.launchArguments = ["-sampleData", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+        XCTAssertTrue(app.buttons["toolbar-settings"].waitForExistence(timeout: 30))
+        app.buttons["toolbar-settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        try Pictures.save("61-larger-text-settings")
+        XCTAssertTrue(app.buttons["settings-done"].isHittable)
+        app.buttons["settings-done"].tap()
+    }
+
     /// iPad: the "Recent Activity" panel is on screen, under the card upright and beside it on its
     /// side. An iPhone has no panel.
     func testRecentActivityPanelOnIPadOnly() throws {

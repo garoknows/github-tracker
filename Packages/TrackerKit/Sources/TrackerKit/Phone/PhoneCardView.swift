@@ -19,8 +19,11 @@ public struct PhoneCardView: View {
     let room: CGFloat?
     @State private var selectedDay: ContributionDay?
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private var style: PhoneCardFit.Style { PhoneCardFit.style(room: room) }
+    /// The factor for the text size chosen in iOS Settings; the tiles, year buttons and legend grow by it too.
+    private var textScale: CGFloat { PhoneLayout.textScale(textSize) }
 
     public init(snapshot: ProfileSnapshot, theme: ColorTheme, today: CivilDate = CivilDate(Date()),
                 offlineMessage: String? = nil, now: Date = Date(), openSettings: (() -> Void)? = nil,
@@ -47,7 +50,7 @@ public struct PhoneCardView: View {
             header
 
             heading
-                .font(PhoneLayout.font("heading"))
+                .phoneFont("heading")
                 .foregroundStyle(palette.fg)
                 .lineLimit(style.dayInHeading ? 1 : nil)
                 .minimumScaleFactor(style.dayInHeading ? 0.75 : 1)
@@ -70,7 +73,7 @@ public struct PhoneCardView: View {
             }
             .environment(\.uiScale, PhoneCardFit.chartUI)
         }
-        .environment(\.uiScale, PhoneLayout.ui)
+        .environment(\.uiScale, PhoneLayout.ui * textScale)
         // Another year has other days: forget the tapped one.
         .onChange(of: period.year) { selectedDay = nil }
     }
@@ -94,7 +97,7 @@ public struct PhoneCardView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     // A very long name wraps onto a second line rather than being cut off.
                     Text(snapshot.profile.displayName)
-                        .font(PhoneLayout.font("name", weight: .semibold))
+                        .phoneFont("name", weight: .semibold)
                         .foregroundStyle(palette.fg)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -103,12 +106,12 @@ public struct PhoneCardView: View {
                     // The line keeps its room either way, so switching years doesn't move the card.
                     let fetchedAt = period.fetchedAt(in: snapshot)
                     let updated = Text(AppWords.updated(Format.age(since: fetchedAt ?? snapshot.fetchedAt, now: now)))
-                        .font(PhoneLayout.font("updated"))
+                        .phoneFont("updated")
                         .foregroundStyle(palette.muted)
                         .opacity(fetchedAt == nil ? 0 : 1)
                         .accessibilityHidden(fetchedAt == nil)
                     let login = Text("@\(snapshot.login)")
-                        .font(PhoneLayout.font("login"))
+                        .phoneFont("login")
                         .foregroundStyle(palette.muted)
                         .minimumScaleFactor(0.75)
                     if style.compactHeader {
@@ -131,7 +134,7 @@ public struct PhoneCardView: View {
             // The note is about the last 12 months; a past year shows its own problems in place.
             if let offlineMessage, period == .lastYear {
                 Text(offlineMessage)
-                    .font(PhoneLayout.font("note"))
+                    .phoneFont("note")
                     .foregroundStyle(PhoneLayout.noteColor(scheme))
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 10).padding(.vertical, 6)
@@ -163,7 +166,7 @@ public struct PhoneCardView: View {
                 .overlay {
                     VStack(spacing: 8) {
                         Text(message)
-                            .font(PhoneLayout.font("day"))
+                            .phoneFont("day")
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                         if let retryYear { Button(AppWords.tryAgain, action: retryYear).buttonStyle(.bordered).controlSize(.small) }
@@ -186,14 +189,14 @@ public struct PhoneCardView: View {
         return VStack(alignment: .leading, spacing: 2) {
             if let selectedDay {
                 Text(Format.tooltip(selectedDay))
-                    .font(PhoneLayout.font("day", weight: .medium))
+                    .phoneFont("day", weight: .medium)
                     .foregroundStyle(palette.fg)
                 if let note {
-                    Text(note).font(PhoneLayout.font("hint")).foregroundStyle(palette.muted)
+                    Text(note).phoneFont("hint").foregroundStyle(palette.muted)
                 }
             } else {
                 Text(Self.tapHint)
-                    .font(PhoneLayout.font("hint"))
+                    .phoneFont("hint")
                     .foregroundStyle(palette.muted)
                     .opacity(period.calendar(in: snapshot) == nil ? 0 : 1)
             }
@@ -214,12 +217,12 @@ public struct PhoneCardView: View {
     private var yearsAndLegend: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .center, spacing: 8) {
-                if let yearPicker { yearPicker.environment(\.uiScale, style.yearScale) }
+                if let yearPicker { yearPicker.environment(\.uiScale, style.yearScale * min(textScale, 1.2)) }
                 Spacer(minLength: 0)
                 LegendView(theme: theme)
             }
             VStack(alignment: .leading, spacing: 10) {
-                if let yearPicker { yearPicker.environment(\.uiScale, style.yearScale) }
+                if let yearPicker { yearPicker.environment(\.uiScale, style.yearScale * min(textScale, 1.2)) }
                 LegendView(theme: theme)
             }
         }
@@ -243,7 +246,7 @@ public struct PhoneCardView: View {
                 }
             }
         }
-        .environment(\.uiScale, style.tileScale)
+        .environment(\.uiScale, style.tileScale * textScale)
     }
 }
 

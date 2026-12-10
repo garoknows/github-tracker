@@ -60,15 +60,15 @@ public struct PhoneSettingsView: View {
         return HStack(spacing: 10) {
             AvatarView(profile: profile, size: 30)
             VStack(alignment: .leading, spacing: 1) {
-                Text(profile.displayName).font(PhoneLayout.font("login")).foregroundStyle(palette.fg)
-                Text("@\(login)").font(PhoneLayout.font("updated")).foregroundStyle(palette.muted)
+                Text(profile.displayName).phoneFont("login").foregroundStyle(palette.fg)
+                Text("@\(login)").phoneFont("updated").foregroundStyle(palette.muted)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.92)
             Spacer(minLength: 4)
             if isPrimary {
                 Text(Labels.primary)
-                    .font(PhoneLayout.font("updated"))
+                    .phoneFont("updated")
                     .foregroundStyle(ColorTheme.green.accent(scheme))
                     .padding(.horizontal, 8).padding(.vertical, 2)
                     .overlay(Capsule().strokeBorder(ColorTheme.green.accent(scheme)))

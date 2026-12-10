@@ -127,13 +127,13 @@ public struct PhoneCardPage: View {
                 }
         } else if model.refreshing.contains(login) || model.results[login] == nil {
             ProgressView(AppWords.loading(login))
-                .font(PhoneLayout.font("message"))
+                .phoneFont("message")
                 .frame(maxWidth: .infinity, minHeight: 360)
         } else {
             VStack(spacing: 12) {
                 Image(systemName: "exclamationmark.triangle").font(.title)
                 Text(model.results[login]?.error?.errorDescription ?? AppWords.couldNotLoad(login))
-                    .font(PhoneLayout.font("message"))
+                    .phoneFont("message")
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(AppWords.tryAgain) { Task { await model.refresh(login) } }
@@ -258,11 +258,11 @@ public struct PhoneWelcomeView: View {
             VStack(spacing: 18) {
                 BrandMark(theme: model.theme).frame(width: 56, height: 56)
                 Text(AppWords.welcomeTitle)
-                    .font(PhoneLayout.font("welcomeTitle", weight: .semibold))
+                    .phoneFont("welcomeTitle", weight: .semibold)
                     .foregroundStyle(palette.fg)
                     .multilineTextAlignment(.center)
                 Text(AppWords.welcomeBody)
-                    .font(PhoneLayout.font("welcomeBody"))
+                    .phoneFont("welcomeBody")
                     .foregroundStyle(palette.muted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -270,14 +270,14 @@ public struct PhoneWelcomeView: View {
                 if busy { ProgressView() }
                 if let error {
                     Text(error)
-                        .font(PhoneLayout.font("error"))
+                        .phoneFont("error")
                         .foregroundStyle(PhoneLayout.errorColor(scheme))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("add-error")
                 }
                 Text(AppWords.welcomeFootnote)
-                    .font(PhoneLayout.font("footnote"))
+                    .phoneFont("footnote")
                     .foregroundStyle(palette.muted)
             }
             .padding(.horizontal, 24)
@@ -342,7 +342,7 @@ public struct PhoneAddSheet: View {
                 if busy { ProgressView() }
                 if let error {
                     Text(error)
-                        .font(PhoneLayout.font("error"))
+                        .phoneFont("error")
                         .foregroundStyle(PhoneLayout.errorColor(scheme))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("add-error")

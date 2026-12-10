@@ -219,6 +219,43 @@ struct PhoneLayoutTests {
     }
 }
 
+/// Larger text from iOS Settings: the card and the other screens get larger text and still fit the
+/// width of an iPhone. (An offscreen picture enlarges text only because the size is handed to the
+/// view here; the running app is checked by a UI test that starts it with a larger text size.)
+@MainActor
+@Suite("Larger text on iPhone", .serialized)
+struct PhoneLargerTextTests {
+    nonisolated static let sizes: [DynamicTypeSize] = [.xxxLarge, .accessibility1, .accessibility5]
+
+    @Test(arguments: sizes, [CGFloat(375), 402])
+    func everyCardStateStillFitsTheWidthAndIsTaller(size: DynamicTypeSize, width: CGFloat) throws {
+        for (name, card) in try PhoneSamples.cards() {
+            let usual = PhoneRender.size(of: card.padding(PhoneLayout.padding), width: width)
+            let larger = PhoneRender.size(of: card.padding(PhoneLayout.padding).environment(\.dynamicTypeSize, size), width: width)
+            #expect(larger.width <= width + 0.5, "\(name) at \(size) wants \(larger.width) pt on a \(width) pt screen")
+            #expect(larger.height > usual.height + 20, "\(name) at \(size) is \(larger.height) pt tall, \(usual.height) at the usual size: the text did not grow")
+        }
+    }
+
+    @Test(arguments: sizes, [CGFloat(375), 402])
+    func welcomeAndThePanelStillFit(size: DynamicTypeSize, width: CGFloat) {
+        let welcome = PhoneRender.size(of: PhoneWelcomeView(model: AppModel.sample(favorites: [])).environment(\.dynamicTypeSize, size), width: width)
+        #expect(welcome.width <= width + 0.5)
+        let panel = PhoneRender.size(of: RecentActivityPanel(months: PadLayoutTests.longMonths, theme: .green).environment(\.dynamicTypeSize, size), width: width)
+        #expect(panel.width <= width + 0.5)
+    }
+
+    @Test(arguments: [false, true])
+    func pictures(dark: Bool) throws {
+        let card = try #require(PhoneSamples.cards().first).1
+        for (name, size) in [("xxxlarge", DynamicTypeSize.xxxLarge), ("accessibility", .accessibility3)] {
+            let data = try PhoneRender.save(card.padding(PhoneLayout.padding).environment(\.dynamicTypeSize, size), name: "larger-text-\(name)-card", width: 402, dark: dark)
+            #expect(try PhoneRender.distinctColors(data) > 8)
+            try PhoneRender.save(PhoneSettingsView(model: AppModel.sample()).environment(\.dynamicTypeSize, size), name: "larger-text-\(name)-settings", width: 402, minHeight: 1500, dark: dark)
+        }
+    }
+}
+
 /// The iPhone card on screens of real height: everything, the chart and its labels included, is on
 /// the first screen. Rooms are the card's area less its margins: 664 pt was measured on the iPhone 17
 /// simulator (a 696 pt area); the others follow from the same bars on their screens. 375 x 667 is
