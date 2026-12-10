@@ -103,7 +103,9 @@ public enum AppWords {
     // The tip jar (iPhone and iPad)
     public static let tipExplanation = "Tracker is free. A tip is a thank-you: it unlocks nothing."
     public static let tipThanks = "Thank you! That means a lot."
-    public static let tipPending = "Your tip is waiting for approval."
+    /// The store has the tip but has not completed it: it waits for somebody's approval (Ask to
+    /// Buy) or for something the store needs from the person first. The app can't tell which.
+    public static let tipPending = "Your tip isn't complete yet. You'll see a thank-you here when it goes through."
     /// Says only what the app knows: it can't tell whether money moved.
     public static let tipFailed = "The tip didn't go through. You can try again."
     public static let tipsUnavailable = "Tips aren't available right now."

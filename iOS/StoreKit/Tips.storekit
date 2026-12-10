@@ -3,7 +3,7 @@
   "nonRenewingSubscriptions": [],
   "products": [
     {
-      "displayPrice": "1.93",
+      "displayPrice": "1.99",
       "familyShareable": false,
       "internalID": "6700000001",
       "localizations": [
@@ -18,7 +18,7 @@
       "type": "Consumable"
     },
     {
-      "displayPrice": "4.87",
+      "displayPrice": "4.99",
       "familyShareable": false,
       "internalID": "6700000002",
       "localizations": [
@@ -33,7 +33,7 @@
       "type": "Consumable"
     },
     {
-      "displayPrice": "9.71",
+      "displayPrice": "9.99",
       "familyShareable": false,
       "internalID": "6700000003",
       "localizations": [

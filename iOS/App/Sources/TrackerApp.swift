@@ -10,7 +10,19 @@ struct TrackerApp: App {
     /// The tip jar: Apple's In-App Purchase. Sample mode (tests, pictures) gets three made-up tips
     /// that take no money, unless a test asks for the real store with `-storeKitTips` to try it
     /// against a local StoreKit test file.
-    @State private var tips = TipJar(store: TrackerApp.tipStore)
+    @State private var tips: TipJar
+
+    /// At launch, before any screen: start listening for purchases that finish outside a tap (a tip
+    /// approved later, or completed after an interruption), as StoreKit asks of every app that sells.
+    init() {
+        let jar = TipJar(store: TrackerApp.tipStore, defaults: TrackerApp.remembersThanks ? .standard : nil)
+        jar.listen()
+        _tips = State(initialValue: jar)
+    }
+
+    /// With the real store, a thank-you nobody has seen yet is remembered across a restart. The
+    /// sample store takes no money and remembers nothing.
+    private static var remembersThanks: Bool { tipStore is AppStoreTipStore }
 
     private static var tipStore: TipStore {
         #if DEBUG

@@ -36,6 +36,8 @@ public struct PhoneSettingsView: View {
             }
         }
         .preferredColorScheme(model.appearance.colorScheme)
+        // Once per opening of the screen, not per appearance of the Tip Jar's rows.
+        .task { await tips?.settingsOpened() }
     }
 
     // MARK: Favorites
@@ -180,10 +182,11 @@ public struct PhoneSettingsView: View {
                 Text(AppWords.tipExplanation)
                 if let message = tips.message {
                     Text(message).foregroundStyle(Palette(scheme).fg).accessibilityIdentifier("tip-message")
+                        // The line is on screen (or changed while on screen): from now on it counts as seen.
+                        .task(id: message) { tips.messageShown() }
                 }
             }
         }
-        .task { await tips.settingsOpened() }
     }
 
     // MARK: About
