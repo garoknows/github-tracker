@@ -369,7 +369,7 @@ public struct ProfileCardView: View {
     }
 
     /// The iPhone and iPad cards' six tiles: the five above with one more after Total, so they pair
-    /// up two to a row. For the last 12 months that is "Last 7 Days" (the Mac's menu bar number; never
+    /// up two to a row. For the last 12 months that is "Last 7 Days" (seven days ending where the streak does; never
     /// "Today", which GitHub's UTC days would turn to 0 every evening west of UTC). A past year has no
     /// last 7 days, so it shows that year's best month.
     var sixTileItems: [Tile] {
@@ -379,9 +379,11 @@ public struct ProfileCardView: View {
     }
 
     private var lastSevenDaysTile: Tile {
-        let days = MenuBarIcon.stripDays(snapshot.calendar, today: today)
-        let range = days.first.map { first in "\(Format.short(first.date)) – \(Format.short(days[days.count - 1].date))" } ?? "–"
-        return Tile(title: Labels.lastSevenDays, value: days.reduce(0) { $0 + $1.count }.formatted(), subtitle: range)
+        let days = snapshot.calendar.lastSevenDays(forLocal: today)
+        // "Through Dec 9": the last of the seven days as GitHub dates it, worded like the streak tile
+        // (and the Mac), so a date that is the viewer's tomorrow never stands there bare.
+        let through = days.last.map { Labels.through($0.date) } ?? "–"
+        return Tile(title: Labels.lastSevenDays, value: days.reduce(0) { $0 + $1.count }.formatted(), subtitle: through)
     }
 
     private var bestMonthTile: Tile {

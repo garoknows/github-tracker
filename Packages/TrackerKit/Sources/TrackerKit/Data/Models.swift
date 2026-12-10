@@ -36,6 +36,19 @@ public struct ContributionCalendar: Hashable, Codable, Sendable {
         return last
     }
 
+    /// The seven days behind "Last 7 Days" on the iPhone and iPad card and on the Lock Screen,
+    /// oldest first. They end on the day the current streak is counted from: GitHub's newest day,
+    /// or the day before while the newest day is still empty. GitHub's days are UTC days, so in the
+    /// evening west of UTC its newest day is the viewer's tomorrow and has nothing in it yet;
+    /// counting it would show a date that looks like tomorrow and only six days of work.
+    /// (The Mac's menu bar strip and number keep GitHub's newest seven days: `MenuBarIcon.stripDays`.)
+    public func lastSevenDays(forLocal local: CivilDate) -> [ContributionDay] {
+        let today = today(forLocal: local)
+        var listed = days.filter { $0.date <= today }
+        if let newest = listed.last, newest.date == today, newest.count == 0, listed.count > 1 { listed.removeLast() }
+        return Array(listed.suffix(7))
+    }
+
     /// The most recent `weeks` columns, starting on a Sunday like GitHub's graph.
     public func lastWeeks(_ weeks: Int) -> [ContributionDay] {
         guard let last = days.last?.date else { return [] }

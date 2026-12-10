@@ -285,9 +285,9 @@ public struct LockWidgetView: View {
         self.today = today
     }
 
-    /// The last seven days GitHub lists, as the Mac's menu bar strip shows them.
+    /// The card's "Last 7 Days": seven days ending where the streak does (see `lastSevenDays`).
     static func week(_ snapshot: ProfileSnapshot, today: CivilDate) -> [ContributionDay] {
-        MenuBarIcon.stripDays(snapshot.calendar, today: today)
+        snapshot.calendar.lastSevenDays(forLocal: today)
     }
 
     /// "737 Past Year"
