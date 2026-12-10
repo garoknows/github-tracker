@@ -32,6 +32,8 @@ jobs:
         run: scripts/test-pre-push-hook.sh
       - name: Actions are pinned to commits, and the website deploys only with a release
         run: scripts/test-workflows.sh
+      - name: The UI test helper cleanup removes only the helper, only from running simulators
+        run: scripts/test-remove-ui-test-helper.sh
 
   build-and-test:
     runs-on: macos-latest
@@ -88,6 +90,8 @@ jobs:
 
       - name: Actions are pinned to commits, and the website deploys only with a release
         run: scripts/test-workflows.sh
+      - name: The UI test helper cleanup removes only the helper, only from running simulators
+        run: scripts/test-remove-ui-test-helper.sh
 
       # scripts/testdata/tracker-for-github.rb is a copy of the tap's cask. Lint it with Homebrew's own
       # tools, inside the real tap so audit sees it the way users get it.
@@ -229,7 +233,7 @@ jobs:
           cat build/ios-pictures/device-appearance-switch-*.txt
           # Says whether the local StoreKit test session handed out its made-up tips, and whether the
           # app got them; where it does not reach the app, the test purchase is skipped by name.
-          cat build/ios-pictures/storekit-test-*.txt
+          cat build/ios-pictures/storekit-*.txt
 
       # The App Store build is a Release build: it must be the same app as the Debug build everyone
       # runs (bundle ID, name under the icon, icon, version, and the widget inside it).

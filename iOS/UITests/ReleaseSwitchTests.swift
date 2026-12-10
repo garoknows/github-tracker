@@ -84,17 +84,33 @@ final class ReleaseSwitchTests: XCTestCase {
                        "the app under test does not have the bundle ID io.github.garoknows.tracker")
         XCUIDevice.shared.press(.home)
         let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let icon = home.icons["Tracker"].firstMatch
+        // Everything on the home screen that is named "Tracker": the app's icon, and also any Tracker
+        // widget somebody added (widgets carry the app's name; with three widgets on the simulator
+        // the first match was a widget on another page, with no frame: Dec 9, 2026). The app's icon
+        // is the one that is on screen and icon-sized.
+        let named = home.icons.matching(identifier: "Tracker")
+        func appIcon() -> XCUIElement? {
+            (0..<named.count).map { named.element(boundBy: $0) }.first {
+                $0.exists && $0.isHittable && $0.frame.width > 20 && $0.frame.width < 140 && $0.frame.height < 160
+            }
+        }
+        func seen() -> String {
+            (0..<named.count).map { named.element(boundBy: $0) }
+                .map { "\(Int($0.frame.width))x\(Int($0.frame.height))\($0.isHittable ? " on screen" : "")" }.joined(separator: ", ")
+        }
         // Let the home screen settle, then look on each page in turn (never as far as the App Library,
         // whose small icons can't be pictured one by one).
         Thread.sleep(forTimeInterval: 1.5)
-        var looked = ["start: exists \(icon.exists)"]
-        for page in 1...3 where !(icon.exists && !icon.frame.isEmpty && icon.isHittable) {
+        var looked = ["start: \(seen())"]
+        for page in 1...3 where appIcon() == nil {
             home.swipeLeft()
             Thread.sleep(forTimeInterval: 1)
-            looked.append("after swipe \(page): exists \(icon.exists)")
+            looked.append("after swipe \(page): \(seen())")
         }
-        XCTAssertTrue(icon.exists && !icon.frame.isEmpty, "no icon named Tracker on a home screen page: \(looked)")
+        let folder = Pictures.folder.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try (looked.joined(separator: "\n") + "\n").write(to: folder.appendingPathComponent("home-screen-tracker-items-\(Pictures.device).txt"), atomically: true, encoding: .utf8)
+        let icon = try XCTUnwrap(appIcon(), "no app icon named Tracker on a home screen page. Things named Tracker, page by page: \(looked)")
         try Pictures.save("30-home-screen")
         let picture = icon.screenshot()
         try Pictures.write(picture.pngRepresentation, name: "31-home-screen-icon")

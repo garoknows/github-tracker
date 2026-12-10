@@ -43,6 +43,24 @@
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES"
       onlyGenerateCoverageForSpecifiedTargets = "NO">
+      <PostActions>
+         <ExecutionAction
+            ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent
+               title = "Remove the UI test helper app from the simulator"
+               scriptText = "mkdir -p &quot;${PROJECT_DIR}/build&quot;&#10;# Only the simulator these tests ran on, so a run on another simulator keeps its helper.&#10;# Without its ID (not a simulator run, or Xcode did not pass it) nothing is removed.&#10;log=&quot;${PROJECT_DIR}/build/remove-ui-test-helper.log&quot;&#10;if [ -n &quot;${TARGET_DEVICE_IDENTIFIER:-}&quot; ]; then&#10;  &quot;${PROJECT_DIR}/scripts/remove-ui-test-helper.sh&quot; &quot;${TARGET_DEVICE_IDENTIFIER}&quot; &gt; &quot;$log&quot; 2&gt;&amp;1 || true&#10;else&#10;  echo &quot;Xcode did not say which simulator the tests ran on: nothing removed&quot; &gt; &quot;$log&quot;&#10;fi&#10;">
+               <EnvironmentBuildable>
+                  <BuildableReference
+                     BuildableIdentifier = "primary"
+                     BlueprintIdentifier = "D24A8536607426BF91C6FCE7"
+                     BuildableName = "TrackerForGitHubiOS.app"
+                     BlueprintName = "TrackerForGitHubiOS"
+                     ReferencedContainer = "container:TrackerForGitHub.xcodeproj">
+                  </BuildableReference>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
+      </PostActions>
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"

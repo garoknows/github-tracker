@@ -213,6 +213,22 @@ schemes:
       targets:
         - package: TrackerKit/TrackerKitTests
         - TrackerForGitHubiOSUITests
+      # After every test run, take the UI test helper app ("UITestsForTrac…", blank icon) off the
+      # running simulators again. Only that one app, by its bundle ID; see the script. What it did is
+      # written to build/remove-ui-test-helper.log.
+      postActions:
+        - name: Remove the UI test helper app from the simulator
+          settingsTarget: TrackerForGitHubiOS
+          script: |
+            mkdir -p "${PROJECT_DIR}/build"
+            # Only the simulator these tests ran on, so a run on another simulator keeps its helper.
+            # Without its ID (not a simulator run, or Xcode did not pass it) nothing is removed.
+            log="${PROJECT_DIR}/build/remove-ui-test-helper.log"
+            if [ -n "${TARGET_DEVICE_IDENTIFIER:-}" ]; then
+              "${PROJECT_DIR}/scripts/remove-ui-test-helper.sh" "${TARGET_DEVICE_IDENTIFIER}" > "$log" 2>&1 || true
+            else
+              echo "Xcode did not say which simulator the tests ran on: nothing removed" > "$log"
+            fi
 
   # The same app and UI test bundle built in Release, to prove a Release build ignores the test-only
   # launch switches (iOS/UITests/ReleaseSwitchTests.swift). Run with -only-testing for that class.
@@ -228,3 +244,19 @@ schemes:
       config: Release
       targets:
         - TrackerForGitHubiOSUITests
+      # After every test run, take the UI test helper app ("UITestsForTrac…", blank icon) off the
+      # running simulators again. Only that one app, by its bundle ID; see the script. What it did is
+      # written to build/remove-ui-test-helper.log.
+      postActions:
+        - name: Remove the UI test helper app from the simulator
+          settingsTarget: TrackerForGitHubiOS
+          script: |
+            mkdir -p "${PROJECT_DIR}/build"
+            # Only the simulator these tests ran on, so a run on another simulator keeps its helper.
+            # Without its ID (not a simulator run, or Xcode did not pass it) nothing is removed.
+            log="${PROJECT_DIR}/build/remove-ui-test-helper.log"
+            if [ -n "${TARGET_DEVICE_IDENTIFIER:-}" ]; then
+              "${PROJECT_DIR}/scripts/remove-ui-test-helper.sh" "${TARGET_DEVICE_IDENTIFIER}" > "$log" 2>&1 || true
+            else
+              echo "Xcode did not say which simulator the tests ran on: nothing removed" > "$log"
+            fi
