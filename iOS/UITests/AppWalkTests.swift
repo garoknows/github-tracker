@@ -174,6 +174,36 @@ final class AppWalkTests: XCTestCase {
         XCTAssertTrue(try screenBecomes(dark: false), "System back on a light device")
     }
 
+    /// iPhone: the whole card is on the first screen without scrolling, down to the chart and its
+    /// labels (they were cut off at the page dots). Measured on the running app: the chart's bottom
+    /// edge against the bottom of the card's own area. An iPad has room to spare and its own layout.
+    func testTheWholeCardFitsTheFirstScreenOnIPhone() throws {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        let app = launch("-sampleData")
+        XCTAssertTrue(text(app, containing: "@mira-builds").waitForExistence(timeout: 30))
+        let page = app.descendants(matching: .any).matching(identifier: "card-mira-builds").firstMatch
+        let chart = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Activity overview:")).firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 10) && chart.waitForExistence(timeout: 10), "the card or its chart was not found")
+        let (pageFrame, chartFrame) = (page.frame, chart.frame)
+        let folder = Pictures.folder.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "screen \(app.frame.width) x \(app.frame.height); the card's area: top \(pageFrame.minY), height \(pageFrame.height); the chart: top \(chartFrame.minY), bottom \(chartFrame.maxY), height \(chartFrame.height)\n"
+            .write(to: folder.appendingPathComponent("card-fit-\(Pictures.device).txt"), atomically: true, encoding: .utf8)
+        try Pictures.save("50-card-first-screen")
+        XCTAssertGreaterThan(pageFrame.height, 400)
+        XCTAssertGreaterThanOrEqual(chartFrame.height, 110, "the chart is squeezed to \(chartFrame.height) pt")
+        XCTAssertLessThanOrEqual(chartFrame.maxY, pageFrame.maxY + 1,
+                                 "the chart ends at \(chartFrame.maxY) pt but the card's area ends at \(pageFrame.maxY) pt: it is cut off")
+        // The second person's chart is a note in a box ("turned off on this profile"): that fits too.
+        swipe(app, toNext: true)
+        XCTAssertTrue(text(app, containing: "@nightshift-dev").waitForExistence(timeout: 10))
+        let note = text(app, containing: "Activity overview is turned off")
+        XCTAssertTrue(note.waitForExistence(timeout: 10))
+        let second = app.descendants(matching: .any).matching(identifier: "card-nightshift-dev").firstMatch
+        XCTAssertLessThanOrEqual(note.frame.maxY, second.frame.maxY + 1, "the note under the tiles is cut off")
+        try Pictures.save("51-second-card-first-screen")
+    }
+
     /// iPad: the "Recent Activity" panel is on screen, under the card upright and beside it on its
     /// side. An iPhone has no panel.
     func testRecentActivityPanelOnIPadOnly() throws {

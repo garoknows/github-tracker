@@ -104,11 +104,14 @@ public struct QuadrantPlaceholder: View {
     let state: OverviewState
     let message: String?
     let openSettings: (() -> Void)?
+    /// The box's smallest height; nil is the design's 150 pt (times the scale).
+    let minHeight: CGFloat?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.uiScale) private var ui
 
     /// - Parameter message: replaces the state's own wording (used for past years).
-    public init(state: OverviewState, message: String? = nil, openSettings: (() -> Void)? = nil) {
+    public init(state: OverviewState, message: String? = nil, openSettings: (() -> Void)? = nil, minHeight: CGFloat? = nil) {
+        self.minHeight = minHeight
         self.state = state
         self.message = message
         self.openSettings = openSettings
@@ -127,7 +130,7 @@ public struct QuadrantPlaceholder: View {
         .font(.system(size: 12 * ui))
         .foregroundStyle(palette.muted)
         .padding(12 * ui)
-        .frame(maxWidth: .infinity, minHeight: 150 * ui)
+        .frame(maxWidth: .infinity, minHeight: minHeight ?? 150 * ui)
         .overlay(RoundedRectangle(cornerRadius: 10 * ui).strokeBorder(palette.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
     }
 }

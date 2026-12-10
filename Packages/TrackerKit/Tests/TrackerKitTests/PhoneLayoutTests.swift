@@ -219,6 +219,75 @@ struct PhoneLayoutTests {
     }
 }
 
+/// The iPhone card on screens of real height: everything, the chart and its labels included, is on
+/// the first screen. Rooms are the card's area less its margins: 664 pt was measured on the iPhone 17
+/// simulator (a 696 pt area); the others follow from the same bars on their screens. 375 x 667 is
+/// the smallest iPhone that runs iOS 17 (no simulator of that size is installed here).
+@MainActor
+@Suite("iPhone card on real screens", .serialized)
+struct PhoneScreenFitTests {
+    struct Screen: Sendable, CustomStringConvertible {
+        let name: String, width: CGFloat, room: CGFloat
+        var description: String { name }
+    }
+    nonisolated static let screens = [
+        Screen(name: "iphone-17", width: 402, room: 664),
+        Screen(name: "iphone-pro-max", width: 440, room: 746),
+        Screen(name: "iphone-390", width: 390, room: 634),
+        Screen(name: "iphone-mini", width: 375, room: 602),
+        Screen(name: "iphone-se", width: 375, room: 533),
+    ]
+
+    func cards(room: CGFloat) throws -> [(String, PhoneCardView)] {
+        let mira = ScreenshotTests.mira()
+        func card(_ snapshot: ProfileSnapshot, period: ProfileCardView.Period = .lastYear, selected: Int? = nil, years: Bool = true,
+                  day: ContributionDay? = nil) -> PhoneCardView {
+            PhoneCardView(snapshot: snapshot, theme: .green, today: PhoneSamples.today, now: PhoneSamples.now, openSettings: {},
+                          period: period, yearPicker: years ? PhoneSamples.picker(selected) : nil, retryYear: {}, selectedDay: day, room: room)
+        }
+        return [
+            ("card", card(mira)),
+            ("year-2025", card(mira, period: .year(try GraphLayoutTests.pastYear()), selected: 2025)),
+            ("year-loading", card(mira, period: .loadingYear(2024), selected: 2024)),
+            ("overview-off", card(ScreenshotTests.theo(), years: false)),
+            ("needs-token", card(PhoneSamples.longNameSnapshot(), years: false)),
+            ("day-tapped", card(mira, day: mira.calendar.days[mira.calendar.days.count - 12])),
+        ]
+    }
+
+    @Test(arguments: screens)
+    func theWholeCardFitsTheScreenWithoutScrolling(screen: Screen) throws {
+        for (name, card) in try cards(room: screen.room) {
+            let size = PhoneRender.size(of: card, width: screen.width - 2 * PhoneLayout.padding)
+            #expect(size.height <= screen.room + 0.5, "\(name) is \(size.height) pt tall on \(screen.name), which has \(screen.room) pt")
+            #expect(size.width <= screen.width - 2 * PhoneLayout.padding + 0.5, "\(name) is too wide on \(screen.name)")
+            // And it uses the room it has: no more than the roomy chart's worth of empty space under it.
+            #expect(size.height >= screen.room - PhoneCardFit.chartMax, "\(name) is only \(size.height) pt tall on \(screen.name)")
+        }
+    }
+
+    /// With a long note above the graph on the smallest screen the card may not fit; then it keeps
+    /// its full-size chart and scrolls, rather than squeezing the chart below its smallest size.
+    @Test func whatCannotFitScrollsWithAFullSizeChart() throws {
+        let card = PhoneCardView(snapshot: ScreenshotTests.mira(), theme: .green, today: PhoneSamples.today, offlineMessage: PhoneSamples.longNote,
+                                 now: PhoneSamples.now, yearPicker: PhoneSamples.picker(nil), room: 300)
+        let size = PhoneRender.size(of: card, width: 343)
+        #expect(size.height > 300 + PhoneCardFit.chartMax)
+    }
+
+    /// The pictures: each screen at its real height, with the page dots' strip under the card.
+    @Test(arguments: screens, [false, true])
+    func pictures(screen: Screen, dark: Bool) throws {
+        for (name, card) in try cards(room: screen.room) where ["card", "year-2025", "overview-off"].contains(name) {
+            let view = card.padding(PhoneLayout.padding).frame(height: screen.room + 2 * PhoneLayout.padding, alignment: .top)
+            let data = try PhoneRender.png(of: view, size: CGSize(width: screen.width, height: screen.room + 2 * PhoneLayout.padding), dark: dark)
+            try FileManager.default.createDirectory(at: PhoneRender.outDir, withIntermediateDirectories: true)
+            try data.write(to: PhoneRender.outDir.appendingPathComponent("fit-\(screen.name)-\(name)-\(dark ? "dark" : "light").png"))
+            #expect(try PhoneRender.distinctColors(data) > 8)
+        }
+    }
+}
+
 /// iPad: the card as large as the room allows, with the "Recent Activity" panel beside it
 /// (landscape) or under it (portrait); the iPhone layout when narrow.
 @MainActor

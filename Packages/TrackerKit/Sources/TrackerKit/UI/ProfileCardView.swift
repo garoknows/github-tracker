@@ -451,6 +451,10 @@ struct ActivityOverviewArea: View {
     let period: ProfileCardView.Period
     let theme: ColorTheme
     let openSettings: (() -> Void)?
+    /// The chart's arm length as a share of its smaller side (0.3 on the Mac and the roomy cards).
+    var radiusScale: CGFloat = 0.3
+    /// The smallest height of the note shown in place of a chart; nil is the design's 150 pt.
+    var noteMinHeight: CGFloat? = nil
     @Environment(\.colorScheme) private var scheme
     @Environment(\.uiScale) private var ui
 
@@ -459,7 +463,7 @@ struct ActivityOverviewArea: View {
     @ViewBuilder var body: some View {
         if let state, let o = state.overview {
             VStack(spacing: 2 * ui) {
-                QuadrantView(overview: o, theme: theme, radiusScale: 0.3)
+                QuadrantView(overview: o, theme: theme, radiusScale: radiusScale)
                 if case .available(_, .graphQL) = state {
                     Text(AppWords.computedFromAPI)
                         .font(.system(size: 10.5 * ui))
@@ -468,8 +472,8 @@ struct ActivityOverviewArea: View {
             }
         } else if let state {
             QuadrantPlaceholder(state: state, message: placeholderMessage(for: state),
-                                openSettings: period == .lastYear ? openSettings : nil)
-                .frame(maxWidth: 340 * ui, maxHeight: 150 * ui)
+                                openSettings: period == .lastYear ? openSettings : nil, minHeight: noteMinHeight)
+                .frame(maxWidth: 340 * ui, maxHeight: noteMinHeight == nil ? 150 * ui : .infinity)
         } else {
             Color.clear
         }

@@ -111,7 +111,7 @@ public struct PhoneCardPage: View {
     public var body: some View {
         GeometryReader { proxy in
             ScrollView(.vertical) {
-                content(width: proxy.size.width)
+                content(width: proxy.size.width, height: proxy.size.height)
                     .padding(PhoneLayout.padding)
                     .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .top)
             }
@@ -120,7 +120,7 @@ public struct PhoneCardPage: View {
         .accessibilityIdentifier("card-\(login)")
     }
 
-    @ViewBuilder private func content(width: CGFloat) -> some View {
+    @ViewBuilder private func content(width: CGFloat, height: CGFloat) -> some View {
         if let snapshot = model.results[login]?.snapshot {
             let now = fixedClock?.now ?? Date()
             let today = fixedClock?.today ?? CivilDate(now)
@@ -131,7 +131,8 @@ public struct PhoneCardPage: View {
                                          period: isCurrent ? period : .lastYear,
                                          yearPicker: yearPicker(selected: isCurrent ? model.selectedYear : nil),
                                          retryYear: { Task { await model.selectYear(model.selectedYear) } },
-                                         activity: model.activityMonths(for: login), open: { model.open($0) })
+                                         activity: model.activityMonths(for: login), open: { model.open($0) },
+                                         room: height - 2 * PhoneLayout.padding)
             layout
                 // The iPad's panel also shows the month before: one small download, only when the
                 // panel is on screen for the person being looked at.
@@ -196,13 +197,16 @@ public struct PhoneCardLayout: View {
     /// The months for the iPad's panel, newest first.
     let activity: [ActivityMonth]
     let open: (URL) -> Void
+    /// The height the screen has for the card (the iPhone layout fits itself to it); nil for no limit.
+    let room: CGFloat?
 
     /// - Parameter isPad: nil asks the device; tests and pictures say which they mean.
     public init(width: CGFloat, snapshot: ProfileSnapshot, theme: ColorTheme, today: CivilDate = CivilDate(Date()),
                 offlineMessage: String? = nil, now: Date = Date(), openSettings: (() -> Void)? = nil,
                 period: ProfileCardView.Period = .lastYear, yearPicker: YearPickerView? = nil,
                 retryYear: (() -> Void)? = nil, isPad: Bool? = nil, activity: [ActivityMonth] = [],
-                open: @escaping (URL) -> Void = { _ in }) {
+                open: @escaping (URL) -> Void = { _ in }, room: CGFloat? = nil) {
+        self.room = room
         self.activity = activity
         self.open = open
         self.isPad = isPad ?? (UIDevice.current.userInterfaceIdiom == .pad)
@@ -248,7 +252,7 @@ public struct PhoneCardLayout: View {
             .frame(maxWidth: .infinity)
         } else {
             PhoneCardView(snapshot: snapshot, theme: theme, today: today, offlineMessage: offlineMessage, now: now,
-                          openSettings: openSettings, period: period, yearPicker: yearPicker, retryYear: retryYear)
+                          openSettings: openSettings, period: period, yearPicker: yearPicker, retryYear: retryYear, room: room)
         }
     }
 }

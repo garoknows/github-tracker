@@ -76,3 +76,67 @@ public enum PadLayout {
         return Metrics(scale: scale, cardWidth: cardWidth, panelWidth: beside ? room - gap - cardWidth : cardWidth, panelBeside: beside)
     }
 }
+
+/// How the iPhone card fits the screen it is on. The card is given the height the screen really has
+/// for it (`room`); the chart at the bottom takes what is left after everything above it, so the
+/// whole card, chart labels included, is on the first screen without scrolling. When even the
+/// smallest chart would not fit (a long note, very large text), the card keeps its full-size chart
+/// and scrolls, as it did before.
+public enum PhoneCardFit {
+    public struct Style: Equatable, Sendable {
+        /// Tiles to a row: two, or three on the shortest screens.
+        public let tileColumns: Int
+        /// How large the tiles are drawn (1 is the Mac card's design; text stays at 11 pt or more).
+        public let tileScale: CGFloat
+        /// Space between the card's parts.
+        public let spacing: CGFloat
+        /// "Updated …" on the @username's line instead of its own.
+        public let compactHeader: Bool
+        public let avatar: CGFloat
+        /// How large the year buttons are drawn.
+        public let yearScale: CGFloat
+        /// The tapped day is shown in the heading's place instead of on a line of its own.
+        public let dayInHeading: Bool
+    }
+
+    /// Below this much room the card uses its tightest arrangement (an iPhone SE has about 540 pt).
+    public static let smallRoom: CGFloat = 640
+    /// The chart is never drawn smaller than this, and never larger than on the roomy card.
+    public static let chartMin: CGFloat = 112
+    public static var chartMax: CGFloat { PopoverSize.overviewHeight * PhoneLayout.ui }
+    /// The note shown in place of a chart needs at least this much.
+    public static let noteMin: CGFloat = 112
+    /// The chart's own scale on iPhone: puts its smallest label at 11 pt.
+    public static let chartUI: CGFloat = 11.0 / 9.0
+
+    public static func style(room: CGFloat?) -> Style {
+        guard let room else {
+            return Style(tileColumns: PhoneLayout.tileColumns, tileScale: PhoneLayout.ui, spacing: 14, compactHeader: false, avatar: 46,
+                         yearScale: PhoneLayout.yearButtonScale, dayInHeading: false)
+        }
+        // Measured in the simulator: with these, an iPhone 17 (664 pt of room) keeps its two-by-three
+        // tiles and a chart of about 140 pt; an iPhone SE (533 pt) needs three tiles to a row and
+        // the tapped day in the heading's place to have room for the smallest chart.
+        return room < smallRoom
+            ? Style(tileColumns: 3, tileScale: 1.05, spacing: 8, compactHeader: true, avatar: 40, yearScale: 1.25, dayInHeading: true)
+            : Style(tileColumns: PhoneLayout.tileColumns, tileScale: 1.05, spacing: 10, compactHeader: true, avatar: 44,
+                    yearScale: PhoneLayout.yearButtonScale, dayInHeading: false)
+    }
+
+    /// The chart's height: what is left of `room` under everything above it (`above`, gaps included),
+    /// between `minimum` and the roomy card's size. When not even `minimum` is left, the full size:
+    /// the card is then taller than the screen and scrolls.
+    public static func chartHeight(room: CGFloat?, above: CGFloat, minimum: CGFloat) -> CGFloat {
+        guard let room, room - above >= minimum else { return chartMax }
+        return min(chartMax, room - above)
+    }
+
+    /// How long the chart's arms may be, as a share of its height, so that the two lines of label
+    /// above and below them still fit inside it. 0.3 (the roomy card's) when there is room.
+    public static func radiusScale(chartHeight: CGFloat) -> CGFloat {
+        guard chartHeight > 0 else { return 0.3 }
+        let font = max(9 * chartUI, chartHeight * 0.06)
+        let labels = 4 + 2 * (font * 1.25)
+        return min(0.3, max(0.05, (chartHeight / 2 - labels) / chartHeight))
+    }
+}
