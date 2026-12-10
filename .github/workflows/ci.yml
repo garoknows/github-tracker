@@ -225,6 +225,14 @@ jobs:
           # doesn't, the "System follows the device" test is skipped by name (see the counts above).
           cat build/ios-pictures/device-appearance-switch-*.txt
 
+      # The App Store build is a Release build: it must be the same app as the Debug build everyone
+      # runs (bundle ID, name under the icon, icon, version, and the widget inside it).
+      - name: The Release build has the same name, icon and bundle ID as the Debug build
+        run: |
+          scripts/check-ios-builds-match.sh \
+            build/dd-ios/Build/Products/Debug-iphonesimulator/Tracker.app \
+            build/dd-ios-release/Build/Products/Release-iphonesimulator/Tracker.app
+
       - name: Release switch test counts
         if: always()
         run: |
@@ -240,7 +248,7 @@ jobs:
               print(f"{key}: {summary.get(key)}")
           for failure in summary.get("testFailures", []):
               print(f"FAILED: {failure.get('testIdentifierString') or failure.get('testName')}: {failure.get('failureText')}")
-          if (summary.get("totalTestCount") or 0) < 4 or (summary.get("failedTests") or 0) > 0:
+          if (summary.get("totalTestCount") or 0) < 5 or (summary.get("failedTests") or 0) > 0:
               sys.exit("The Release switch tests did not all run and pass.")
           PY
 

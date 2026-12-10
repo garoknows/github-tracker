@@ -677,6 +677,7 @@
 					"@loader_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.garoknows.tracker.uitests;
+				PRODUCT_NAME = UITestsForTracker;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = TrackerForGitHubiOS;
@@ -732,6 +733,7 @@
 					"@loader_path/Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.garoknows.tracker.uitests;
+				PRODUCT_NAME = UITestsForTracker;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = TrackerForGitHubiOS;

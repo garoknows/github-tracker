@@ -179,6 +179,10 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.garoknows.tracker.uitests
         TEST_TARGET_NAME: TrackerForGitHubiOS
         GENERATE_INFOPLIST_FILE: YES
+        # The helper app Xcode installs on the simulator to run the UI tests shows up on the home
+        # screen under this name plus "-Runner". A name that says what it is, so nobody takes it
+        # for a second build of the app.
+        PRODUCT_NAME: UITestsForTracker
 
 schemes:
   TrackerForGitHub:

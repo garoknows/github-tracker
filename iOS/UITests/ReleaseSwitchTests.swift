@@ -73,6 +73,36 @@ final class ReleaseSwitchTests: XCTestCase {
         #endif
     }
 
+    /// The app on the home screen is called "Tracker", carries the icon (the dark tile with green
+    /// squares, not the blank placeholder) and has the app's bundle ID. Built and run both ways, so
+    /// it holds for a Release build, which is what the App Store gets, exactly as for Debug.
+    func testTheHomeScreenShowsTrackerWithItsIconAndBundleID() throws {
+        let app = launch([])
+        XCTAssertTrue(realAppIsShowing(app))
+        // The app under test is the one with this bundle ID, in this build.
+        XCTAssertEqual(XCUIApplication(bundleIdentifier: "io.github.garoknows.tracker").state, .runningForeground,
+                       "the app under test does not have the bundle ID io.github.garoknows.tracker")
+        XCUIDevice.shared.press(.home)
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let icon = home.icons["Tracker"].firstMatch
+        // Let the home screen settle, then look on each page in turn (never as far as the App Library,
+        // whose small icons can't be pictured one by one).
+        Thread.sleep(forTimeInterval: 1.5)
+        var looked = ["start: exists \(icon.exists)"]
+        for page in 1...3 where !(icon.exists && !icon.frame.isEmpty && icon.isHittable) {
+            home.swipeLeft()
+            Thread.sleep(forTimeInterval: 1)
+            looked.append("after swipe \(page): exists \(icon.exists)")
+        }
+        XCTAssertTrue(icon.exists && !icon.frame.isEmpty, "no icon named Tracker on a home screen page: \(looked)")
+        try Pictures.save("30-home-screen")
+        let picture = icon.screenshot()
+        try Pictures.write(picture.pngRepresentation, name: "31-home-screen-icon")
+        let counts = try Pictures.colorCounts(picture.image)
+        XCTAssertGreaterThan(counts.green, counts.total / 20, "the icon has no green squares: \(counts)")
+        XCTAssertGreaterThan(counts.dark, counts.total / 5, "the icon has no dark tile: \(counts)")
+    }
+
     /// Which way this test bundle was built, written next to the pictures so a log can show both ran.
     func testWhichBuildThisIs() throws {
         #if DEBUG
