@@ -76,8 +76,9 @@ public struct PhoneCardsView: View {
                     .padding(.vertical, 10)
                     // For VoiceOver the dots are one control of a usable size: it says which person is
                     // shown, and a swipe up or down on it moves to the next or the one before.
-                    .accessibilityStandIn(AppWords.favoritePosition(model.index + 1, of: model.favorites.count))
-                    .accessibilityIdentifier("page-dots")
+                    // The stand-in carries the name tests look for ("page-dots"), so a test finds the
+                    // 44 pt element and not the hidden dots under it (on iOS 26 it found the dots).
+                    .accessibilityStandIn(AppWords.favoritePosition(model.index + 1, of: model.favorites.count), identifier: "page-dots")
                     .accessibilityAdjustableAction { direction in
                         switch direction {
                         case .increment: model.next()
@@ -260,8 +261,10 @@ public struct PhoneCardLayout: View {
 
 extension View {
     /// Hides a small drawn thing from VoiceOver and puts one element of a finger's size (44 pt) in
-    /// its place, with these words. Nothing changes for the eye or for a tap.
-    func accessibilityStandIn(_ label: String) -> some View {
+    /// its place, with these words and this name for tests. Nothing changes for the eye or for a tap.
+    /// (Growing the view itself with padding and taking the room back did not enlarge what VoiceOver
+    /// sees: tried Dec 9, 2026, the system's audit still called it too small.)
+    func accessibilityStandIn(_ label: String, identifier: String = "") -> some View {
         accessibilityHidden(true)
             .overlay {
                 Color.clear
@@ -270,6 +273,7 @@ extension View {
                     .allowsHitTesting(false)
                     .accessibilityElement()
                     .accessibilityLabel(label)
+                    .accessibilityIdentifier(identifier)
             }
     }
 }

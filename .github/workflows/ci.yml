@@ -227,6 +227,9 @@ jobs:
           # Says whether this runner's simulator passes its light or dark switch on to apps; when it
           # doesn't, the "System follows the device" test is skipped by name (see the counts above).
           cat build/ios-pictures/device-appearance-switch-*.txt
+          # Says whether the local StoreKit test session handed out its made-up tips, and whether the
+          # app got them; where it does not reach the app, the test purchase is skipped by name.
+          cat build/ios-pictures/storekit-test-*.txt
 
       # The App Store build is a Release build: it must be the same app as the Debug build everyone
       # runs (bundle ID, name under the icon, icon, version, and the widget inside it).
