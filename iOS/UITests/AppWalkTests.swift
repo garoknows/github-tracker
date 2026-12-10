@@ -236,6 +236,53 @@ final class AppWalkTests: XCTestCase {
         app.buttons["settings-done"].tap()
     }
 
+    /// VoiceOver: Apple's own accessibility audit on the three main screens. It looks for things a
+    /// VoiceOver user can't use: elements without a description, things that look like buttons but
+    /// aren't reachable, wrong traits, and targets too small to hit. Every finding is written to a
+    /// file next to the pictures, by screen.
+    func testVoiceOverAuditOfTheMainScreens() throws {
+        var findings: [String] = []
+        func audit(_ app: XCUIApplication, _ screen: String) throws {
+            // Not asked for: "element detection", which reports text that is drawn but is no element of
+            // its own. Here that is the graph's month and weekday names and the chart's four names (7
+            // findings when it was on): they are drawn on purpose, and VoiceOver gets them another
+            // way (each square reads its date and count; the chart reads its four percentages).
+            try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait, .hitRegion]) { issue in
+                let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' id '\($0.identifier)'" } ?? "no element"
+                findings.append("\(screen): \(issue.compactDescription) [\(element)]")
+                return true // collected here; judged together below
+            }
+        }
+        let empty = launch("-sampleEmpty")
+        XCTAssertTrue(empty.staticTexts["Welcome to Tracker for GitHub"].waitForExistence(timeout: 30))
+        try audit(empty, "Welcome")
+        empty.terminate()
+
+        let app = launch("-sampleData")
+        XCTAssertTrue(text(app, containing: "@mira-builds").waitForExistence(timeout: 30))
+        try audit(app, "Card")
+        app.buttons["toolbar-settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        try audit(app, "Settings")
+        app.buttons["settings-done"].tap()
+        app.buttons["toolbar-add"].tap()
+        XCTAssertTrue(app.textFields["add-field"].waitForExistence(timeout: 10))
+        try audit(app, "Add a Person")
+
+        let folder = Pictures.folder.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try (["VoiceOver audit, \(Pictures.device): \(findings.count) findings"] + findings).joined(separator: "\n").appending("\n")
+            .write(to: folder.appendingPathComponent("voiceover-audit-\(Pictures.device).txt"), atomically: true, encoding: .utf8)
+        XCTAssertEqual(findings, [], "the accessibility audit found problems")
+
+        // The page dots are one control for VoiceOver: it says who is shown, and adjusting it moves on.
+        app.buttons[app.buttons["Cancel"].exists ? "Cancel" : "toolbar-add"].tap()
+        let dots = app.descendants(matching: .any).matching(identifier: "page-dots").firstMatch
+        XCTAssertTrue(dots.waitForExistence(timeout: 10))
+        XCTAssertEqual(dots.label, "Favorite 1 of 3")
+        XCTAssertGreaterThanOrEqual(dots.frame.height, 44)
+    }
+
     /// iPad: the "Recent Activity" panel is on screen, under the card upright and beside it on its
     /// side. An iPhone has no panel.
     func testRecentActivityPanelOnIPadOnly() throws {

@@ -90,6 +90,10 @@ public enum AppWords {
         return n == 1 ? "1 \(one)" : "\(n.formatted()) \(many)"
     }
 
+    // What VoiceOver reads for two small drawn things on the iPhone card
+    public static let colorScale = "Color scale from fewer to more contributions"
+    public static func favoritePosition(_ position: Int, of count: Int) -> String { "Favorite \(position) of \(count)" }
+
     public static func loading(_ login: String) -> String { "Loading @\(login)…" }
     public static func couldNotLoad(_ login: String) -> String { "Couldn't load @\(login)." }
 }

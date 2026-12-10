@@ -68,7 +68,17 @@ public struct PhoneCardsView: View {
             if model.favorites.count > 1 {
                 PageDots(count: model.favorites.count, index: model.index, size: 8)
                     .padding(.vertical, 10)
+                    // For VoiceOver the dots are one control of a usable size: it says which person is
+                    // shown, and a swipe up or down on it moves to the next or the one before.
+                    .accessibilityStandIn(AppWords.favoritePosition(model.index + 1, of: model.favorites.count))
                     .accessibilityIdentifier("page-dots")
+                    .accessibilityAdjustableAction { direction in
+                        switch direction {
+                        case .increment: model.next()
+                        case .decrement: model.previous()
+                        @unknown default: break
+                        }
+                    }
             }
         }
         .background(PhoneLayout.background(scheme))
@@ -239,6 +249,22 @@ public struct PhoneCardLayout: View {
             PhoneCardView(snapshot: snapshot, theme: theme, today: today, offlineMessage: offlineMessage, now: now,
                           openSettings: openSettings, period: period, yearPicker: yearPicker, retryYear: retryYear, room: room)
         }
+    }
+}
+
+extension View {
+    /// Hides a small drawn thing from VoiceOver and puts one element of a finger's size (44 pt) in
+    /// its place, with these words. Nothing changes for the eye or for a tap.
+    func accessibilityStandIn(_ label: String) -> some View {
+        accessibilityHidden(true)
+            .overlay {
+                Color.clear
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+                    .allowsHitTesting(false)
+                    .accessibilityElement()
+                    .accessibilityLabel(label)
+            }
     }
 }
 

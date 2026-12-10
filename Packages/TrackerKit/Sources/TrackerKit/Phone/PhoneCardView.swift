@@ -219,11 +219,11 @@ public struct PhoneCardView: View {
             HStack(alignment: .center, spacing: 8) {
                 if let yearPicker { yearPicker.environment(\.uiScale, style.yearScale * min(textScale, 1.2)) }
                 Spacer(minLength: 0)
-                LegendView(theme: theme)
+                LegendView(theme: theme).accessibilityStandIn(AppWords.colorScale)
             }
             VStack(alignment: .leading, spacing: 10) {
                 if let yearPicker { yearPicker.environment(\.uiScale, style.yearScale * min(textScale, 1.2)) }
-                LegendView(theme: theme)
+                LegendView(theme: theme).accessibilityStandIn(AppWords.colorScale)
             }
         }
     }
