@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 /// The three widget layouts from the mockup. They live here (not in the widget target) so the
 /// snapshot tests can render them; the widget passes its interactive ◀ ▶ buttons in as `navigation`.
@@ -22,6 +23,9 @@ public struct WidgetCardView<Navigation: View>: View {
     let contentWidth: CGFloat?
     let navigation: Navigation
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetRenderingMode) private var rendering
+    /// What the surroundings ask for (pictures and tests can ask for brightness; a widget asks for nothing).
+    @Environment(\.graphShading) private var askedShading
 
     public init(snapshot: ProfileSnapshot?, size: WidgetSize, theme: ColorTheme, index: Int = 0, count: Int = 1,
                 today: CivilDate = CivilDate(Date()), avatarData: Data? = nil, contentHeight: CGFloat? = nil,
@@ -40,7 +44,10 @@ public struct WidgetCardView<Navigation: View>: View {
 
     public var body: some View {
         if let snapshot {
+            // Full color on the usual home screen. In the tinted and clear styles iOS draws the widget
+            // in one tint, so there the graph shows "more" by brightness.
             content(snapshot)
+                .environment(\.graphShading, rendering == .fullColor ? askedShading : .brightness)
         } else {
             VStack(spacing: 6) {
                 Image(systemName: "square.grid.3x3.fill").font(.title2).foregroundStyle(theme.accent(scheme))
@@ -250,6 +257,86 @@ public struct NavCircles: View {
                     .background(Circle().fill(Palette(scheme).surface))
                     .foregroundStyle(Palette(scheme).fg)
             }
+        }
+    }
+}
+
+/// The three Lock Screen widget shapes on iPhone and iPad.
+public enum LockWidgetShape: String, CaseIterable, Sendable {
+    case rectangular, circular, inline
+}
+
+/// A Lock Screen widget: one person's numbers in the one tint the Lock Screen allows.
+public struct LockWidgetView: View {
+    let snapshot: ProfileSnapshot?
+    let shape: LockWidgetShape
+    let today: CivilDate
+
+    public init(snapshot: ProfileSnapshot?, shape: LockWidgetShape, today: CivilDate = CivilDate(Date())) {
+        self.snapshot = snapshot
+        self.shape = shape
+        self.today = today
+    }
+
+    /// The last seven days GitHub lists, as the Mac's menu bar strip shows them.
+    static func week(_ snapshot: ProfileSnapshot, today: CivilDate) -> [ContributionDay] {
+        MenuBarIcon.stripDays(snapshot.calendar, today: today)
+    }
+
+    /// "737 Past Year"
+    static func totalLine(_ snapshot: ProfileSnapshot, today: CivilDate) -> String {
+        "\(ContributionStats(calendar: snapshot.calendar, today: today).total.formatted()) \(Labels.pastYear)"
+    }
+
+    /// "5 Day Streak" (short: the Lock Screen's rectangle is about 160 pt wide), or "No Streak".
+    static func streakLine(_ snapshot: ProfileSnapshot, today: CivilDate) -> String {
+        let streak = ContributionStats(calendar: snapshot.calendar, today: today).currentStreak
+        return streak.length > 0 ? "\(streak.length) \(Labels.dayStreak)" : Labels.noStreak
+    }
+
+    public var body: some View {
+        if let snapshot {
+            switch shape {
+            case .inline:
+                Text(Self.totalLine(snapshot, today: today))
+            case .circular:
+                let week = Self.week(snapshot, today: today)
+                VStack(spacing: 0) {
+                    Text(week.reduce(0) { $0 + $1.count }.formatted())
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .minimumScaleFactor(0.6)
+                    Text(Labels.sevenDays).font(.system(size: 11, weight: .medium))
+                }
+                .lineLimit(1)
+                .padding(4)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(Format.contributions(week.reduce(0) { $0 + $1.count })) in the last 7 days, @\(snapshot.login)")
+            case .rectangular:
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("@\(snapshot.login)").font(.system(size: 13, weight: .semibold))
+                    Text(Self.totalLine(snapshot, today: today)).font(.system(size: 13))
+                    HStack(spacing: 6) {
+                        // The last seven days as squares: brighter means more.
+                        HStack(spacing: 2) {
+                            ForEach(Self.week(snapshot, today: today), id: \.date) { day in
+                                RoundedRectangle(cornerRadius: 2)
+                                    .fill(Color.white.opacity(GraphShading.strengths[day.level]))
+                                    .frame(width: 8, height: 8)
+                            }
+                        }
+                        .accessibilityHidden(true)
+                        Text(Self.streakLine(snapshot, today: today)).font(.system(size: 12)).minimumScaleFactor(0.9)
+                    }
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+            }
+        } else {
+            Text(shape == .circular ? Labels.appName : PlatformWords.lockWidgetEmpty)
+                .font(.system(size: shape == .circular ? 11 : 12))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.8)
         }
     }
 }

@@ -514,6 +514,63 @@ struct PhoneWidgetTests {
     }
 }
 
+/// Lock Screen widgets at the sizes iOS gives them (rectangular about 160 x 72, round 72, on the
+/// smallest iPhones a little less), and the home screen widgets as the tinted and clear styles draw
+/// them: one tint, more by brightness.
+@MainActor
+@Suite("iPhone Lock Screen and tinted widgets", .serialized)
+struct PhoneLockWidgetTests {
+    nonisolated static let rectangles = [CGSize(width: 150, height: 66), CGSize(width: 160, height: 72), CGSize(width: 172, height: 76)]
+
+    @Test(arguments: rectangles)
+    func theRectangularWidgetFitsItsSpace(frame: CGSize) {
+        for snapshot in [ScreenshotTests.mira(), PhoneSamples.longNameSnapshot(), PhoneSamples.zeroSnapshot()] {
+            let wants = UIHostingController(rootView: LockWidgetView(snapshot: snapshot, shape: .rectangular, today: PhoneSamples.today)).sizeThatFits(in: frame)
+            #expect(wants.height <= frame.height + 0.5, "@\(snapshot.login): \(wants.height) pt of height in \(frame.height)")
+            #expect(wants.width <= frame.width + 0.5, "@\(snapshot.login): \(wants.width) pt of width in \(frame.width)")
+        }
+        // Fitting is not enough: a line that is cut short ("5 Days Throu…") also "fits". The two lines
+        // of numbers must be whole at this width (a long username may be cut; that can't be helped).
+        let lines = LockWidgetView(snapshot: ScreenshotTests.mira(), shape: .rectangular, today: PhoneSamples.today).fixedSize()
+        let whole = UIHostingController(rootView: lines).sizeThatFits(in: CGSize(width: 1000, height: 1000))
+        #expect(whole.width <= frame.width + 0.5, "uncut, the lines are \(whole.width) pt wide in a \(frame.width) pt widget")
+    }
+
+    @Test(arguments: [CGFloat(58), 72, 76])
+    func theRoundWidgetFitsItsCircle(side: CGFloat) {
+        let wants = UIHostingController(rootView: LockWidgetView(snapshot: ScreenshotTests.mira(), shape: .circular, today: PhoneSamples.today))
+            .sizeThatFits(in: CGSize(width: side, height: side))
+        #expect(wants.width <= side + 0.5 && wants.height <= side + 0.5, "\(wants) in \(side)")
+    }
+
+    @Test func pictures() throws {
+        func save(_ view: some View, _ name: String, _ size: CGSize) throws {
+            // The Lock Screen draws widgets in white over the wallpaper: a dark gray stands in for it.
+            let framed = view.foregroundStyle(.white).frame(width: size.width, height: size.height)
+                .padding(10).background(Color(hex: 0x3a3f47))
+            let data = try PhoneRender.png(of: framed, size: CGSize(width: size.width + 20, height: size.height + 20), dark: true)
+            try FileManager.default.createDirectory(at: PhoneRender.outDir, withIntermediateDirectories: true)
+            try data.write(to: PhoneRender.outDir.appendingPathComponent("\(name).png"))
+            #expect(try PhoneRender.distinctColors(data) > 2, "\(name) looks blank")
+        }
+        let mira = ScreenshotTests.mira()
+        try save(LockWidgetView(snapshot: mira, shape: .rectangular, today: PhoneSamples.today), "lock-rectangular", CGSize(width: 160, height: 72))
+        try save(LockWidgetView(snapshot: mira, shape: .circular, today: PhoneSamples.today).background(Circle().fill(.white.opacity(0.15))), "lock-circular", CGSize(width: 72, height: 72))
+        try save(LockWidgetView(snapshot: mira, shape: .inline, today: PhoneSamples.today).font(.system(size: 15)), "lock-inline", CGSize(width: 220, height: 24))
+        try save(LockWidgetView(snapshot: nil, shape: .rectangular, today: PhoneSamples.today), "lock-rectangular-empty", CGSize(width: 160, height: 72))
+        // The home screen widgets as the tinted style draws them (the tint itself is iOS's).
+        for (size, frame) in [(WidgetSize.small, CGSize(width: 158, height: 158)), (.medium, CGSize(width: 338, height: 158)), (.large, CGSize(width: 338, height: 354))] {
+            let card = WidgetCardView(snapshot: mira, size: size, theme: .green, index: 0, count: 1, today: PhoneSamples.today,
+                                      contentHeight: frame.height - 32, contentWidth: frame.width - 32)
+                .environment(\.graphShading, .brightness)
+                .padding(16)
+            let data = try PhoneRender.png(of: card.frame(width: frame.width, height: frame.height).background(Color(hex: 0x1b1f24)),
+                                           size: frame, dark: true)
+            try data.write(to: PhoneRender.outDir.appendingPathComponent("widget-tinted-\(size.rawValue).png"))
+        }
+    }
+}
+
 /// The pictures of every iPhone screen, light and dark, at the three iPhone widths.
 @MainActor
 @Suite("iPhone pictures", .serialized)

@@ -21,6 +21,12 @@ public enum PlatformWords {
         #endif
     }
 
+    /// Under the Lock Screen widget's name in the widget gallery.
+    public static let lockWidgetGalleryDescription = "One person's contributions on the Lock Screen. Shows your first app favorite, or the first username typed in Edit Widget."
+
+    /// Shown in a Lock Screen widget that has nobody to show yet.
+    public static let lockWidgetEmpty = "Open Tracker and add a GitHub username."
+
     /// Under the token field in Settings, before anything was saved or tested.
     public static var tokenExplanation: String {
         #if os(macOS)

@@ -72,6 +72,10 @@ flowchart LR
 10. **Recent Activity (iPad).** The public profile page loaded in step 2 also lists the current month's public activity: what the person did, in which repositories, and how much. `ActivityParser` reads it as plain text (tags removed, repository names checked, sizes limited) and it is saved with the snapshot. No extra request.
 11. **The month before.** When the iPad's panel is on screen, the month before the current one is loaded with one small request per person (`github.com/<name>?tab=overview&from=…&to=…`), kept in memory for the session and never saved. If it fails, the panel shows the months it has.
 
+On iPhone and iPad the same timeline also feeds three Lock Screen widgets (rectangular, round, one line). The Lock Screen, and the tinted and clear home screen styles, draw a widget in one tint, so there the graph and the seven-day squares show "more" by brightness instead of by color (`GraphShading`).
+
+The iPhone card is laid out for the height its screen has (`PhoneCardFit`): the chart takes what is left under the tiles, so the whole card is on the first screen; when it can't fit, it scrolls. Text on the iPhone and iPad screens follows the text size chosen in iOS Settings up to 140% (`PhoneLayout.textScale`).
+
 On iPhone and iPad, step 5 first looks at the snapshot the app saved (steps 3 and 4 write into the folder the widget reads): when it is younger than 15 minutes the widget shows it without downloading. A Release build has none of the test-only launch switches (`LaunchMode`); they exist in Debug and test builds only.
 
 ## Appendix A: where each thing lives

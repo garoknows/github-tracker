@@ -7,8 +7,47 @@ import WidgetKit
 struct TrackerWidgetBundle: WidgetBundle {
     var body: some Widget {
         ContributionWidget()
+        #if os(iOS)
+        ContributionLockWidget()
+        #endif
     }
 }
+
+#if os(iOS)
+/// The Lock Screen widgets: the same people and the same timeline as the home screen widget, in
+/// the three small shapes the Lock Screen has.
+struct ContributionLockWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "ContributionLockWidget", intent: ProfilesIntent.self, provider: Provider()) { entry in
+            LockWidgetEntryView(entry: entry)
+        }
+        .configurationDisplayName("GitHub Contributions")
+        .description(PlatformWords.lockWidgetGalleryDescription)
+        .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline])
+    }
+}
+
+struct LockWidgetEntryView: View {
+    let entry: Entry
+    @Environment(\.widgetFamily) private var family
+
+    private var shape: LockWidgetShape {
+        switch family {
+        case .accessoryCircular: .circular
+        case .accessoryInline: .inline
+        default: .rectangular
+        }
+    }
+
+    var body: some View {
+        LockWidgetView(snapshot: entry.snapshot, shape: shape)
+            .widgetURL(entry.snapshot.map(PlatformWords.widgetTapURL))
+            .containerBackground(for: .widget) {
+                if shape == .circular { AccessoryWidgetBackground() }
+            }
+    }
+}
+#endif
 
 struct ContributionWidget: Widget {
     var body: some WidgetConfiguration {

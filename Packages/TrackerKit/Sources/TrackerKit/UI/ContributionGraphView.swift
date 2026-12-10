@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 /// GitHub's year graph: one column per week (Sunday on top), month labels and Mon/Wed/Fri labels.
 /// Drawn with Canvas so it stays fast in widgets, and scales to whatever width it's given.
@@ -14,6 +15,7 @@ public struct ContributionGraphView: View {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.uiScale) private var ui
+    @Environment(\.graphShading) private var shading
     @State private var hovered: ContributionDay?
     @State private var hoverPoint: CGPoint = .zero
 
@@ -112,6 +114,8 @@ public struct ContributionGraphView: View {
             .overlay(alignment: .topLeading) { tooltip(in: proxy.size) }
             }
         }
+        // In a tinted or clear widget the squares take the tint; their brightness says how much.
+        .widgetAccentable(shading == .brightness)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Contribution graph")
         .accessibilityChildren {
@@ -126,7 +130,7 @@ public struct ContributionGraphView: View {
 
     private func draw(in context: inout GraphicsContext, size: CGSize) {
         let layout = Layout(days: days, labels: showLabels, size: size)
-        let colors = theme.levels(scheme)
+        let colors = shading.colors(theme: theme, scheme: scheme)
         let palette = Palette(scheme)
         let radius = max(1, layout.cell * 0.2)
 

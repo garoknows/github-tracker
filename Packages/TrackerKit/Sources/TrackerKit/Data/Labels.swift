@@ -33,8 +33,11 @@ public enum Labels {
     // Widget numbers
     public static let pastYear = "Past Year"
     public static let dayStreak = "Day Streak"
+    public static let noStreak = "No Streak"
     public static let longest = "Longest"
     public static let best = "Best"
+    /// Under the number in the round Lock Screen widget.
+    public static let sevenDays = "7 Days"
     /// "Days Through Nov 12", or "Day Through Nov 12" for a streak of one.
     public static func daysThrough(_ day: CivilDate, count: Int) -> String {
         "\(count == 1 ? "Day" : "Days") \(through(day))"
@@ -72,7 +75,7 @@ public enum Labels {
         total, bestDay, average, currentStreak, longestStreak, activeDays, lastSevenDays, bestMonth,
         lastTwelveMonths, perDay, noRecentActivity, inYear("2025"), ofDays(365),
         codeReview, pullRequests, commits, issues, pastYear, dayStreak, longest, best,
-        add, cancel, done, tryAgain, openSettings, openOnGitHub, saveAndTest, remove, createOne,
+        sevenDays, noStreak, add, cancel, done, tryAgain, openSettings, openOnGitHub, saveAndTest, remove, createOne,
         sourceCode, reportAnIssue, privacy, appName, settings, addAPerson, favorites, primary,
         gitHubToken, colorTheme, appearance, about, version, recentActivity,
     ]
