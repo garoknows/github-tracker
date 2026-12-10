@@ -9,8 +9,13 @@ public struct PhoneSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @State private var token = ""
+    /// The tip jar, or nil where there is none to show.
+    let tips: TipJar?
 
-    public init(model: AppModel) { self.model = model }
+    public init(model: AppModel, tips: TipJar? = nil) {
+        self.model = model
+        self.tips = tips
+    }
 
     public var body: some View {
         NavigationStack {
@@ -18,6 +23,7 @@ public struct PhoneSettingsView: View {
                 favorites
                 tokenSection
                 look
+                if let tips { tipSection(tips) }
                 about
             }
             .navigationTitle(Labels.settings)
@@ -140,6 +146,44 @@ public struct PhoneSettingsView: View {
         } header: {
             Text(Labels.appearance).textCase(nil)
         }
+    }
+
+    // MARK: Tip jar
+
+    private func tipSection(_ tips: TipJar) -> some View {
+        Section {
+            switch tips.state {
+            case .loading:
+                ProgressView()
+            case .unavailable:
+                Text(AppWords.tipsUnavailable).foregroundStyle(Palette(scheme).muted)
+            case .ready(let offers):
+                ForEach(offers) { offer in
+                    Button {
+                        Task { await tips.tip(offer) }
+                    } label: {
+                        HStack {
+                            Text(offer.name)
+                            Spacer(minLength: 8)
+                            if tips.buying == offer.id { ProgressView() } else { Text(offer.price).foregroundStyle(Palette(scheme).muted) }
+                        }
+                    }
+                    .disabled(tips.buying != nil)
+                    .accessibilityIdentifier("tip-\(offer.id.split(separator: ".").last ?? "")")
+                    .accessibilityLabel("\(offer.name), \(offer.price)")
+                }
+            }
+        } header: {
+            Text(Labels.tipJar).textCase(nil)
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(AppWords.tipExplanation)
+                if let message = tips.message {
+                    Text(message).foregroundStyle(Palette(scheme).fg).accessibilityIdentifier("tip-message")
+                }
+            }
+        }
+        .task { if tips.state == .loading { await tips.load() } }
     }
 
     // MARK: About

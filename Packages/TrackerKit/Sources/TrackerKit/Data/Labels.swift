@@ -69,6 +69,7 @@ public enum Labels {
     public static let about = "About"
     public static let version = "Version"
     public static let recentActivity = "Recent Activity"
+    public static let tipJar = "Tip Jar"
 
     /// Every fixed label above, for the test that checks them.
     static let all: [String] = [
@@ -77,7 +78,7 @@ public enum Labels {
         codeReview, pullRequests, commits, issues, pastYear, dayStreak, longest, best,
         sevenDays, noStreak, add, cancel, done, tryAgain, openSettings, openOnGitHub, saveAndTest, remove, createOne,
         sourceCode, reportAnIssue, privacy, appName, settings, addAPerson, favorites, primary,
-        gitHubToken, colorTheme, appearance, about, version, recentActivity,
+        gitHubToken, colorTheme, appearance, about, version, recentActivity, tipJar,
     ]
 }
 

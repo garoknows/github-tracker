@@ -9,7 +9,13 @@ public struct PhoneRootView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var scheme
 
-    public init(model: AppModel) { self.model = model }
+    /// The tip jar shown in Settings; the app passes the App Store's, tests and sample mode a made-up one.
+    let tips: TipJar?
+
+    public init(model: AppModel, tips: TipJar? = nil) {
+        self.model = model
+        self.tips = tips
+    }
 
     public var body: some View {
         Group {
@@ -38,7 +44,7 @@ public struct PhoneRootView: View {
         }
         .background(PhoneLayout.background(scheme).ignoresSafeArea())
         .sheet(isPresented: $showingAdd) { PhoneAddSheet(model: model) }
-        .sheet(isPresented: $showingSettings) { PhoneSettingsView(model: model) }
+        .sheet(isPresented: $showingSettings) { PhoneSettingsView(model: model, tips: tips) }
         .preferredColorScheme(model.appearance.colorScheme)
         .onAppear { model.openURLHandler = { url in openURL(url) } }
     }

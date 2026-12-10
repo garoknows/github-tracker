@@ -7,6 +7,17 @@ struct TrackerApp: App {
     /// The real model, or for UI tests a sample model that can't reach real data (see `LaunchMode`).
     @State private var model = AppModel.forLaunch(TrackerApp.mode)
     @Environment(\.scenePhase) private var scenePhase
+    /// The tip jar: Apple's In-App Purchase. Sample mode (tests, pictures) gets three made-up tips
+    /// that take no money, unless a test asks for the real store with `-storeKitTips` to try it
+    /// against a local StoreKit test file.
+    @State private var tips = TipJar(store: TrackerApp.tipStore)
+
+    private static var tipStore: TipStore {
+        #if DEBUG
+        if mode != .real, !ProcessInfo.processInfo.arguments.contains("-storeKitTips") { return SampleTipStore() }
+        #endif
+        return AppStoreTipStore()
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -25,10 +36,10 @@ struct TrackerApp: App {
         if Self.mode == .diagnostics {
             DiagnosticsView()
         } else {
-            PhoneRootView(model: model)
+            PhoneRootView(model: model, tips: tips)
         }
         #else
-        PhoneRootView(model: model)
+        PhoneRootView(model: model, tips: tips)
         #endif
     }
 }

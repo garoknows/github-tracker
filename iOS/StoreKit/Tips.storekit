@@ -1,0 +1,62 @@
+{
+  "identifier": "7A4C1E90",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "1.93",
+      "familyShareable": false,
+      "internalID": "6700000001",
+      "localizations": [
+        {
+          "description": "A small thank-you. Unlocks nothing.",
+          "displayName": "Small Tip",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "io.github.garoknows.tracker.tip.small",
+      "referenceName": "Small Tip",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4.87",
+      "familyShareable": false,
+      "internalID": "6700000002",
+      "localizations": [
+        {
+          "description": "A generous thank-you. Unlocks nothing.",
+          "displayName": "Generous Tip",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "io.github.garoknows.tracker.tip.medium",
+      "referenceName": "Generous Tip",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "9.71",
+      "familyShareable": false,
+      "internalID": "6700000003",
+      "localizations": [
+        {
+          "description": "A huge thank-you. Unlocks nothing.",
+          "displayName": "Huge Tip",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "io.github.garoknows.tracker.tip.large",
+      "referenceName": "Huge Tip",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storeKitErrors": [],
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

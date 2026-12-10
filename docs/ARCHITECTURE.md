@@ -76,6 +76,8 @@ On iPhone and iPad the same timeline also feeds three Lock Screen widgets (recta
 
 The iPhone card is laid out for the height its screen has (`PhoneCardFit`): the chart takes what is left under the tiles, so the whole card is on the first screen; when it can't fit, it scrolls. Text on the iPhone and iPad screens follows the text size chosen in iOS Settings up to 140% (`PhoneLayout.textScale`).
 
+The iPhone and iPad app has a tip jar in Settings (`TipJar`): three consumable tips through Apple's In-App Purchase, a thank-you, nothing unlocked, nothing stored by the app. Thanks are said only when Apple's signed receipt checks out. In sample mode the tips are made up and take no money; `iOS/StoreKit/Tips.storekit` is a local test file for Xcode and the UI tests and is not part of the built app.
+
 On iPhone and iPad, step 5 first looks at the snapshot the app saved (steps 3 and 4 write into the folder the widget reads): when it is younger than 15 minutes the widget shows it without downloading. A Release build has none of the test-only launch switches (`LaunchMode`); they exist in Debug and test builds only.
 
 ## Appendix A: where each thing lives
@@ -109,6 +111,9 @@ Each device keeps its own favorites. Nothing syncs between devices.
 | iPad: panel beside the card from a width of | 1100 pt | `PadLayout.besideMinWidth` |
 | iPad: the card is drawn at most at | 180% | `PadLayout.maxScale` |
 | iPhone widget reuses a saved snapshot younger than | 15 minutes | `AppModel.staleAfter` in `Provider.entry` |
+| iPhone card: the chart is never drawn smaller than | 112 pt | `PhoneCardFit.chartMin` |
+| Largest text scale for the system's larger text sizes | 140% | `PhoneLayout.largestTextScale` |
+| Tips offered | 3 | `TipJar.productIDs` |
 | Activity groups read per month | 12 | `ActivityParser.maxGroups` |
 | Repositories read per activity group | 25 | `ActivityParser.maxRows` |
 | Longest activity sentence kept | 160 characters | `ActivityParser.maxSummaryLength` |
@@ -142,3 +147,7 @@ Change a value when users hit it: for example more favorites if people ask, or a
 | 10 | Odd or hostile markup in the list | Plain, limited text; odd repository names dropped | `hostileOrOddMarkupIsReducedToPlainLimitedText` |
 | 11 | The month before can't be loaded or read | Only the months it has; the card is not marked failed | `aFailedEarlierMonthShowsNothingAndCanBeTriedAgain` |
 | App start | A Release build started with a test switch | The real app | `withoutTheSwitchesEveryLaunchIsTheRealApp` |
+| Tip jar | The store gives no tips, or fails | "Tips aren't available right now."; no made-up prices | `noTipsOrAStoreErrorMeansUnavailable` |
+| Tip jar | A payment is cancelled, pending, fails, or its receipt doesn't check out | No thank-you; a failure says nobody was charged | `nothingButAConfirmedPaymentIsThanked` |
+| Tip jar | A second tap while one payment runs | No second payment | `aSecondTapWhileOnePaymentRunsDoesNothing` |
+| iPhone card | The card can't fit the screen (a long note, large text) | It keeps its full-size chart and scrolls | `theChartTakesWhatIsLeftBetweenItsSmallestAndLargestSize` |

@@ -172,8 +172,12 @@ targets:
     sources:
       - path: iOS/UITests
         excludes: ["**/.claude"]
+      # The local StoreKit test file (made-up tips, no real products): the UI tests load it by name.
+      - path: iOS/StoreKit/Tips.storekit
+        buildPhase: resources
     dependencies:
       - target: TrackerForGitHubiOS
+      - sdk: StoreKitTest.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.garoknows.tracker.uitests
@@ -201,6 +205,10 @@ schemes:
       targets:
         TrackerForGitHubiOS: all
         TrackerWidgetsiOS: all
+    # Run from Xcode, the app's tip jar talks to this local test file instead of the App Store:
+    # made-up tips, nothing charged. It is not part of the app that is built.
+    run:
+      storeKitConfiguration: iOS/StoreKit/Tips.storekit
     test:
       targets:
         - package: TrackerKit/TrackerKitTests

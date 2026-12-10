@@ -24,6 +24,9 @@
 		805986F7B1A5D42CEE2CAC82 /* StorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E87141C6A4A436D03E29152 /* StorageTests.swift */; };
 		AC7B6CC18BB5C90D2DA584EC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B29FAE26DF044AFE86523F4A /* Assets.xcassets */; };
 		AC9AD8B3564627879BF399B8 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 83F67B001D39A3FE3DA7A455 /* WidgetKit.framework */; };
+		B22464B10722599714E0F96F /* Tips.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 25EE316A55686B65D292035E /* Tips.storekit */; };
+		B258A18428A6FD7D27AA4DD7 /* StoreKitTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0F89B62271B9B604316A7A43 /* StoreKitTest.framework */; };
+		B45FFFF721FEAB803383D70E /* TipJarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C45F3160B301DCD396A5AD60 /* TipJarUITests.swift */; };
 		BF97551EAC496C7CC95FCD99 /* TrackerWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0E3022AF3E916B88C9C4530 /* TrackerWidgets.swift */; };
 		D3CB26AD6F378CCACB9387D3 /* TrackerWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0E3022AF3E916B88C9C4530 /* TrackerWidgets.swift */; };
 		DD0F50E4F8E0DB6D5F5C1DD2 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 83F67B001D39A3FE3DA7A455 /* WidgetKit.framework */; };
@@ -83,9 +86,11 @@
 
 /* Begin PBXFileReference section */
 		0F5A61847AEC12411E77CFD5 /* TrackerWidgetsiOS.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TrackerWidgetsiOS.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		0F89B62271B9B604316A7A43 /* StoreKitTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKitTest.framework; path = System/Library/Frameworks/StoreKitTest.framework; sourceTree = SDKROOT; };
 		10D37F0972F7E29DF41DD368 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1EB489BCDE63A014DAA9C5E0 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		1F8C087673D0EF3758D8041C /* DiagnosticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsView.swift; sourceTree = "<group>"; };
+		25EE316A55686B65D292035E /* Tips.storekit */ = {isa = PBXFileReference; path = Tips.storekit; sourceTree = "<group>"; };
 		3326976B99D227B4F83BA0D5 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		3448081636844A22C6C7DE9D /* TrackerForGitHubiOSUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TrackerForGitHubiOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3E87141C6A4A436D03E29152 /* StorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageTests.swift; sourceTree = "<group>"; };
@@ -100,6 +105,7 @@
 		B0E3022AF3E916B88C9C4530 /* TrackerWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerWidgets.swift; sourceTree = "<group>"; };
 		B29FAE26DF044AFE86523F4A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B3AB9985BD15EEE7CE589CEA /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C45F3160B301DCD396A5AD60 /* TipJarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipJarUITests.swift; sourceTree = "<group>"; };
 		F6581AEA6E271172E2D52087 /* TrackerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerApp.swift; sourceTree = "<group>"; };
 		F666BF1C0CA7E024014E3AC5 /* TrackerForGitHubiOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TrackerForGitHubiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F931E49780253562F9678C0A /* TrackerWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TrackerWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -142,6 +148,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C2FB46EEF19E2C4153CCC515 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B258A18428A6FD7D27AA4DD7 /* StoreKitTest.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -161,6 +175,7 @@
 		44C1B4B165B9AE968899D001 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				0F89B62271B9B604316A7A43 /* StoreKitTest.framework */,
 				1EB489BCDE63A014DAA9C5E0 /* SwiftUI.framework */,
 				83F67B001D39A3FE3DA7A455 /* WidgetKit.framework */,
 			);
@@ -203,6 +218,7 @@
 			isa = PBXGroup;
 			children = (
 				ABCD20AB719424B9A65B1D16 /* App */,
+				C8A36C6FF73E1F1BEDB8EE63 /* StoreKit */,
 				CE928EBB7123992F05A54F4C /* UITests */,
 				EBCD2B401C6232AC94DB2788 /* Widgets */,
 			);
@@ -251,6 +267,14 @@
 			path = Widgets;
 			sourceTree = "<group>";
 		};
+		C8A36C6FF73E1F1BEDB8EE63 /* StoreKit */ = {
+			isa = PBXGroup;
+			children = (
+				25EE316A55686B65D292035E /* Tips.storekit */,
+			);
+			path = StoreKit;
+			sourceTree = "<group>";
+		};
 		CE928EBB7123992F05A54F4C /* UITests */ = {
 			isa = PBXGroup;
 			children = (
@@ -258,6 +282,7 @@
 				73DC0A20E6464A2C130FA8D7 /* Pictures.swift */,
 				7EE4FA7C25D30E8232952B23 /* ReleaseSwitchTests.swift */,
 				3E87141C6A4A436D03E29152 /* StorageTests.swift */,
+				C45F3160B301DCD396A5AD60 /* TipJarUITests.swift */,
 			);
 			path = UITests;
 			sourceTree = "<group>";
@@ -308,6 +333,8 @@
 			buildConfigurationList = BADE7C1139C8907541CE54F1 /* Build configuration list for PBXNativeTarget "TrackerForGitHubiOSUITests" */;
 			buildPhases = (
 				9FC698F05F1EF98C9180CF4C /* Sources */,
+				C6F8BC933C8B4CB71FAA9397 /* Resources */,
+				C2FB46EEF19E2C4153CCC515 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -488,6 +515,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C6F8BC933C8B4CB71FAA9397 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B22464B10722599714E0F96F /* Tips.storekit in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -532,6 +567,7 @@
 				548F25246BC918B56DB7CD00 /* Pictures.swift in Sources */,
 				329F70F26F2A0D2538CD0498 /* ReleaseSwitchTests.swift in Sources */,
 				805986F7B1A5D42CEE2CAC82 /* StorageTests.swift in Sources */,
+				B45FFFF721FEAB803383D70E /* TipJarUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
