@@ -9,14 +9,7 @@ public struct PhoneRootView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var scheme
 
-    /// Sets light, dark or "as the device has it" on the app's windows. The app passes it in (it
-    /// needs the running application, which shared code used by the widget must not touch).
-    let applyAppearance: (Appearance) -> Void
-
-    public init(model: AppModel, applyAppearance: @escaping (Appearance) -> Void = { _ in }) {
-        self.model = model
-        self.applyAppearance = applyAppearance
-    }
+    public init(model: AppModel) { self.model = model }
 
     public var body: some View {
         Group {
@@ -47,14 +40,6 @@ public struct PhoneRootView: View {
         .sheet(isPresented: $showingAdd) { PhoneAddSheet(model: model) }
         .sheet(isPresented: $showingSettings) { PhoneSettingsView(model: model) }
         .preferredColorScheme(model.appearance.colorScheme)
-        // The choice is also set on the windows themselves, now and once SwiftUI has had its turn, so
-        // that going back to "System" does not depend on SwiftUI's preference alone. (Belt and braces:
-        // no failure of the preference was ever shown. A CI failure once blamed on it turned out to be
-        // a simulator whose light or dark switch reached no app at all.)
-        .onChange(of: model.appearance, initial: true) { _, chosen in
-            applyAppearance(chosen)
-            Task { @MainActor in applyAppearance(chosen) }
-        }
         .onAppear { model.openURLHandler = { url in openURL(url) } }
     }
 }
