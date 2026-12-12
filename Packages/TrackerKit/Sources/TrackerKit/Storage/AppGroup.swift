@@ -24,6 +24,7 @@ public enum AppGroup {
 
 extension Preferences {
     static let favoritesKey = "favorites"
+    static let appearanceKey = "appearance"
 
     /// Preferences for the app: the shared App Group when signed, otherwise this app's own defaults.
     /// The first time a group is available, favorites saved by an older unsigned build move over.

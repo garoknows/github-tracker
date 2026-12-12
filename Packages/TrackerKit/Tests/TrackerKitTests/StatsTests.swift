@@ -187,8 +187,9 @@ struct UTCBoundaryTests {
     func expectAgrees(_ cal: ContributionCalendar, today: CivilDate, streak: Int, endsYesterday: Bool, through: String,
                       sourceLocation: SourceLocation = #_sourceLocation) {
         let s = ContributionStats(calendar: cal, today: today)
-        #expect(s.currentStreakSubtitle == through, "card", sourceLocation: sourceLocation)
-        #expect(WidgetCardView<EmptyView>.streakLabel(s.currentStreak) == "days \(through)", "widget", sourceLocation: sourceLocation)
+        // The tile and the widget write it as a label ("Through Oct 27"); VoiceOver reads it inside a sentence.
+        #expect(s.currentStreakSubtitle == "T" + through.dropFirst(), "card", sourceLocation: sourceLocation)
+        #expect(WidgetCardView<EmptyView>.streakLabel(s.currentStreak) == "Days T\(through.dropFirst())", "widget", sourceLocation: sourceLocation)
         let snap = ProfileSnapshot(profile: GitHubProfile(login: "mira-builds", name: nil, avatarURL: nil), calendar: cal,
                                    overview: .off, fetchedAt: Date(timeIntervalSince1970: 1_800_000_000))
         #expect(MenuBarNumber.currentStreak.accessibilityLabel(for: snap, today: today, locale: Locale(identifier: "en_US"))

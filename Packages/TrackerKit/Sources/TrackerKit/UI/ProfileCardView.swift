@@ -1,5 +1,19 @@
 import SwiftUI
 
+extension Image {
+    /// A picture from downloaded bytes (an avatar), or nil when they aren't a picture.
+    /// The Mac and the iPhone read pictures with different system types; this is the one place that differs.
+    init?(pictureData data: Data) {
+        #if os(macOS)
+        guard let image = NSImage(data: data) else { return nil }
+        self.init(nsImage: image)
+        #else
+        guard let image = UIImage(data: data) else { return nil }
+        self.init(uiImage: image)
+        #endif
+    }
+}
+
 /// Round avatar: the real picture when we have it, otherwise initials on a stable color.
 public struct AvatarView: View {
     let profile: GitHubProfile
@@ -14,8 +28,8 @@ public struct AvatarView: View {
 
     public var body: some View {
         Group {
-            if let imageData, let image = NSImage(data: imageData) {
-                Image(nsImage: image).resizable().scaledToFill()
+            if let imageData, let image = Image(pictureData: imageData) {
+                image.resizable().scaledToFill()
             } else if imageData == nil, let url = profile.avatarURL {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image { image.resizable().scaledToFill() } else { initials }
@@ -39,13 +53,19 @@ public struct ProfileHeader: View {
     let profile: GitHubProfile
     let avatarData: Data?
     let avatarSize: CGFloat
+    /// iPhone and iPad widgets ask for 11 pt at least; elsewhere the size follows the avatar.
+    let minimumLoginSize: CGFloat
     @Environment(\.colorScheme) private var scheme
 
-    public init(profile: GitHubProfile, avatarData: Data? = nil, avatarSize: CGFloat = 40) {
+    public init(profile: GitHubProfile, avatarData: Data? = nil, avatarSize: CGFloat = 40, minimumLoginSize: CGFloat = 0) {
+        self.minimumLoginSize = minimumLoginSize
         self.profile = profile
         self.avatarData = avatarData
         self.avatarSize = avatarSize
     }
+
+    /// The @username's size: a third of the avatar's, but never under `minimum`.
+    static func loginSize(avatarSize: CGFloat, minimum: CGFloat) -> CGFloat { max(minimum, avatarSize * 0.33) }
 
     public var body: some View {
         HStack(spacing: 10) {
@@ -55,7 +75,7 @@ public struct ProfileHeader: View {
                     .font(.system(size: avatarSize * 0.4, weight: .semibold))
                     .foregroundStyle(Palette(scheme).fg)
                 Text("@\(profile.login)")
-                    .font(.system(size: avatarSize * 0.33))
+                    .font(.system(size: Self.loginSize(avatarSize: avatarSize, minimum: minimumLoginSize)))
                     .foregroundStyle(Palette(scheme).muted)
             }
             .lineLimit(1)
@@ -154,13 +174,16 @@ public struct ProfileCardView: View {
     let yearPicker: YearPickerView?
     let retryYear: (() -> Void)?
     let layout: CardLayout
+    /// Six tiles in the row instead of five (the iPad's card). The Mac's card has five.
+    let sixTiles: Bool
     @Environment(\.colorScheme) private var scheme
     @Environment(\.uiScale) private var ui
 
     public init(snapshot: ProfileSnapshot, theme: ColorTheme, today: CivilDate = CivilDate(Date()),
                 offlineMessage: String? = nil, now: Date = Date(), openSettings: (() -> Void)? = nil,
                 period: Period = .lastYear, yearPicker: YearPickerView? = nil, retryYear: (() -> Void)? = nil,
-                layout: CardLayout = .standard) {
+                layout: CardLayout = .standard, sixTiles: Bool = false) {
+        self.sixTiles = sixTiles
         self.snapshot = snapshot
         self.theme = theme
         self.today = today
@@ -185,7 +208,7 @@ public struct ProfileCardView: View {
                 VStack(alignment: .trailing, spacing: 4 * ui) {
                     // Only for data on screen: a year still loading (or failed) has no time of its own.
                     let fetchedAt = shownFetchedAt
-                    Text("Updated \(Format.age(since: fetchedAt ?? snapshot.fetchedAt, now: now))")
+                    Text(AppWords.updated(Format.age(since: fetchedAt ?? snapshot.fetchedAt, now: now)))
                         .font(.system(size: 11 * ui)).foregroundStyle(palette.muted)
                         .opacity(fetchedAt == nil ? 0 : 1)
                         .accessibilityHidden(fetchedAt == nil)
@@ -227,33 +250,23 @@ public struct ProfileCardView: View {
         }
     }
 
-    private var shownFetchedAt: Date? {
-        switch period {
-        case .lastYear: snapshot.fetchedAt
-        case .year(let y): y.fetchedAt
-        case .loadingYear, .failedYear: nil
-        }
-    }
+    private var shownFetchedAt: Date? { period.fetchedAt(in: snapshot) }
 
-    private var shownCalendar: ContributionCalendar? {
-        switch period {
-        case .lastYear: snapshot.calendar
-        case .year(let y): y.calendar
-        case .loadingYear, .failedYear: nil
-        }
-    }
+    private var shownCalendar: ContributionCalendar? { period.calendar(in: snapshot) }
 
     // MARK: Heading
 
-    @ViewBuilder private var heading: some View {
-        if let calendar = shownCalendar {
+    private var heading: Text { Self.headingText(calendar: shownCalendar, period: period, today: today) }
+
+    /// "93 contributions in the last year", or the plain title while a past year loads or after it failed.
+    static func headingText(calendar: ContributionCalendar?, period: Period, today: CivilDate) -> Text {
+        if let calendar {
             let n = calendar.total
             let noun = n == 1 ? "contribution" : "contributions"
             let when = period.year.map { "in \(YearPickerView.label($0))" } ?? "in the last year"
-            Text(verbatim: n.formatted()).bold() + Text(verbatim: " \(noun) \(when)")
-        } else {
-            Text(verbatim: "Contributions in \(YearPickerView.label(period.year ?? today.year))")
+            return Text(verbatim: n.formatted()).bold() + Text(verbatim: " \(noun) \(when)")
         }
+        return Text(verbatim: "Contributions in \(YearPickerView.label(period.year ?? today.year))")
     }
 
     // MARK: Graph
@@ -280,7 +293,7 @@ public struct ProfileCardView: View {
                             .font(.system(size: 12 * ui))
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
-                        if let retryYear { Button("Try again", action: retryYear).controlSize(.small) }
+                        if let retryYear { Button(Labels.tryAgain, action: retryYear).controlSize(.small) }
                     }
                     .foregroundStyle(Palette(scheme).fg)
                     .padding(.horizontal, 24 * ui)
@@ -315,10 +328,21 @@ public struct ProfileCardView: View {
         let subtitle: String
     }
 
-    /// The five tiles in one row, at every size.
+    /// The tiles row by row: the Mac's five in one row; the iPad's six in two rows of three, so each
+    /// label keeps its full size (six in one row would squeeze "Longest Streak").
+    var tileRows: [[Tile]] {
+        guard sixTiles else { return [tileItems] }
+        let items = sixTileItems
+        return [Array(items.prefix(3)), Array(items.dropFirst(3))]
+    }
+
     private var tiles: some View {
-        HStack(spacing: 6 * ui) {
-            ForEach(tileItems, id: \.title) { StatTile($0.title, value: $0.value, subtitle: $0.subtitle, theme: theme) }
+        VStack(spacing: 6 * ui) {
+            ForEach(tileRows, id: \.self) { row in
+                HStack(spacing: 6 * ui) {
+                    ForEach(row, id: \.title) { StatTile($0.title, value: $0.value, subtitle: $0.subtitle, theme: theme) }
+                }
+            }
         }
     }
 
@@ -327,60 +351,131 @@ public struct ProfileCardView: View {
             let s = shownCalendar.map { ContributionStats(calendar: $0, today: CivilDate(year: year, month: 12, day: 31)) }
             let days = CivilDate.isLeap(year) ? 366 : 365
             return [
-                Tile(title: "Total", value: s.map { $0.total.formatted() } ?? "–", subtitle: "in \(YearPickerView.label(year))"),
+                Tile(title: Labels.total, value: s.map { $0.total.formatted() } ?? "–", subtitle: Labels.inYear(YearPickerView.label(year))),
                 bestDayTile(s),
-                Tile(title: "Average", value: s.map { String(format: "%.2f", $0.averagePerDay) } ?? "–", subtitle: "per day"),
-                Tile(title: "Active days", value: s.map { Format.days($0.activeDays) } ?? "–", subtitle: "of \(days)"),
+                Tile(title: Labels.average, value: s.map { String(format: "%.2f", $0.averagePerDay) } ?? "–", subtitle: Labels.perDay),
+                Tile(title: Labels.activeDays, value: s.map { Format.days($0.activeDays) } ?? "–", subtitle: Labels.ofDays(days)),
                 longestStreakTile(s),
             ]
         }
         let s = ContributionStats(calendar: snapshot.calendar, today: today)
         return [
-            Tile(title: "Total", value: s.total.formatted(), subtitle: "last 12 months"),
+            Tile(title: Labels.total, value: s.total.formatted(), subtitle: Labels.lastTwelveMonths),
             bestDayTile(s),
-            Tile(title: "Average", value: String(format: "%.2f", s.averagePerDay), subtitle: "per day"),
-            Tile(title: "Current streak", value: Format.days(s.currentStreak.length), subtitle: s.currentStreakSubtitle),
+            Tile(title: Labels.average, value: String(format: "%.2f", s.averagePerDay), subtitle: Labels.perDay),
+            Tile(title: Labels.currentStreak, value: Format.days(s.currentStreak.length), subtitle: s.currentStreakSubtitle),
             longestStreakTile(s),
         ]
     }
 
+    /// The iPhone and iPad cards' six tiles: the five above with one more after Total, so they pair
+    /// up two to a row. For the last 12 months that is "Last 7 Days" (seven days ending where the streak does; never
+    /// "Today", which GitHub's UTC days would turn to 0 every evening west of UTC). A past year has no
+    /// last 7 days, so it shows that year's best month.
+    var sixTileItems: [Tile] {
+        var items = tileItems
+        items.insert(period.year == nil ? lastSevenDaysTile : bestMonthTile, at: 1)
+        return items
+    }
+
+    private var lastSevenDaysTile: Tile {
+        let days = snapshot.calendar.lastSevenDays(forLocal: today)
+        // "Through Dec 9": the last of the seven days as GitHub dates it, worded like the streak tile
+        // (and the Mac), so a date that is the viewer's tomorrow never stands there bare.
+        let through = days.last.map { Labels.through($0.date) } ?? "–"
+        return Tile(title: Labels.lastSevenDays, value: days.reduce(0) { $0 + $1.count }.formatted(), subtitle: through)
+    }
+
+    private var bestMonthTile: Tile {
+        let best = shownCalendar.flatMap(Self.bestMonth)
+        return Tile(title: Labels.bestMonth, value: best.map { $0.total.formatted() } ?? "–",
+                    subtitle: best.map { Format.monthName($0.month) } ?? "–")
+    }
+
+    /// The month with the most contributions (the earlier one when two tie), or nil when there were none.
+    static func bestMonth(in calendar: ContributionCalendar) -> (month: Int, total: Int)? {
+        var totals = [Int: Int]()
+        for day in calendar.days { totals[day.date.month, default: 0] += day.count }
+        return totals.sorted { $0.key < $1.key }.reduce(nil) { best, entry in
+            entry.value > (best?.total ?? 0) ? (month: entry.key, total: entry.value) : best
+        }
+    }
+
     private func bestDayTile(_ s: ContributionStats?) -> Tile {
-        Tile(title: "Best day", value: s.map { "\($0.bestDay?.count ?? 0)" } ?? "–",
+        Tile(title: Labels.bestDay, value: s.map { "\($0.bestDay?.count ?? 0)" } ?? "–",
              subtitle: s?.bestDay.map { Format.short($0.date) } ?? "–")
     }
 
     private func longestStreakTile(_ s: ContributionStats?) -> Tile {
         let streak = s?.longestStreak
-        return Tile(title: "Longest streak", value: streak.map { Format.days($0.length) } ?? "–",
+        return Tile(title: Labels.longestStreak, value: streak.map { Format.days($0.length) } ?? "–",
                     subtitle: streak?.start.map { "\(Format.short($0)) – \(Format.short(streak!.end!))" } ?? "–")
     }
 
     // MARK: Activity overview
 
-    private var overviewState: OverviewState? {
-        switch period {
+    private var overview: some View {
+        ActivityOverviewArea(state: period.overview(in: snapshot), period: period, theme: theme, openSettings: openSettings)
+    }
+}
+
+extension ProfileCardView.Period {
+    /// When the data on screen was fetched; nil while a past year loads or after it failed.
+    func fetchedAt(in snapshot: ProfileSnapshot) -> Date? {
+        switch self {
+        case .lastYear: snapshot.fetchedAt
+        case .year(let y): y.fetchedAt
+        case .loadingYear, .failedYear: nil
+        }
+    }
+
+    func calendar(in snapshot: ProfileSnapshot) -> ContributionCalendar? {
+        switch self {
+        case .lastYear: snapshot.calendar
+        case .year(let y): y.calendar
+        case .loadingYear, .failedYear: nil
+        }
+    }
+
+    func overview(in snapshot: ProfileSnapshot) -> OverviewState? {
+        switch self {
         case .lastYear: snapshot.overview
         case .year(let y): y.overview
         case .loadingYear, .failedYear: nil
         }
     }
+}
+
+/// The Activity overview part of a card: the chart, or the calm box that says why there is none.
+/// The Mac card and the iPhone card both show exactly this.
+struct ActivityOverviewArea: View {
+    let state: OverviewState?
+    let period: ProfileCardView.Period
+    let theme: ColorTheme
+    let openSettings: (() -> Void)?
+    /// The chart's arm length as a share of its smaller side (0.3 on the Mac and the roomy cards).
+    var radiusScale: CGFloat = 0.3
+    /// The smallest height of the note shown in place of a chart; nil is the design's 150 pt.
+    var noteMinHeight: CGFloat? = nil
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.uiScale) private var ui
 
     /// The chart on its own, centered and large. Its four axes are labelled, so no description is needed;
     /// only a chart computed from the API (not GitHub's own numbers) gets a one-line note.
-    @ViewBuilder private var overview: some View {
-        if let state = overviewState, let o = state.overview {
+    @ViewBuilder var body: some View {
+        if let state, let o = state.overview {
             VStack(spacing: 2 * ui) {
-                QuadrantView(overview: o, theme: theme, radiusScale: 0.3)
+                QuadrantView(overview: o, theme: theme, radiusScale: radiusScale)
                 if case .available(_, .graphQL) = state {
-                    Text("Computed from GitHub's API with your token (public activity only).")
+                    Text(AppWords.computedFromAPI)
                         .font(.system(size: 10.5 * ui))
                         .foregroundStyle(Palette(scheme).muted)
                 }
             }
-        } else if let state = overviewState {
+        } else if let state {
             QuadrantPlaceholder(state: state, message: placeholderMessage(for: state),
-                                openSettings: period == .lastYear ? openSettings : nil)
-                .frame(maxWidth: 340 * ui, maxHeight: 150 * ui)
+                                openSettings: period == .lastYear ? openSettings : nil, minHeight: noteMinHeight)
+                .frame(maxWidth: 340 * ui, maxHeight: noteMinHeight == nil ? 150 * ui : .infinity)
         } else {
             Color.clear
         }

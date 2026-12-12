@@ -1,0 +1,6 @@
+// Copy to Config/Local.xcconfig (gitignored) to run the iPhone and iPad app on a real device.
+// Put your Apple Developer team ID in place of YOURTEAMID: ten capital letters and digits, shown
+// at https://developer.apple.com/account under Membership details. Never commit the real file.
+// Not needed if Config/Signing.xcconfig already names your team.
+
+DEVELOPMENT_TEAM = YOURTEAMID

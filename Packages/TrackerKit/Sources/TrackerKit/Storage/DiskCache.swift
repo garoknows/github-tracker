@@ -21,7 +21,28 @@ public struct DiskCache: Sendable {
     public static func standard() -> DiskCache {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        return DiskCache(directory: base.appendingPathComponent("TrackerForGitHub/Cache", isDirectory: true))
+        let own = base.appendingPathComponent("TrackerForGitHub/Cache", isDirectory: true)
+        let group = AppGroup.identifier.flatMap { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) }
+        return location(groupContainer: group, own: own, shareWithWidget: WidgetAppearance.isPhone)
+    }
+
+    /// Where snapshots are kept. On iPhone and iPad with an App Group, that is the group's folder, so
+    /// the app and its widget read and write the same files and the widget shows what the app already
+    /// has. Otherwise (no group, or the Mac) each process keeps its own, as before.
+    /// Snapshots hold only public profile data; the token is never in them.
+    static func location(groupContainer: URL?, own: URL, shareWithWidget: Bool) -> DiskCache {
+        guard shareWithWidget, let groupContainer else { return DiskCache(directory: own) }
+        let shared = DiskCache(directory: groupContainer.appendingPathComponent("Library/Application Support/TrackerForGitHub/Cache", isDirectory: true))
+        // Snapshots an earlier build saved in the app's own folder are copied over once: at the moment
+        // the shared folder is first made. Never again after that, or a person removed in the app would
+        // come back from the old folder at the next start. The originals stay where they are.
+        let files = FileManager.default
+        guard !files.fileExists(atPath: shared.directory.path),
+              (try? files.createDirectory(at: shared.directory, withIntermediateDirectories: true)) != nil else { return shared }
+        for file in (try? files.contentsOfDirectory(at: own, includingPropertiesForKeys: nil)) ?? [] where file.pathExtension == "json" {
+            try? files.copyItem(at: file, to: shared.directory.appendingPathComponent(file.lastPathComponent))
+        }
+        return shared
     }
 
     private func url(for login: String) -> URL {

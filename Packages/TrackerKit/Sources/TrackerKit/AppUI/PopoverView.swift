@@ -1,5 +1,6 @@
 import SwiftUI
 
+#if os(macOS)
 /// The menu bar popover: the current favorite's card, page dots with ◀ ▶, an Add row, and the footer.
 public struct PopoverView: View {
     @Bindable var model: AppModel
@@ -89,13 +90,13 @@ public struct PopoverView: View {
                                 retryYear: { Task { await model.selectYear(model.selectedYear) } },
                                 layout: model.cardLayout)
             } else if model.refreshing.contains(login) || model.results[login] == nil {
-                ProgressView("Loading @\(login)…").frame(maxWidth: .infinity, minHeight: 360 * ui)
+                ProgressView(AppWords.loading(login)).frame(maxWidth: .infinity, minHeight: 360 * ui)
             } else {
                 VStack(spacing: 10) {
                     Image(systemName: "exclamationmark.triangle").font(.title)
-                    Text(model.results[login]?.error?.errorDescription ?? "Couldn't load @\(login).")
+                    Text(model.results[login]?.error?.errorDescription ?? AppWords.couldNotLoad(login))
                         .multilineTextAlignment(.center)
-                    Button("Try again") { Task { await model.refresh(login) } }
+                    Button(AppWords.tryAgain) { Task { await model.refresh(login) } }
                 }
                 .foregroundStyle(Palette(scheme).muted)
                 .frame(maxWidth: .infinity, minHeight: 360 * ui)
@@ -162,7 +163,7 @@ public struct PopoverView: View {
     private var addRow: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                TextField("Username, @handle, or github.com/name", text: $addText)
+                TextField(AppWords.addFieldPrompt, text: $addText)
                     .textFieldStyle(.roundedBorder)
                     .focused($addFocused)
                     .onSubmit(submitAdd)
@@ -192,6 +193,8 @@ public struct PopoverView: View {
     }
 }
 
+#endif
+
 /// Solid panel behind the popover content (white or GitHub dark, like the mockup). The system's popover
 /// glass depends on what's behind it and could stay dark under light text; a solid fill is always readable.
 struct PopoverBackground: View {
@@ -201,6 +204,7 @@ struct PopoverBackground: View {
     }
 }
 
+#if os(macOS)
 /// First launch: one friendly field.
 public struct WelcomeView: View {
     @Bindable var model: AppModel
@@ -215,8 +219,8 @@ public struct WelcomeView: View {
         let palette = Palette(scheme)
         VStack(spacing: 14) {
             BrandMark(theme: model.theme).frame(width: 44, height: 44)
-            Text("Welcome to Tracker for GitHub").font(.system(size: 18, weight: .semibold)).foregroundStyle(palette.fg)
-            Text("Type a GitHub username to see their contribution graph and activity overview. You can add more people later.")
+            Text(AppWords.welcomeTitle).font(.system(size: 18, weight: .semibold)).foregroundStyle(palette.fg)
+            Text(AppWords.welcomeBody)
                 .font(.system(size: 13)).foregroundStyle(palette.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -231,7 +235,7 @@ public struct WelcomeView: View {
             if let error {
                 Text(error).font(.system(size: 12)).foregroundStyle(Color(hex: scheme == .dark ? 0xff7b72 : 0xcf222e))
             }
-            Text("No account needed. Talks only to GitHub.")
+            Text(AppWords.welcomeFootnote)
                 .font(.system(size: 11)).foregroundStyle(palette.muted)
             HStack {
                 Spacer()
@@ -249,6 +253,8 @@ public struct WelcomeView: View {
         }
     }
 }
+
+#endif
 
 /// The 3×3 green squares logo.
 public struct BrandMark: View {
@@ -270,6 +276,7 @@ public struct BrandMark: View {
     }
 }
 
+#if os(macOS)
 /// Settings, Reset and Quit are plain words in the footer, like before; icons only when narrow.
 struct PlainFooterLabel: LabelStyle {
     let iconsOnly: Bool
@@ -425,3 +432,4 @@ struct FooterButtonStyle: ButtonStyle {
             .contentShape(RoundedRectangle(cornerRadius: 6 * ui))
     }
 }
+#endif

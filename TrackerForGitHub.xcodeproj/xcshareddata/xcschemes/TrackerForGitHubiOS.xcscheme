@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme
+   LastUpgradeVersion = "1430"
+   version = "1.7">
+   <BuildAction
+      parallelizeBuildables = "YES"
+      buildImplicitDependencies = "YES"
+      runPostActionsOnFailure = "NO">
+      <BuildActionEntries>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "D24A8536607426BF91C6FCE7"
+               BuildableName = "TrackerForGitHubiOS.app"
+               BlueprintName = "TrackerForGitHubiOS"
+               ReferencedContainer = "container:TrackerForGitHub.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "CBD43600E2D9E0BD83846916"
+               BuildableName = "TrackerWidgetsiOS.appex"
+               BlueprintName = "TrackerWidgetsiOS"
+               ReferencedContainer = "container:TrackerForGitHub.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+      </BuildActionEntries>
+   </BuildAction>
+   <TestAction
+      buildConfiguration = "Debug"
+      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
+      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      shouldUseLaunchSchemeArgsEnv = "YES"
+      onlyGenerateCoverageForSpecifiedTargets = "NO">
+      <PostActions>
+         <ExecutionAction
+            ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent
+               title = "Remove the UI test helper app from the simulator"
+               scriptText = "mkdir -p &quot;${PROJECT_DIR}/build&quot;&#10;# Only the simulator these tests ran on, so a run on another simulator keeps its helper.&#10;# Without its ID (not a simulator run, or Xcode did not pass it) nothing is removed.&#10;log=&quot;${PROJECT_DIR}/build/remove-ui-test-helper.log&quot;&#10;if [ -n &quot;${TARGET_DEVICE_IDENTIFIER:-}&quot; ]; then&#10;  &quot;${PROJECT_DIR}/scripts/remove-ui-test-helper.sh&quot; &quot;${TARGET_DEVICE_IDENTIFIER}&quot; &gt; &quot;$log&quot; 2&gt;&amp;1 || true&#10;else&#10;  echo &quot;Xcode did not say which simulator the tests ran on: nothing removed&quot; &gt; &quot;$log&quot;&#10;fi&#10;">
+               <EnvironmentBuildable>
+                  <BuildableReference
+                     BuildableIdentifier = "primary"
+                     BlueprintIdentifier = "D24A8536607426BF91C6FCE7"
+                     BuildableName = "TrackerForGitHubiOS.app"
+                     BlueprintName = "TrackerForGitHubiOS"
+                     ReferencedContainer = "container:TrackerForGitHub.xcodeproj">
+                  </BuildableReference>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
+      </PostActions>
+      <MacroExpansion>
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "D24A8536607426BF91C6FCE7"
+            BuildableName = "TrackerForGitHubiOS.app"
+            BlueprintName = "TrackerForGitHubiOS"
+            ReferencedContainer = "container:TrackerForGitHub.xcodeproj">
+         </BuildableReference>
+      </MacroExpansion>
+      <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "TrackerKitTests"
+               BuildableName = "TrackerKitTests"
+               BlueprintName = "TrackerKitTests"
+               ReferencedContainer = "container:Packages/TrackerKit">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "94E8D0BA97536CCB1617AE09"
+               BuildableName = "TrackerForGitHubiOSUITests.xctest"
+               BlueprintName = "TrackerForGitHubiOSUITests"
+               ReferencedContainer = "container:TrackerForGitHub.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+      </Testables>
+      <CommandLineArguments>
+      </CommandLineArguments>
+   </TestAction>
+   <LaunchAction
+      buildConfiguration = "Debug"
+      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
+      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      launchStyle = "0"
+      useCustomWorkingDirectory = "NO"
+      ignoresPersistentStateOnLaunch = "NO"
+      debugDocumentVersioning = "YES"
+      debugServiceExtension = "internal"
+      allowLocationSimulation = "YES">
+      <BuildableProductRunnable
+         runnableDebuggingMode = "0">
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "D24A8536607426BF91C6FCE7"
+            BuildableName = "TrackerForGitHubiOS.app"
+            BlueprintName = "TrackerForGitHubiOS"
+            ReferencedContainer = "container:TrackerForGitHub.xcodeproj">
+         </BuildableReference>
+      </BuildableProductRunnable>
+      <CommandLineArguments>
+      </CommandLineArguments>
+      <StoreKitConfigurationFileReference
+         identifier = "../../iOS/StoreKit/Tips.storekit">
+      </StoreKitConfigurationFileReference>
+   </LaunchAction>
+   <ProfileAction
+      buildConfiguration = "Release"
+      shouldUseLaunchSchemeArgsEnv = "YES"
+      savedToolIdentifier = ""
+      useCustomWorkingDirectory = "NO"
+      debugDocumentVersioning = "YES">
+      <BuildableProductRunnable
+         runnableDebuggingMode = "0">
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "D24A8536607426BF91C6FCE7"
+            BuildableName = "TrackerForGitHubiOS.app"
+            BlueprintName = "TrackerForGitHubiOS"
+            ReferencedContainer = "container:TrackerForGitHub.xcodeproj">
+         </BuildableReference>
+      </BuildableProductRunnable>
+   </ProfileAction>
+   <AnalyzeAction
+      buildConfiguration = "Debug">
+   </AnalyzeAction>
+   <ArchiveAction
+      buildConfiguration = "Release"
+      revealArchiveInOrganizer = "YES">
+   </ArchiveAction>
+</Scheme>

@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 /// GitHub's year graph: one column per week (Sunday on top), month labels and Mon/Wed/Fri labels.
 /// Drawn with Canvas so it stays fast in widgets, and scales to whatever width it's given.
@@ -14,6 +15,7 @@ public struct ContributionGraphView: View {
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.uiScale) private var ui
+    @Environment(\.graphShading) private var shading
     @State private var hovered: ContributionDay?
     @State private var hoverPoint: CGPoint = .zero
 
@@ -98,9 +100,22 @@ public struct ContributionGraphView: View {
                     hovered = nil
                 }
             }
+            #if os(iOS)
+            // A finger can't hover: a tap shows the same box (the iPad's card; the iPhone has its own graph).
+            .contentShape(Rectangle())
+            .onTapGesture(coordinateSpace: .local) { point in
+                guard interactive else { return }
+                hoverPoint = point
+                hovered = Self.tapped(at: point, current: hovered, days: days, layout: Layout(days: days, labels: showLabels, size: proxy.size))
+            }
+            // A tapped day stays until tapped away, so it must follow a refresh or another year.
+            .onChange(of: days) { hovered = Self.kept(hovered, in: days) }
+            #endif
             .overlay(alignment: .topLeading) { tooltip(in: proxy.size) }
             }
         }
+        // In a tinted or clear widget the squares take the tint; their brightness says how much.
+        .widgetAccentable(shading == .brightness)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Contribution graph")
         .accessibilityChildren {
@@ -115,7 +130,7 @@ public struct ContributionGraphView: View {
 
     private func draw(in context: inout GraphicsContext, size: CGSize) {
         let layout = Layout(days: days, labels: showLabels, size: size)
-        let colors = theme.levels(scheme)
+        let colors = shading.colors(theme: theme, scheme: scheme)
         let palette = Palette(scheme)
         let radius = max(1, layout.cell * 0.2)
 
@@ -151,6 +166,20 @@ public struct ContributionGraphView: View {
         for (row, name) in [(1, "Mon"), (3, "Wed"), (5, "Fri")] {
             label(name, CGPoint(x: 0, y: layout.padTop + CGFloat(row) * layout.step + layout.cell))
         }
+    }
+
+    /// What a tap on the graph picks (iPad, where a finger can't hover): the day under the finger.
+    /// Tapping the picked day again, or anywhere that is no day, picks nothing.
+    static func tapped(at point: CGPoint, current: ContributionDay?, days: [ContributionDay], layout: Layout) -> ContributionDay? {
+        guard let date = layout.date(at: point), let day = days.first(where: { $0.date == date }), day != current else { return nil }
+        return day
+    }
+
+    /// The picked day as it is in these days: the same date with its count as it is now, or nothing
+    /// when these days don't include it (another year was chosen).
+    static func kept(_ picked: ContributionDay?, in days: [ContributionDay]) -> ContributionDay? {
+        guard let picked else { return nil }
+        return days.first { $0.date == picked.date }
     }
 
     /// Room kept for the hover box at the graph's right edge, without and with the UTC note.

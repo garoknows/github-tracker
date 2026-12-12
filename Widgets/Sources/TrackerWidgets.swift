@@ -7,16 +7,55 @@ import WidgetKit
 struct TrackerWidgetBundle: WidgetBundle {
     var body: some Widget {
         ContributionWidget()
+        #if os(iOS)
+        ContributionLockWidget()
+        #endif
     }
 }
+
+#if os(iOS)
+/// The Lock Screen widgets: the same people and the same timeline as the home screen widget, in
+/// the three small shapes the Lock Screen has.
+struct ContributionLockWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "ContributionLockWidget", intent: ProfilesIntent.self, provider: Provider()) { entry in
+            LockWidgetEntryView(entry: entry)
+        }
+        .configurationDisplayName("GitHub Contributions")
+        .description(PlatformWords.lockWidgetGalleryDescription)
+        .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline])
+    }
+}
+
+struct LockWidgetEntryView: View {
+    let entry: Entry
+    @Environment(\.widgetFamily) private var family
+
+    private var shape: LockWidgetShape {
+        switch family {
+        case .accessoryCircular: .circular
+        case .accessoryInline: .inline
+        default: .rectangular
+        }
+    }
+
+    var body: some View {
+        LockWidgetView(snapshot: entry.snapshot, shape: shape)
+            .widgetURL(entry.snapshot.map(PlatformWords.widgetTapURL))
+            .containerBackground(for: .widget) {
+                if shape == .circular { AccessoryWidgetBackground() }
+            }
+    }
+}
+#endif
 
 struct ContributionWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "ContributionWidget", intent: ProfilesIntent.self, provider: Provider()) { entry in
             ContributionWidgetView(entry: entry)
         }
-        .configurationDisplayName("GitHub contributions")
-        .description("A GitHub contribution graph. Right-click and choose Edit Widget to pick up to 5 people.")
+        .configurationDisplayName("GitHub Contributions")
+        .description(PlatformWords.widgetGalleryDescription)
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
@@ -26,7 +65,7 @@ struct ContributionWidget: Widget {
 enum ThemeOption: String, AppEnum {
     case green, halloween, ocean, mono
 
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Color theme"
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Color Theme"
     static let caseDisplayRepresentations: [ThemeOption: DisplayRepresentation] = [
         .green: "GitHub Green", .halloween: "Halloween", .ocean: "Ocean", .mono: "Mono"
     ]
@@ -37,17 +76,17 @@ enum ThemeOption: String, AppEnum {
 /// Signed builds can follow the app's favorites through the App Group. Unsigned builds (and anyone who
 /// prefers a fixed list) use the up to 5 usernames typed in Edit Widget.
 struct ProfilesIntent: WidgetConfigurationIntent {
-    static let title: LocalizedStringResource = "GitHub profiles"
+    static let title: LocalizedStringResource = "GitHub Profiles"
     static let description = IntentDescription("Show your app favorites, or type up to 5 GitHub usernames. Use ◀ ▶ on the widget to flip between them.")
 
-    @Parameter(title: "Use my app favorites", default: true) var useAppFavorites: Bool
+    @Parameter(title: "Use My App Favorites", default: true) var useAppFavorites: Bool
 
     @Parameter(title: "Username 1") var user1: String?
     @Parameter(title: "Username 2") var user2: String?
     @Parameter(title: "Username 3") var user3: String?
     @Parameter(title: "Username 4") var user4: String?
     @Parameter(title: "Username 5") var user5: String?
-    @Parameter(title: "Color theme", default: .green) var theme: ThemeOption
+    @Parameter(title: "Color Theme", default: .green) var theme: ThemeOption
 
     init() {}
 
@@ -61,7 +100,7 @@ struct ProfilesIntent: WidgetConfigurationIntent {
 // MARK: ◀ ▶ buttons
 
 struct ShiftProfileIntent: AppIntent {
-    static let title: LocalizedStringResource = "Show another profile"
+    static let title: LocalizedStringResource = "Show Another Profile"
     static let isDiscoverable = false
 
     @Parameter(title: "Widget") var key: String
@@ -120,7 +159,9 @@ struct Provider: AppIntentTimelineProvider {
         guard logins.indices.contains(index) else {
             return Entry(date: Date(), snapshot: nil, avatar: nil, theme: configuration.theme.theme, index: 0, count: 0, key: key, message: nil)
         }
-        let result = await loader.load(logins[index])
+        // iPhone and iPad: what the app saved in the last 15 minutes is shown as it is, with no
+        // download. The Mac's widget shares no folder with the app and downloads as before.
+        let result = await loader.loadForWidget(logins[index], reuseYoungerThan: WidgetAppearance.isPhone ? AppModel.staleAfter : 0)
         let avatar = await avatarData(result.snapshot?.profile.avatarURL)
         let message = result.snapshot == nil ? result.error?.errorDescription : nil
         return Entry(date: Date(), snapshot: result.snapshot, avatar: avatar, theme: configuration.theme.theme,
@@ -144,7 +185,10 @@ struct Provider: AppIntentTimelineProvider {
 struct ContributionWidgetView: View {
     let entry: Entry
     @Environment(\.widgetFamily) private var family
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorScheme) private var systemScheme
+
+    /// Light or dark: on iPhone and iPad the app's Appearance choice, on the Mac the Mac's.
+    private var scheme: ColorScheme { WidgetAppearance.scheme(shared: AppGroup.defaults, system: systemScheme) }
 
     var body: some View {
         Group {
@@ -154,20 +198,32 @@ struct ContributionWidgetView: View {
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Palette(scheme).muted)
             } else {
-                WidgetCardView(snapshot: entry.snapshot, size: size, theme: entry.theme, index: entry.index,
-                               count: entry.count, avatarData: entry.avatar) {
-                    if entry.count > 1 {
-                        HStack(spacing: 6) {
-                            navButton("arrowtriangle.left.fill", "Previous profile", delta: -1)
-                            navButton("arrowtriangle.right.fill", "Next profile", delta: 1)
-                        }
-                    }
-                }
+                #if os(macOS)
+                card(content: nil)
+                #else
+                // iPhone and iPad widgets come in several sizes, some smaller than the Mac's:
+                // tell the card how much room it really has.
+                GeometryReader { proxy in card(content: proxy.size) }
+                #endif
             }
         }
-        .widgetURL(entry.snapshot?.profileURL)
+        .environment(\.colorScheme, scheme)
+        .widgetURL(entry.snapshot.map(PlatformWords.widgetTapURL))
         .containerBackground(for: .widget) {
             scheme == .dark ? Color(hex: 0x161b22) : Color(hex: 0xf6f8fa)
+        }
+    }
+
+    private func card(content: CGSize?) -> some View {
+        WidgetCardView(snapshot: entry.snapshot, size: size, theme: entry.theme, index: entry.index,
+                       count: entry.count, avatarData: entry.avatar, contentHeight: content?.height,
+                       contentWidth: content?.width) {
+            if entry.count > 1 {
+                HStack(spacing: 6) {
+                    navButton("arrowtriangle.left.fill", "Previous profile", delta: -1)
+                    navButton("arrowtriangle.right.fill", "Next profile", delta: 1)
+                }
+            }
         }
     }
 

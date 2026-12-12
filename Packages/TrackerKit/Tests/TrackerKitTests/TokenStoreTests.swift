@@ -75,11 +75,11 @@ struct TokenStoreTests {
     static let group = "ABCDE12345.io.github.garoknows.tracker"
 
     func app(_ k: FakeKeychain, group: String? = Self.group) -> KeychainTokenStore {
-        KeychainTokenStore(accessGroup: group, canPrompt: true, backend: k)
+        KeychainTokenStore(accessGroup: group, canPrompt: true, backend: k, separateLegacyKeychain: true) // the Mac's two keychains, on any platform
     }
 
     func widget(_ k: FakeKeychain, group: String? = Self.group) -> KeychainTokenStore {
-        KeychainTokenStore(accessGroup: group, canPrompt: false, backend: k)
+        KeychainTokenStore(accessGroup: group, canPrompt: false, backend: k, separateLegacyKeychain: true) // the Mac's two keychains, on any platform
     }
 
     @Test func upgradeMovesTheOldTokenOnce() {
@@ -156,6 +156,161 @@ struct TokenStoreTests {
         s.delete()
         #expect(s.read() == nil)
         #expect(MemoryTokenStore(unreadable: true).lookup() == .unreadable)
+    }
+}
+
+/// A pretend Keychain like an iPhone's: one keychain, items filed under an access group. A search,
+/// change or delete that names no group applies to every group the app may use; an add that names
+/// no group files the item under the app's own group.
+final class OneKeychain: KeychainBackend, @unchecked Sendable {
+    private let lock = NSLock()
+    static let own = "own"
+    /// Items by access group.
+    var items: [String: Data] = [:]
+    /// False for a build that may not use the shared group (errSecMissingEntitlement).
+    var entitled = true
+    /// When set, every attempt to write (add or change) fails with this, as a locked or broken Keychain would.
+    var writeFailure: OSStatus?
+
+    init(entitled: Bool = true) { self.entitled = entitled }
+
+    /// The groups a query touches, or nil when it names a group this build may not use.
+    private func groups(_ q: [String: Any]) -> [String]? {
+        if let g = q[kSecAttrAccessGroup as String] as? String { return entitled ? [g] : nil }
+        return items.keys.sorted()
+    }
+
+    func copy(_ q: [String: Any]) -> (OSStatus, Data?) {
+        lock.withLock {
+            guard let groups = groups(q) else { return (errSecMissingEntitlement, nil) }
+            guard let g = groups.first(where: { items[$0] != nil }) else { return (errSecItemNotFound, nil) }
+            return (errSecSuccess, q[kSecReturnData as String] as? Bool == true ? items[g] : nil)
+        }
+    }
+
+    func add(_ a: [String: Any]) -> OSStatus {
+        lock.withLock {
+            if let writeFailure { return writeFailure }
+            let named = a[kSecAttrAccessGroup as String] as? String
+            if named != nil && !entitled { return errSecMissingEntitlement }
+            let g = named ?? Self.own
+            guard items[g] == nil else { return errSecDuplicateItem }
+            items[g] = a[kSecValueData as String] as? Data
+            return errSecSuccess
+        }
+    }
+
+    func update(_ q: [String: Any], _ changes: [String: Any]) -> OSStatus {
+        lock.withLock {
+            guard let groups = groups(q) else { return errSecMissingEntitlement }
+            let found = groups.filter { items[$0] != nil }
+            guard !found.isEmpty else { return errSecItemNotFound }
+            if let writeFailure { return writeFailure }
+            for g in found { items[g] = changes[kSecValueData as String] as? Data }
+            return errSecSuccess
+        }
+    }
+
+    func delete(_ q: [String: Any]) -> OSStatus {
+        lock.withLock {
+            guard let groups = groups(q) else { return errSecMissingEntitlement }
+            let found = groups.filter { items[$0] != nil }
+            guard !found.isEmpty else { return errSecItemNotFound }
+            for g in found { items[g] = nil }
+            return errSecSuccess
+        }
+    }
+}
+
+/// The token on an iPhone or iPad, where there is one keychain and not the Mac's two.
+@Suite("Token in an iPhone's Keychain")
+struct PhoneTokenStoreTests {
+    static let group = "group.io.github.garoknows.tracker"
+
+    func app(_ k: OneKeychain, group: String? = Self.group) -> KeychainTokenStore {
+        KeychainTokenStore(accessGroup: group, canPrompt: true, backend: k, separateLegacyKeychain: false)
+    }
+
+    func widget(_ k: OneKeychain) -> KeychainTokenStore {
+        KeychainTokenStore(accessGroup: Self.group, canPrompt: false, backend: k, separateLegacyKeychain: false)
+    }
+
+    /// The bug the simulator showed on Dec 4, 2026: saving said "Saved", and the token was gone again,
+    /// because clearing "the old keychain" cleared the only keychain there is.
+    @Test func aSavedTokenIsStillThereAfterSaving() throws {
+        let k = OneKeychain()
+        try app(k).save("made-up-token-1")
+        #expect(k.items == [Self.group: Data("made-up-token-1".utf8)])
+        #expect(app(k).lookup() == .found("made-up-token-1"))
+        // And the widget, which shares the group, reads the same one.
+        #expect(widget(k).lookup() == .found("made-up-token-1"))
+    }
+
+    @Test func savingAgainReplacesTheTokenAndRemoveDeletesIt() throws {
+        let k = OneKeychain()
+        try app(k).save("made-up-token-1")
+        try app(k).save("made-up-token-2")
+        #expect(app(k).lookup() == .found("made-up-token-2"))
+        #expect(k.items.count == 1)
+        app(k).delete()
+        #expect(k.items.isEmpty)
+        #expect(app(k).lookup() == .none)
+        #expect(widget(k).lookup() == .none)
+    }
+
+    /// When the shared group is refused, the token is kept under the app's own group instead, and found again.
+    @Test func whenTheSharedGroupIsRefusedTheTokenStaysInTheAppsOwnGroup() throws {
+        let k = OneKeychain(entitled: false)
+        try app(k).save("made-up-token-3")
+        #expect(k.items == [OneKeychain.own: Data("made-up-token-3".utf8)])
+        #expect(app(k).lookup() == .found("made-up-token-3"))
+        app(k).delete()
+        #expect(k.items.isEmpty)
+    }
+
+    /// A token saved while the group was refused is still found once the group works, and a new save
+    /// leaves one token, not two.
+    @Test func aTokenSavedInTheOwnGroupIsFoundLaterAndNotDoubled() throws {
+        let k = OneKeychain(entitled: false)
+        try app(k).save("made-up-token-4")
+        k.entitled = true
+        #expect(app(k).lookup() == .found("made-up-token-4"))
+        try app(k).save("made-up-token-5")
+        #expect(app(k).lookup() == .found("made-up-token-5"))
+        #expect(k.items.count == 1)
+    }
+
+    /// A save that fails must leave the token that was there (found by a review on Dec 4, 2026: the
+    /// first fix cleared every copy before writing the new one).
+    @Test func aFailedSaveKeepsTheOldToken() throws {
+        for entitled in [true, false] {
+            let k = OneKeychain(entitled: entitled)
+            try app(k).save("made-up-token-7")
+            k.writeFailure = errSecInteractionNotAllowed
+            #expect(throws: KeychainTokenStore.KeychainError.self) { try app(k).save("made-up-token-8") }
+            #expect(app(k).lookup() == .found("made-up-token-7"), "the old token is gone after a failed save")
+            #expect(k.items.count == 1)
+        }
+        // With nothing saved before, a failed save leaves nothing behind.
+        let empty = OneKeychain()
+        empty.writeFailure = errSecInteractionNotAllowed
+        #expect(throws: KeychainTokenStore.KeychainError.self) { try app(empty).save("made-up-token-9") }
+        #expect(empty.items.isEmpty)
+    }
+
+    @Test func withNoGroupAtAllTheTokenIsSavedAndFound() throws {
+        let k = OneKeychain()
+        try app(k, group: nil).save("made-up-token-6")
+        #expect(app(k, group: nil).lookup() == .found("made-up-token-6"))
+        #expect(k.items == [OneKeychain.own: Data("made-up-token-6".utf8)])
+    }
+
+    @Test func thisPlatformKnowsHowManyKeychainsItHas() {
+        #if os(macOS)
+        #expect(KeychainTokenStore.platformHasSeparateLegacyKeychain)
+        #else
+        #expect(!KeychainTokenStore.platformHasSeparateLegacyKeychain)
+        #endif
     }
 }
 

@@ -1,0 +1,21 @@
+// Signing for the iPhone and iPad targets (the app, its widgets, the UI tests).
+//
+// Simulator builds: nothing here applies. They stay ad-hoc signed from Base.xcconfig and need
+// no Apple account, so CI and a fresh clone build as before.
+//
+// A real iPhone or iPad: Xcode signs automatically with your development team. The team ID is
+// never written in a tracked file. It comes from an ignored local file, either one:
+//   Config/Local.xcconfig     copy Local.xcconfig.example and fill in the one line
+//   Config/Signing.xcconfig   if you already have it for Mac release signing, nothing more is needed
+// scripts/check-no-team-id.sh (run by the pre-push hook and CI) fails if a team ID gets into the
+// repository. In Xcode, leave the Team menu under Signing & Capabilities alone: choosing a team
+// there writes it into the project file.
+
+#include? "Local.xcconfig"
+
+CODE_SIGN_STYLE[sdk=iphoneos*] = Automatic
+CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Development
+// The Mac's release signing asks Apple's timestamp server and leaves out the debugger
+// entitlement. A device build needs neither of those choices.
+OTHER_CODE_SIGN_FLAGS[sdk=iphoneos*] =
+CODE_SIGN_INJECT_BASE_ENTITLEMENTS[sdk=iphoneos*] = YES

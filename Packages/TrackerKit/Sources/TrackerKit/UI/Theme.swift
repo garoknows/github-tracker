@@ -41,6 +41,34 @@ public enum ColorTheme: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 }
 
+/// How the graph's squares show "more": by the theme's colors, or by brightness alone. Brightness
+/// is for places where iOS removes the colors: the tinted and clear home screen styles and the Lock
+/// Screen draw a widget in one tint, so five greens would all look the same there.
+public enum GraphShading: Sendable {
+    case theme, brightness
+
+    /// White at these strengths for levels 0 to 4: an empty day is still a faint square, the busiest is solid.
+    public static let strengths: [Double] = [0.12, 0.34, 0.56, 0.78, 1]
+
+    public func colors(theme: ColorTheme, scheme: ColorScheme) -> [Color] {
+        switch self {
+        case .theme: theme.levels(scheme)
+        case .brightness: Self.strengths.map { Color.white.opacity($0) }
+        }
+    }
+}
+
+private struct GraphShadingKey: EnvironmentKey {
+    static let defaultValue = GraphShading.theme
+}
+
+extension EnvironmentValues {
+    public var graphShading: GraphShading {
+        get { self[GraphShadingKey.self] }
+        set { self[GraphShadingKey.self] = newValue }
+    }
+}
+
 /// Primer-style neutrals matching the mockup.
 public struct Palette: Sendable {
     public let fg: Color
@@ -107,4 +135,13 @@ extension EnvironmentValues {
         get { self[UIScaleKey.self] }
         set { self[UIScaleKey.self] = newValue }
     }
+}
+
+extension Appearance {
+    /// What a new install starts with, before anyone picks an Appearance in Settings: Dark on iPhone
+    /// and iPad (like GitHub's own dark graph), the system's light or dark on the Mac as before.
+    public static func initial(onPhone: Bool) -> Appearance { onPhone ? .dark : .system }
+
+    /// The starting choice for the device this build runs on.
+    public static var initial: Appearance { initial(onPhone: WidgetAppearance.isPhone) }
 }

@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: io.github.garoknows
   deploymentTarget:
     macOS: "14.0"
+    iOS: "17.0"
   createIntermediateGroups: true
   groupSortPosition: top
 
@@ -85,6 +86,114 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         SKIP_INSTALL: YES
 
+  # The iPhone and iPad app. Simulator builds need no Apple account (ad-hoc signing from Base.xcconfig).
+  # A real device: automatic signing, with the team from an ignored local file (Config/iOS.xcconfig).
+  TrackerForGitHubiOS:
+    type: application
+    platform: iOS
+    configFiles: &iosSigning
+      Debug: Config/iOS.xcconfig
+      Release: Config/iOS.xcconfig
+    sources:
+      - path: iOS/App/Sources
+        excludes: ["**/.claude"]
+      - path: iOS/App/Resources
+        excludes: ["**/.claude"]
+    dependencies:
+      - package: TrackerKit
+      - target: TrackerWidgetsiOS
+        embed: true
+        codeSign: true
+    info:
+      path: iOS/App/Info.plist
+      properties:
+        CFBundleDisplayName: Tracker
+        CFBundleName: Tracker
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        TrackerAppGroup: group.io.github.garoknows.tracker
+        CFBundleURLTypes:
+          - CFBundleURLName: io.github.garoknows.tracker
+            CFBundleURLSchemes: [trackerforgithub]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_NAME: Tracker
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.garoknows.tracker
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS: iOS/App/Tracker.entitlements
+
+  # The iPhone and iPad widgets: the same source file as the Mac widgets.
+  TrackerWidgetsiOS:
+    type: app-extension
+    platform: iOS
+    configFiles: *iosSigning
+    sources:
+      - path: Widgets/Sources
+        excludes: ["**/.claude"]
+      - path: iOS/Widgets/Resources
+        excludes: ["**/.claude"]
+    dependencies:
+      - package: TrackerKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: iOS/Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Tracker
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        TrackerAppGroup: group.io.github.garoknows.tracker
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_NAME: TrackerWidgetsiOS
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.garoknows.tracker.widgets
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        CODE_SIGN_ENTITLEMENTS: iOS/Widgets/TrackerWidgets.entitlements
+
+  TrackerForGitHubiOSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    configFiles: *iosSigning
+    sources:
+      - path: iOS/UITests
+        excludes: ["**/.claude"]
+      # The local StoreKit test file (made-up tips, no real products): the UI tests load it by name.
+      - path: iOS/StoreKit/Tips.storekit
+        buildPhase: resources
+    dependencies:
+      - target: TrackerForGitHubiOS
+      - sdk: StoreKitTest.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.garoknows.tracker.uitests
+        TEST_TARGET_NAME: TrackerForGitHubiOS
+        GENERATE_INFOPLIST_FILE: YES
+        # The helper app Xcode installs on the simulator to run the UI tests shows up on the home
+        # screen under this name plus "-Runner". A name that says what it is, so nobody takes it
+        # for a second build of the app.
+        PRODUCT_NAME: UITestsForTracker
+
 schemes:
   TrackerForGitHub:
     build:
@@ -96,3 +205,64 @@ schemes:
         - package: TrackerKit/TrackerKitTests
     archive:
       config: Release
+
+  TrackerForGitHubiOS:
+    build:
+      targets:
+        TrackerForGitHubiOS: all
+        TrackerWidgetsiOS: all
+    # Run from Xcode, the app's tip jar talks to this local test file instead of the App Store:
+    # made-up tips, nothing charged. It is not part of the app that is built.
+    run:
+      storeKitConfiguration: iOS/StoreKit/Tips.storekit
+    test:
+      targets:
+        - package: TrackerKit/TrackerKitTests
+        - TrackerForGitHubiOSUITests
+      # After every test run, take the UI test helper app ("UITestsForTrac…", blank icon) off the
+      # running simulators again. Only that one app, by its bundle ID; see the script. What it did is
+      # written to build/remove-ui-test-helper.log.
+      postActions:
+        - name: Remove the UI test helper app from the simulator
+          settingsTarget: TrackerForGitHubiOS
+          script: |
+            mkdir -p "${PROJECT_DIR}/build"
+            # Only the simulator these tests ran on, so a run on another simulator keeps its helper.
+            # Without its ID (not a simulator run, or Xcode did not pass it) nothing is removed.
+            log="${PROJECT_DIR}/build/remove-ui-test-helper.log"
+            if [ -n "${TARGET_DEVICE_IDENTIFIER:-}" ]; then
+              "${PROJECT_DIR}/scripts/remove-ui-test-helper.sh" "${TARGET_DEVICE_IDENTIFIER}" > "$log" 2>&1 || true
+            else
+              echo "Xcode did not say which simulator the tests ran on: nothing removed" > "$log"
+            fi
+
+  # The same app and UI test bundle built in Release, to prove a Release build ignores the test-only
+  # launch switches (iOS/UITests/ReleaseSwitchTests.swift). Run with -only-testing for that class.
+  TrackerForGitHubiOSRelease:
+    build:
+      config: Release
+      targets:
+        TrackerForGitHubiOS: all
+        TrackerWidgetsiOS: all
+    run:
+      config: Release
+    test:
+      config: Release
+      targets:
+        - TrackerForGitHubiOSUITests
+      # After every test run, take the UI test helper app ("UITestsForTrac…", blank icon) off the
+      # running simulators again. Only that one app, by its bundle ID; see the script. What it did is
+      # written to build/remove-ui-test-helper.log.
+      postActions:
+        - name: Remove the UI test helper app from the simulator
+          settingsTarget: TrackerForGitHubiOS
+          script: |
+            mkdir -p "${PROJECT_DIR}/build"
+            # Only the simulator these tests ran on, so a run on another simulator keeps its helper.
+            # Without its ID (not a simulator run, or Xcode did not pass it) nothing is removed.
+            log="${PROJECT_DIR}/build/remove-ui-test-helper.log"
+            if [ -n "${TARGET_DEVICE_IDENTIFIER:-}" ]; then
+              "${PROJECT_DIR}/scripts/remove-ui-test-helper.sh" "${TARGET_DEVICE_IDENTIFIER}" > "$log" 2>&1 || true
+            else
+              echo "Xcode did not say which simulator the tests ran on: nothing removed" > "$log"
+            fi
