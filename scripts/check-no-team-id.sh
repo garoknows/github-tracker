@@ -5,7 +5,8 @@
 #
 # Two checks:
 #  1. General, needs no ID (so it also runs in CI and in a fresh clone): no file git tracks or
-#     would add gives DEVELOPMENT_TEAM or DevelopmentTeam a value. Empty, a $(VARIABLE) and the
+#     would add gives DEVELOPMENT_TEAM or DevelopmentTeam a value (written with = or, as in
+#     project.yml, with a colon). Empty, a $(VARIABLE) and the
 #     placeholder YOURTEAMID are fine. This catches Xcode writing a team into the project file.
 #  2. With the ID from the local files, when they exist: that exact text is in no tracked file,
 #     no staged file, no new file git would add, and no earlier commit on any branch. The local
@@ -25,8 +26,8 @@ status=0
 found() { echo "FAIL: $1"; status=1; }
 
 # 1. The general check.
-SETTING='(DEVELOPMENT_TEAM|DevelopmentTeam)(\[[^]]*\])?[[:space:]]*=[[:space:]]*"?[A-Za-z0-9]'
-ALLOWED='(DEVELOPMENT_TEAM|DevelopmentTeam)(\[[^]]*\])?[[:space:]]*=[[:space:]]*"?YOURTEAMID([^A-Za-z0-9]|$)'
+SETTING='(DEVELOPMENT_TEAM|DevelopmentTeam)(\[[^]]*\])?[[:space:]]*[=:][[:space:]]*"?[A-Za-z0-9]'
+ALLOWED='(DEVELOPMENT_TEAM|DevelopmentTeam)(\[[^]]*\])?[[:space:]]*[=:][[:space:]]*"?YOURTEAMID([^A-Za-z0-9]|$)'
 general="$( { git grep --cached -hnE -e "$SETTING" 2>/dev/null; git grep --untracked -hnE -e "$SETTING" 2>/dev/null; } | grep -vE -e "$ALLOWED" | wc -l | tr -d ' ')"
 if [ "$general" != "0" ]; then
   files="$( { git grep --cached -nE -e "$SETTING" 2>/dev/null; git grep --untracked -nE -e "$SETTING" 2>/dev/null; } | grep -vE -e "$ALLOWED" | cut -d: -f1 | sort -u | tr '\n' ' ')"

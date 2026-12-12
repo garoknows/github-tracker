@@ -110,6 +110,17 @@ printf '\t\t\t\tDEVELOPMENT_TEAM = "%s";\n' "$OTHER" >> "$REPO/App.xcodeproj/pro
 git -C "$REPO" commit -q -am "quoted"
 check "a quoted team fails" is "$(run_check)" 1
 
+# 9b. The project description (YAML) writes settings with a colon.
+new_repo; rm "$REPO/Config/Local.xcconfig"
+printf 'settings:\n  base:\n    DEVELOPMENT_TEAM: %s\n' "$OTHER" > "$REPO/project.yml"
+git -C "$REPO" add project.yml; git -C "$REPO" commit -q -m "yaml"
+check "a team in the YAML project description fails" is "$(run_check)" 1
+check "it names the YAML file" says "project.yml"
+new_repo; rm "$REPO/Config/Local.xcconfig"
+printf 'settings:\n  base:\n    DEVELOPMENT_TEAM: ""\n    OTHER: $(DEVELOPMENT_TEAM).x\n' > "$REPO/project.yml"
+git -C "$REPO" add project.yml; git -C "$REPO" commit -q -m "yaml empty"
+check "an empty team in the YAML project description passes" is "$(run_check)" 0
+
 # 10. The local file itself must be ignored.
 new_repo
 printf 'Config/Signing.xcconfig\n' > "$REPO/.gitignore"; git -C "$REPO" commit -q -am "ignore less"
