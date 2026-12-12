@@ -87,9 +87,13 @@ targets:
         SKIP_INSTALL: YES
 
   # The iPhone and iPad app. Simulator builds need no Apple account (ad-hoc signing from Base.xcconfig).
+  # A real device: automatic signing, with the team from an ignored local file (Config/iOS.xcconfig).
   TrackerForGitHubiOS:
     type: application
     platform: iOS
+    configFiles: &iosSigning
+      Debug: Config/iOS.xcconfig
+      Release: Config/iOS.xcconfig
     sources:
       - path: iOS/App/Sources
         excludes: ["**/.claude"]
@@ -137,6 +141,7 @@ targets:
   TrackerWidgetsiOS:
     type: app-extension
     platform: iOS
+    configFiles: *iosSigning
     sources:
       - path: Widgets/Sources
         excludes: ["**/.claude"]
@@ -169,6 +174,7 @@ targets:
   TrackerForGitHubiOSUITests:
     type: bundle.ui-testing
     platform: iOS
+    configFiles: *iosSigning
     sources:
       - path: iOS/UITests
         excludes: ["**/.claude"]

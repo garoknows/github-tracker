@@ -34,6 +34,10 @@ jobs:
         run: scripts/test-workflows.sh
       - name: The UI test helper cleanup removes only the helper, only from running simulators
         run: scripts/test-remove-ui-test-helper.sh
+      - name: The team ID check finds an Apple team ID in tracked files, new files and history
+        run: scripts/test-check-no-team-id.sh
+      - name: No Apple team ID in this repository
+        run: scripts/check-no-team-id.sh
 
   build-and-test:
     runs-on: macos-latest
@@ -92,6 +96,10 @@ jobs:
         run: scripts/test-workflows.sh
       - name: The UI test helper cleanup removes only the helper, only from running simulators
         run: scripts/test-remove-ui-test-helper.sh
+      - name: The team ID check finds an Apple team ID in tracked files, new files and history
+        run: scripts/test-check-no-team-id.sh
+      - name: No Apple team ID in this repository
+        run: scripts/check-no-team-id.sh
 
       # scripts/testdata/tracker-for-github.rb is a copy of the tap's cask. Lint it with Homebrew's own
       # tools, inside the real tap so audit sees it the way users get it.

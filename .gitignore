@@ -27,6 +27,7 @@ xcuserdata/
 *.mobileprovision
 *.provisionprofile
 Config/Signing.xcconfig
+Config/Local.xcconfig
 
 # Planning and design reference material (kept local)
 docs/design/

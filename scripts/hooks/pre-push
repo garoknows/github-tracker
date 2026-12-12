@@ -8,6 +8,17 @@
 # Tested by scripts/test-pre-push-hook.sh.
 remote="$1"
 url="$2"
+
+# First, for every clone: an Apple team ID must not be in any tracked file or earlier commit
+# (scripts/check-no-team-id.sh; tested by scripts/test-check-no-team-id.sh).
+top="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+if [ -n "$top" ] && [ -x "$top/scripts/check-no-team-id.sh" ]; then
+  if ! "$top/scripts/check-no-team-id.sh" "$top" >&2; then
+    echo "pre-push: an Apple team ID is in the repository (see above). Push blocked." >&2
+    exit 1
+  fi
+fi
+
 scan="$(git config --get hooks.prepushScan || true)"
 
 if [ -z "$scan" ]; then

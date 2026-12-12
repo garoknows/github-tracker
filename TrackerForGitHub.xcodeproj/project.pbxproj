@@ -106,6 +106,7 @@
 		B29FAE26DF044AFE86523F4A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B3AB9985BD15EEE7CE589CEA /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C45F3160B301DCD396A5AD60 /* TipJarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipJarUITests.swift; sourceTree = "<group>"; };
+		EBF35D4908D37117DD5FCB15 /* iOS.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = iOS.xcconfig; sourceTree = "<group>"; };
 		F6581AEA6E271172E2D52087 /* TrackerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerApp.swift; sourceTree = "<group>"; };
 		F666BF1C0CA7E024014E3AC5 /* TrackerForGitHubiOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TrackerForGitHubiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F931E49780253562F9678C0A /* TrackerWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TrackerWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -194,6 +195,7 @@
 			isa = PBXGroup;
 			children = (
 				3326976B99D227B4F83BA0D5 /* Base.xcconfig */,
+				EBF35D4908D37117DD5FCB15 /* iOS.xcconfig */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -663,6 +665,7 @@
 		};
 		123E51F6E12CDA2F0A8321C4 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = EBF35D4908D37117DD5FCB15 /* iOS.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = iOS/Widgets/TrackerWidgets.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
@@ -684,6 +687,7 @@
 		};
 		476FD7FD5C42B70964051C23 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = EBF35D4908D37117DD5FCB15 /* iOS.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = iOS/App/Tracker.entitlements;
@@ -704,6 +708,7 @@
 		};
 		4E20D25D062705F27A21AB52 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = EBF35D4908D37117DD5FCB15 /* iOS.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -760,6 +765,7 @@
 		};
 		815F12F108B97ED4B3CC198B /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = EBF35D4908D37117DD5FCB15 /* iOS.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				GENERATE_INFOPLIST_FILE = YES;
@@ -778,6 +784,7 @@
 		};
 		88881A33894E984A0AADFA9A /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = EBF35D4908D37117DD5FCB15 /* iOS.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = iOS/App/Tracker.entitlements;
@@ -834,6 +841,7 @@
 		};
 		D8CFB12622FBC00BAFB66C8F /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = EBF35D4908D37117DD5FCB15 /* iOS.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = iOS/Widgets/TrackerWidgets.entitlements;
 				CURRENT_PROJECT_VERSION = 1;

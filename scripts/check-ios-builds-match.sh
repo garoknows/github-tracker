@@ -34,6 +34,9 @@ expect "the Release bundle ID" "$(value "$RELEASE_APP" CFBundleIdentifier)" "io.
 expect "the Release name under the icon" "$(value "$RELEASE_APP" CFBundleDisplayName)" "Tracker"
 expect "the Release icon name" "$(value "$RELEASE_APP" CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName)" "AppIcon"
 expect "the Release widget's bundle ID" "$(value "$RELEASE_APP/$WIDGET" CFBundleIdentifier)" "io.github.garoknows.tracker.widgets"
+# What the App Store reads at upload: this app uses only the encryption built into iOS (HTTPS, the
+# Keychain), so it answers "no non-exempt encryption" in its Info.plist.
+expect "the Release app's ITSAppUsesNonExemptEncryption" "$(value "$RELEASE_APP" ITSAppUsesNonExemptEncryption)" "false"
 for app in "$DEBUG_APP" "$RELEASE_APP"; do
   [ -s "$app/Assets.car" ] || { echo "FAIL: no icon pictures (Assets.car) in $app"; status=1; }
 done
